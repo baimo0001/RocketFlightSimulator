@@ -3,6 +3,7 @@ on:
   push:
     branches: ['codex/kernel-performance-and-validation']
     paths:
+      - '.github/workflows/parity.yml'
       - 'rocket/**'
       - 'requirements.txt'
       - 'tools/ci/**'
@@ -65,6 +66,8 @@ jobs:
           python -m tools.benchmark_modes validation/generated-rules/modes.json
       - name: Compare 120 fixed flights to the frozen arm64 rows
         run: python -m tools.ci.fixed_platform validation/generated-rules/fixed.json
+      - name: Record 600 eligible compatibility descents
+        run: python -m tools.ci.compatibility validation/generated-rules/compat600.json
       - name: Repeat 1000 standard B cases with gusts
         shell: bash
         run: |
@@ -88,6 +91,7 @@ jobs:
   paired:
     runs-on: ubuntu-24.04
     needs: parity
+    if: ${{ !cancelled() }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -100,12 +104,16 @@ jobs:
         with:
           pattern: parity-*
           path: comparison
+      - run: python -m tools.ci.compatibility compatibility.json --collect comparison
       - run: python -m tools.ci.paired_platforms comparison paired.json
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: paired-platforms
-          path: paired.json
+          path: |
+            paired.json
+            compatibility.json
 
   accuracy:
     runs-on: ubuntu-24.04
@@ -122,8 +130,11 @@ jobs:
       - name: Compare paired numerical presets and fixed grid
         run: |
           mkdir evidence
-          python -m tools.verify_presets evidence/presets.json --workers 3
+          python -m tools.verify_diagnostics evidence/wind.json --wind --workers 3
           python -m tools.verify_fixed evidence/fixed.json --workers 3
+          python -m tools.verify_mesh evidence/mesh.json --workers 3
+      - name: Compare diagnostics, eligibility and events on the same matrix
+        run: python -m tools.verify_diagnostics evidence/diagnostics.json --workers 3
       - name: Compare 1000 native and pure Python flights across four configurations
         run: |
           NEBULA_PURE_PYTHON=1 python -m tools.v2_invariants evidence/python.csv --workers 3 --profile matrix

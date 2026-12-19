@@ -759,12 +759,21 @@ class _Flight:
                 summary[prefix + "_" + suffix] = self.diag.deployment_diagnostics.get(
                     prefix + "_" + suffix
                 )
-        summary["deployment_apogee_offset_s"] = (
-            abs(summary["deployment_time_s"] - self.apogee)
-            if summary["deployment_time_s"] is not None and self.apogee is not None
-            else None
-        )
+        summary["deployment_apogee_offset_s"] = self.deployment_offset(summary["deployment_time_s"])
         return summary
+
+    def deployment_offset(self, deployed):
+        if deployed is None or self.apogee is None:
+            return None
+        # A scheduled delay exactly on a strict threshold can gain an ulp when
+        # two absolute times are subtracted. Only reuse the actual scheduled
+        # interval when the primary chute fired at that exact timestamp.
+        if not self.custom and not self.detect_peak:
+            for chute in self.chutes:
+                if (chute.name == "primary" and chute.mode == "apogee"
+                        and deployed == self.apogee + chute.delay_s):
+                    return chute.delay_s
+        return abs(deployed - self.apogee)
 
     def result(self, status, observation_times):
         if self.t >= self.motor.burnout_time and not self.burnout_recorded:

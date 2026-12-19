@@ -1,4 +1,5 @@
 """Replay the original 120 projects and compare every fixed-grid result with arm64."""
+
 import argparse
 import json
 import math
@@ -16,14 +17,25 @@ COUNT = 120
 
 def generate(i):
     p = fixed_project(i)
-    f = integrate_flight(p, build_motor(p), dict(skip_risk=True, fixed_mesh=True), retain_samples=False)
+    f = integrate_flight(
+        p, build_motor(p), dict(skip_risk=True, fixed_mesh=True), retain_samples=False
+    )
     if (f["solver_id"], f["calc_path"], f["status"]) != ("fixed-DOP853", "compiled", "landed"):
         raise ValueError(("Ineligible fixed flight", i))
-    return dict(index=i, project_hash=digest(p), body_hash=digest(p["body"]),
-                status=f["status"], order=[e["event"] for e in f["events"]],
-                times_s=[e["time_s"] for e in f["events"]], apogee_m=f["summary"]["apogee_m"],
-                xy=[f["east_m"], f["north_m"]], period_retries=f["period_retries"],
-                period_caps=f["period_caps"], solver_id=f["solver_id"], calc_path=f["calc_path"])
+    return dict(
+        index=i,
+        project_hash=digest(p),
+        body_hash=digest(p["body"]),
+        status=f["status"],
+        order=[e["event"] for e in f["events"]],
+        times_s=[e["time_s"] for e in f["events"]],
+        apogee_m=f["summary"]["apogee_m"],
+        xy=[f["east_m"], f["north_m"]],
+        period_retries=f["period_retries"],
+        period_caps=f["period_caps"],
+        solver_id=f["solver_id"],
+        calc_path=f["calc_path"],
+    )
 
 
 def compare(ref, rows):
@@ -31,22 +43,41 @@ def compare(ref, rows):
         raise ValueError("Expected 120 distinct cases on both platforms")
     deltas = []
     for i, (a, b) in enumerate(zip(ref, rows, strict=True)):
-        if a["index"] != i or any(a[k] != b[k] for k in
-                ("index", "project_hash", "body_hash", "status", "order", "solver_id", "calc_path")):
+        if a["index"] != i or any(
+            a[k] != b[k]
+            for k in (
+                "index",
+                "project_hash",
+                "body_hash",
+                "status",
+                "order",
+                "solver_id",
+                "calc_path",
+            )
+        ):
             raise ValueError(("Changed fixture, path or events", i))
         if any(len(r["times_s"]) != len(r["order"]) or len(r["xy"]) != 2 for r in (a, b)):
             raise ValueError(("Missing event or endpoint", i))
-        dt = [abs(x-y)*1000 for x,y in zip(a["times_s"], b["times_s"], strict=True)]
-        d = dict(horizontal_mm=1000*math.dist(a["xy"], b["xy"]),
-                 apogee_mm=abs(a["apogee_m"]-b["apogee_m"])*1000, event_ms=max(dt))
+        dt = [abs(x - y) * 1000 for x, y in zip(a["times_s"], b["times_s"], strict=True)]
+        d = dict(
+            horizontal_mm=1000 * math.dist(a["xy"], b["xy"]),
+            apogee_mm=abs(a["apogee_m"] - b["apogee_m"]) * 1000,
+            event_ms=max(dt),
+        )
         if not all(map(math.isfinite, [*dt, *d.values()])):
             raise ValueError(("Non-finite comparison", i))
         deltas.append(d)
-    return dict(maximum={k:max(d[k] for d in deltas) for k in deltas[0]},
-                violations=[i for i,d in enumerate(deltas) if max(d.values()) > 1.0],
-                retries=sum(bool(r["period_retries"]) for r in rows),
-                retry_changes=[i for i,(a,b) in enumerate(zip(ref, rows, strict=True))
-                               if a["period_retries"] != b["period_retries"]], deltas=deltas)
+    return dict(
+        maximum={k: max(d[k] for d in deltas) for k in deltas[0]},
+        violations=[i for i, d in enumerate(deltas) if max(d.values()) > 1.0],
+        retries=sum(bool(r["period_retries"]) for r in rows),
+        retry_changes=[
+            i
+            for i, (a, b) in enumerate(zip(ref, rows, strict=True))
+            if a["period_retries"] != b["period_retries"]
+        ],
+        deltas=deltas,
+    )
 
 
 if __name__ == "__main__":
@@ -54,8 +85,12 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--freeze", action="store_true")
     args = parser.parse_args()
-    data = dict(system=platform.system(), arch=platform.machine(), python=platform.python_version(),
-                rows=list(map(generate, range(COUNT))))
+    data = dict(
+        system=platform.system(),
+        arch=platform.machine(),
+        python=platform.python_version(),
+        rows=list(map(generate, range(COUNT))),
+    )
     if args.freeze:
         if (data["system"], data["arch"]) != ("Darwin", "arm64"):
             raise SystemExit("Only freeze the arm64 source on native Apple silicon")
@@ -68,6 +103,6 @@ if __name__ == "__main__":
             raise ValueError("Wrong reference platform")
         diff = compare(frozen["rows"], data["rows"])
         args.output.write_text(json.dumps(dict(**data, comparison=diff), indent=2, allow_nan=False))
-        print(data["arch"], {k:v for k,v in diff.items() if k != "deltas"})
+        print(data["arch"], {k: v for k, v in diff.items() if k != "deltas"})
         if diff["violations"]:
             raise SystemExit(1)
