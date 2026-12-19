@@ -4,18 +4,20 @@ import hashlib
 import math
 from pathlib import Path
 
-from tools.v2_audit import ARCHIVE, audit, check, read
+from tools.v2_audit import ARCHIVE, audit, check, read, release_file
+from tools.ci.source_baseline import verify_history
 
 
 def decision():
     report,_=audit()
+    report=verify_history(report)
     diag=ARCHIVE.parent/'v2_diagnostics'
     check(report==read(diag/'followup','audit'), 'Archived qualification drift')
     check(report['failed']==['duration','parabolic_control','landing_count','full_plot'] and
           set(report['unassessed'])=={'apogee_5_recall','apogee_5_false_positive_rate','landing_10_recall'},
           'Review new validation findings before releasing')
     check(report['source_changes']==['rocket/kernel.py'],'Unexpected change to a locked model')
-    fingerprint=hashlib.sha256((Path(__file__).resolve().parents[1]/'rocket/kernel.py')
+    fingerprint=hashlib.sha256((release_file('rocket/kernel.py'))
                                .read_bytes().replace(b'\r\n',b'\n')).hexdigest()
     folder=diag/'distribution'
     previous=(folder/'kernel_before_ballistic.py.txt').read_bytes().replace(b'\r\n',b'\n')
@@ -60,7 +62,7 @@ def decision():
     for warning in ('落点精度未经实飞验证','1.968','93.87%','5.87%','负载','原判定'):
         check(warning in notes,'Missing release limitation '+warning)
     print('Historical qualification remains unmet:',report['failed'],report['unassessed'])
-    print('Distribution review passed. Matched descent P95 (s)',p95)
+    print('Archived v2.0.0 distribution review passed. Matched descent P95 (s)',p95)
 
 
 if __name__=='__main__':

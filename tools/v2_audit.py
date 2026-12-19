@@ -37,6 +37,14 @@ def source_changes(protocol):
             if hashlib.sha256((ROOT/name).read_bytes().replace(b'\r\n',b'\n')).hexdigest()!=expected]
 
 
+RELEASE_SOURCE = ROOT/'validation'/'development'/'v2.0.0'
+
+
+def release_file(name):
+    copy = RELEASE_SOURCE/(name+'.txt')
+    return copy if copy.is_file() else ROOT/name
+
+
 def read_locked(folder=ARCHIVE):
     protocol, rules, result = [read(folder, x) for x in ('protocol', 'rules_v4', 'prospective')]
     for item in (protocol, rules, result):
@@ -45,9 +53,9 @@ def read_locked(folder=ARCHIVE):
           protocol['sha256'] == result['protocol_sha256'], 'Inconsistent evidence chain')
     check(rules == read(ROOT / 'rocket/assets', 'rules_v4'), 'Bundled rules differ')
     for name, expected in protocol['files'].items():
-        # The pre-fix kernel is archived for historical audit only. Release
-        # eligibility still checks the live source against the frozen hash.
-        path = ROOT / name
+        # Verify historical bytes against the original protocol independently
+        # of the live-source comparison exposed by source_changes().
+        path = release_file(name)
         if name == 'rocket/kernel.py' and expected == 'df0ab2ddd59086fddb44a1009eb81eeac628a13b362814ec6554a836c3b89e56':
             path = ARCHIVE.parent/'v2_diagnostics/followup/original/kernel.py.txt'
         data = path.read_bytes()

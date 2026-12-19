@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RocketFlightSimulator 脱敏实飞记录 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tier", "motor", "launch_mass_kg", "apogee_m"],
+  "properties": {
+    "tier": {"enum": ["T0", "T1", "T2"]},
+    "record_id": {"$ref": "#/$defs/text"},
+    "configuration_id": {"$ref": "#/$defs/text"},
+    "motor": {"$ref": "#/$defs/text"},
+    "batch_id": {"$ref": "#/$defs/text"},
+    "launch_mass_kg": {"$ref": "#/$defs/positive"},
+    "burnout_mass_kg": {"$ref": "#/$defs/positive"},
+    "cg_m": {"type": "number", "minimum": 0},
+    "inertia_kg_m2": {"$ref": "#/$defs/positive"},
+    "apogee_m": {"$ref": "#/$defs/positive"},
+    "apogee_sigma_m": {"$ref": "#/$defs/positive"},
+    "source": {"$ref": "#/$defs/text"},
+    "permission": {"$ref": "#/$defs/text"},
+    "role": {"enum": ["calibration", "validation", "unspecified"]},
+    "wind": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["height_m", "speed_m_s", "from_deg"],
+        "properties": {
+          "height_m": {"$ref": "#/$defs/positive"},
+          "speed_m_s": {"type": "number", "minimum": 0},
+          "from_deg": {"type": "number", "minimum": 0, "exclusiveMaximum": 360},
+          "source": {"enum": ["measured", "station", "forecast", "unknown"]}
+        }
+      }
+    },
+    "samples": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["time_s", "altitude_agl_m"],
+        "properties": {
+          "time_s": {"type": "number"},
+          "altitude_agl_m": {"type": "number"},
+          "acceleration_m_s2": {"$ref": "#/$defs/vector"},
+          "angular_velocity_rad_s": {"$ref": "#/$defs/vector"}
+        }
+      }
+    },
+    "landing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["east_m", "north_m", "confirmation"],
+      "properties": {
+        "east_m": {"type": "number"},
+        "north_m": {"type": "number"},
+        "confirmation": {"enum": ["gps", "other", "unconfirmed"]},
+        "uncertainty_m": {"$ref": "#/$defs/positive"}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"tier": {"enum": ["T1", "T2"]}}}, "then": {"required": ["wind"]}},
+    {"if": {"properties": {"tier": {"const": "T2"}}}, "then": {"required": ["samples"]}}
+  ],
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S", "maxLength": 500},
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "vector": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}
+  }
+}

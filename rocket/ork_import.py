@@ -1,7 +1,6 @@
 """Bounded OpenRocket 23.09 import, with an explicit MVP compatibility report."""
 import hashlib
 import io
-import json
 import math
 from pathlib import Path
 import zipfile
@@ -78,19 +77,7 @@ def number(node, tag, default=None):
     return value
 
 
-def reference_data(simulation):
-    flight = simulation.find('flightdata')
-    if flight is None:
-        return None
-    branches = flight.findall('databranch')
-    if len(branches) != 1:
-        raise ProjectError('离线对照只支持单个飞行数据分支')
-    branch = branches[0]
-    columns = branch.get('types', '').split(',')
-    indices = {key: next((columns.index(name) for name in names if name in columns), None)
-               for key, names in ALIASES.items()}
-    if indices['time_s'] is None or indices['altitude_m'] is None:
-        raise ProjectError('保存的仿真数据缺少可识别的时间或高度列')
+def _reference_rows(branch,columns,indices):
     points, previous = {}, -math.inf
     for element in branch.findall('datapoint'):
         fields = (element.text or '').split(',')
@@ -111,7 +98,23 @@ def reference_data(simulation):
             raise ProjectError('ORK时序超过100000个点')
     if len(points) < 2:
         raise ProjectError('ORK保存的时序不足两个点')
-    rows = list(points.values())
+    return list(points.values())
+
+
+def reference_data(simulation):
+    flight = simulation.find('flightdata')
+    if flight is None:
+        return None
+    branches = flight.findall('databranch')
+    if len(branches) != 1:
+        raise ProjectError('离线对照只支持单个飞行数据分支')
+    branch = branches[0]
+    columns = branch.get('types', '').split(',')
+    indices = {key: next((columns.index(name) for name in names if name in columns), None)
+               for key, names in ALIASES.items()}
+    if indices['time_s'] is None or indices['altitude_m'] is None:
+        raise ProjectError('保存的仿真数据缺少可识别的时间或高度列')
+    rows = _reference_rows(branch, columns, indices)
     events = {e.get('type'): float(e.get('time')) for e in branch.findall('event')}
     if any(not math.isfinite(t) or t < 0 for t in events.values()):
         raise ProjectError('ORK事件时间须为有限非负数')
@@ -136,24 +139,7 @@ def compatibility_text(report):
     return '\n'.join(lines)
 
 
-def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=0):
-    """Return a report even when the supported MVP cannot construct a project."""
-    root, digest = read_document(path)
-    items = []
-    def record(status, item, detail):
-        items.append(dict(status=status, item=item, detail=detail))
-    def finish(project=None, reference=None, motor_request=None):
-        weights = {'mapped': 1., 'approximated': .5, 'discarded': .5, 'rejected': 0., 'required': 0.}
-        score = 100 * sum(weights[r['status']] for r in items) / max(1, len(items))
-        report = dict(items=items, fidelity_score=score,
-                      score_definition='逐项兼容性覆盖率，直接映射1分、近似/丢弃0.5分、拒绝/待提供0分')
-        if project is not None:
-            project['ork_import'] = dict(source_name=Path(path).name, source_sha256=digest,
-                                         report=report, reference=reference)
-        return dict(project=project, report=report, reference=reference, motor_request=motor_request)
-    rocket = root.find('rocket')
-    if rocket is None:
-        raise ProjectError('ORK缺少rocket节点')
+def _components(rocket,record):
     components = list(rocket.findall('.//subcomponents/*'))
     if len(components) > 256:
         raise ProjectError('ORK组件数量超过256个')
@@ -176,18 +162,10 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
     fins = [c for c in components if c.tag == 'trapezoidfinset']
     if len(noses) != 1 or not tubes or len(fins) != 1:
         record('rejected', '构型', '需要一个头锥、等径箭身管和一组梯形尾翼')
-    if any(r['status'] == 'rejected' for r in items):
-        return finish()
-    p = default_project()
-    p['name'] = rocket.findtext('name', Path(path).stem)
-    p['body']['parts'] = []
-    p['attitude']['mode'] = 'B'
-    p['body'].update(drag_model='geometry', launch_lug_count=0)
-    nose, fin = noses[0], fins[0]
-    shape = nose.findtext('shape')
-    if shape not in ('conical', 'parabolic', 'ellipsoid') or (shape == 'parabolic' and number(nose, 'shapeparameter', 1.) != 1.):
-        record('rejected', '头锥', 'MVP支持圆锥、全抛物线和半椭球')
-        return finish()
+    return components,noses,tubes,fins
+
+
+def _positions(rocket):
     positions, lengths = {}, {}
     def locate(parent, origin, parent_length):
         cursor = 0.
@@ -216,6 +194,10 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
             cursor = start-origin+length
             locate(node, start, length)
     locate(rocket, 0., 0.)
+    return positions,lengths
+
+
+def _body(p,nose,fin,tubes,shape,positions,lengths,record):
     if abs(positions[id(nose)]) > 1e-8:
         record('rejected', '头锥位置', 'MVP需要头锥尖端位于整箭原点')
     diameter = 2*number(nose, 'aftradius')
@@ -245,6 +227,10 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
         record('mapped' if len(set(finishes)) == 1 else 'approximated', '表面处理',
                f"23.09粗糙度预设，统一取 {p['body']['surface_roughness_m']*1e6:g} 微米")
     record('mapped', '外形', f'{shape}头锥、等径箭身、{p["body"]["fin_count"]}片梯形尾翼')
+    return diameter
+
+
+def _masses(p,rocket,components,positions,lengths,diameter,record):
     parents = {id(child): parent for parent in rocket.iter() for child in parent.findall('subcomponents/*')}
     for node in components:
         if node.tag == 'stage' and node.find('overridemass') is None:
@@ -272,23 +258,9 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
                 position_m=positions[id(node)]+number(node, 'overridecg'),
                 length_m=lengths[id(node)], radius_m=diameter/2))
     record('approximated', '质量与惯量', '采用显式覆盖质量及重心，横向惯量按细圆筒近似')
-    simulations = root.findall('simulations/simulation')
-    if not simulations or not 0 <= simulation_index < len(simulations):
-        record('rejected', '仿真条件', '须保存至少一个仿真配置并选择有效编号')
-        return finish()
-    simulation = simulations[simulation_index]
-    reference = reference_data(simulation)
-    if reference and reference['source_status'] != 'uptodate':
-        record('discarded', '离线参考', '保存的仿真状态为'+reference['source_status']+'，请重新运行OpenRocket后保存')
-        reference = None
-    elif reference:
-        record('mapped', '离线参考', f"保存了{len(reference['samples'])}个时间点")
-        if 'groundhit' not in reference['events']:
-            record('approximated', '参考终止', '未保存落地事件，飞行时间和落点距离不作比较')
-    conditions = simulation.find('conditions')
-    if conditions is None:
-        record('rejected', '仿真条件', '缺少conditions')
-        return finish(reference=reference)
+
+
+def _conditions(p,conditions,simulation,simulation_index,simulations,record):
     p['launch'].update(rail_length_m=number(conditions, 'launchrodlength'),
         rail_tilt_deg=number(conditions, 'launchrodangle'), rail_azimuth_deg=number(conditions, 'launchroddirection'),
         altitude_m=number(conditions, 'launchaltitude'))
@@ -309,6 +281,9 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
         record('approximated', '湍流', 'OU阵风σ=平均风速×湍流强度，相关时间采用项目默认值')
     if conditions.find('winddirection') is None:
         record('approximated', '风向', '23.09文件未保存风向，采用0°来向，落点比较使用距离')
+
+
+def _recovery(p,components,conditions,record):
     chutes = [c for c in components if c.tag == 'parachute']
     config_id = conditions.findtext('configid')
     def deployment(chute):
@@ -341,6 +316,32 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
             group['enabled'] = True
         record('mapped', '首伞' if i == 0 else '主伞', '按Cd×面积换算CdA，采用源文件瞬时展开事件')
     p['recovery']['main_replace_drogue'] = False
+    return config_id
+
+
+def _find_motor(motor_directories,request,record):
+    matches = []
+    files = sorted({file for directory in motor_directories for file in Path(directory).glob('*.eng')})
+    if len(files) > 1000:
+        raise ProjectError('发动机目录超过1000个ENG文件')
+    for file in files:
+        if file.stat().st_size > 2*1024*1024:
+            continue
+        try:
+            candidates = read_eng(file)
+        except ProjectError:
+            record('discarded', '发动机文件', file.name+'格式无效，已跳过')
+            continue
+        for candidate in candidates:
+            if (candidate['name'] == request['designation'] and candidate.get('manufacturer', '').casefold() == request['manufacturer'].casefold()
+                    and abs(candidate['diameter_m']-request['diameter_m']) < 1e-6
+                    and abs(candidate['length_m']-request['length_m']) < 1e-6):
+                matches.append(candidate)
+    if len(matches) == 1:
+        return matches[0]
+
+
+def _motor(p,components,config_id,positions,lengths,motor_record,motor_directories,record,finish,reference,items):
     mounts = [(node, node.find('motormount')) for node in components if node.find('motormount') is not None]
     motor_nodes = [(node, mount, motor) for node, mount in mounts for motor in mount.findall('motor')
                    if motor.get('configid') == config_id]
@@ -354,25 +355,7 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
     request = {key: source_motor.findtext(key, '') for key in ('manufacturer', 'designation', 'digest')}
     request.update(diameter_m=number(source_motor, 'diameter'), length_m=number(source_motor, 'length'))
     if motor_record is None:
-        matches = []
-        files = sorted({file for directory in motor_directories for file in Path(directory).glob('*.eng')})
-        if len(files) > 1000:
-            raise ProjectError('发动机目录超过1000个ENG文件')
-        for file in files:
-            if file.stat().st_size > 2*1024*1024:
-                continue
-            try:
-                candidates = read_eng(file)
-            except ProjectError:
-                record('discarded', '发动机文件', file.name+'格式无效，已跳过')
-                continue
-            for candidate in candidates:
-                if (candidate['name'] == request['designation'] and candidate.get('manufacturer', '').casefold() == request['manufacturer'].casefold()
-                        and abs(candidate['diameter_m']-request['diameter_m']) < 1e-6
-                        and abs(candidate['length_m']-request['length_m']) < 1e-6):
-                    matches.append(candidate)
-        if len(matches) == 1:
-            motor_record = matches[0]
+        motor_record = _find_motor(motor_directories, request, record)
     if motor_record is None:
         record('required', '发动机推力', '请选择匹配的ENG发动机：'+request['manufacturer']+' '+request['designation'])
         return finish(reference=reference, motor_request=request)
@@ -408,6 +391,62 @@ def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=
         record('required', '离线对照', '源文件未保存仿真时序，可导入构型后运行本程序')
     record('discarded', '显示与外观', '颜色、贴图和视图设置')
     return finish(p, reference)
+
+
+def _import_ork(path, motor_directories=(), motor_record=None, simulation_index=0):
+    """Return a report even when the supported MVP cannot construct a project."""
+    root, digest = read_document(path)
+    items = []
+    def record(status, item, detail):
+        items.append(dict(status=status, item=item, detail=detail))
+    def finish(project=None, reference=None, motor_request=None):
+        weights = {'mapped': 1., 'approximated': .5, 'discarded': .5, 'rejected': 0., 'required': 0.}
+        score = 100 * sum(weights[r['status']] for r in items) / max(1, len(items))
+        report = dict(items=items, fidelity_score=score,
+                      score_definition='逐项兼容性覆盖率，直接映射1分、近似/丢弃0.5分、拒绝/待提供0分')
+        if project is not None:
+            project['ork_import'] = dict(source_name=Path(path).name, source_sha256=digest,
+                                         report=report, reference=reference)
+        return dict(project=project, report=report, reference=reference, motor_request=motor_request)
+    rocket = root.find('rocket')
+    if rocket is None:
+        raise ProjectError('ORK缺少rocket节点')
+    components,noses,tubes,fins=_components(rocket,record)
+    if any(r['status'] == 'rejected' for r in items):
+        return finish()
+    p = default_project()
+    p['name'] = rocket.findtext('name', Path(path).stem)
+    p['body']['parts'] = []
+    p['attitude']['mode'] = 'B'
+    p['body'].update(drag_model='geometry', launch_lug_count=0)
+    nose, fin = noses[0], fins[0]
+    shape = nose.findtext('shape')
+    if shape not in ('conical', 'parabolic', 'ellipsoid') or (shape == 'parabolic' and number(nose, 'shapeparameter', 1.) != 1.):
+        record('rejected', '头锥', 'MVP支持圆锥、全抛物线和半椭球')
+        return finish()
+    positions,lengths=_positions(rocket)
+    diameter=_body(p,nose,fin,tubes,shape,positions,lengths,record)
+    _masses(p,rocket,components,positions,lengths,diameter,record)
+    simulations = root.findall('simulations/simulation')
+    if not simulations or not 0 <= simulation_index < len(simulations):
+        record('rejected', '仿真条件', '须保存至少一个仿真配置并选择有效编号')
+        return finish()
+    simulation = simulations[simulation_index]
+    reference = reference_data(simulation)
+    if reference and reference['source_status'] != 'uptodate':
+        record('discarded', '离线参考', '保存的仿真状态为'+reference['source_status']+'，请重新运行OpenRocket后保存')
+        reference = None
+    elif reference:
+        record('mapped', '离线参考', f"保存了{len(reference['samples'])}个时间点")
+        if 'groundhit' not in reference['events']:
+            record('approximated', '参考终止', '未保存落地事件，飞行时间和落点距离不作比较')
+    conditions = simulation.find('conditions')
+    if conditions is None:
+        record('rejected', '仿真条件', '缺少conditions')
+        return finish(reference=reference)
+    _conditions(p,conditions,simulation,simulation_index,simulations,record)
+    config_id=_recovery(p,components,conditions,record)
+    return _motor(p,components,config_id,positions,lengths,motor_record,motor_directories,record,finish,reference,items)
 
 
 def import_ork(path, motor_directories=(), motor_record=None, simulation_index=0):

@@ -42,10 +42,18 @@ def smoke(archive):
         assert executable.is_file(), f'Missing application executable: {executable}'
         source_root = Path(__file__).resolve().parents[1]
         resources = examples.parent
-        documents = ['README.md','LICENSE','CHANGELOG.md','THIRD_PARTY_NOTICES.md']
-        documents += [str(path.relative_to(source_root)) for path in (source_root/'docs').rglob('*.md')]
+        sys.path.insert(0, str(source_root))
+        from tools.ci.bundle_docs import MANUALS, rendered
+        documents = ['LICENSE','CHANGELOG.md','THIRD_PARTY_NOTICES.md', *sorted(MANUALS)]
+        assert not (resources/'docs/validation').exists()
+        schema = Path('rocket/assets/flight-card.schema.json')
+        assert (resources/schema).read_bytes() == (source_root/schema).read_bytes()
+        if sys.platform == 'win32':
+            assert (executable.parent/schema).read_bytes() == (source_root/schema).read_bytes()
+        subprocess.run([str(executable), '--check-card', str(examples/'flight_cards/T2.json')],
+                       check=True, cwd=scratch, timeout=60)
         for relative in documents:
-            expected = (source_root/relative).read_text(encoding='utf-8-sig')
+            expected = rendered(relative) if relative in MANUALS else (source_root/relative).read_text(encoding='utf-8-sig')
             assert (resources/relative).read_text(encoding='utf-8-sig') == expected, f'Stale bundled document: {relative}'
             if sys.platform == 'win32':
                 external = executable.parent/('使用说明.md' if relative=='README.md' else relative)

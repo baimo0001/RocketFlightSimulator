@@ -1,0 +1,48 @@
+name: Development checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  VECLIB_MAXIMUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  PYTHONIOENCODING: 'utf-8'
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0 ruff==0.14.10
+      - run: python -m tools.ci.lint
+      - run: ruff check --select C901 --config 'lint.mccabe.max-complexity=30' rocket/kernel.py rocket/project.py rocket/ork_import.py rocket/dynamics.py
+      - run: python -m tools.ci.source_baseline
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -c "from rocket.accelerator import Point; assert Point is not None"
+      - run: python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceleration.py tests/test_kernel_review.py tests/test_model_sensitivity.py tests/test_flight_card_schema.py tests/test_sampling.py tests/test_research.py tests/test_development_checks.py
+      - run: python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -m pytest -q tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py

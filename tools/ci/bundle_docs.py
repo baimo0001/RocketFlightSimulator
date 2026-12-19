@@ -1,0 +1,78 @@
+"""Stage the offline user manuals. Research archives and screenshots stay online."""
+
+from pathlib import Path
+from importlib.metadata import distribution
+import posixpath
+import re
+import shutil
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parents[2]
+STAGE = ROOT / "build/user-manual"
+MANUALS = {
+    "README.md",
+    "docs/USAGE.md",
+    "docs/AERODYNAMICS.md",
+    "docs/CALIBRATION.md",
+    "docs/CONFIGURATIONS.md",
+    "docs/FLIGHT_CARD.md",
+    "docs/MONTE_CARLO.md",
+    "docs/ORK_IMPORT.md",
+    "docs/THREE_DIMENSIONAL_FLIGHT.md",
+    "docs/UI.md",
+    "docs/V2_DISTRIBUTION.md",
+    "docs/V2_MODELS.md",
+    "docs/VALIDITY.md",
+    "docs/releases/v2.0.0.md",
+}
+ONLINE = "https://github.com/baimo0001/RocketFlightSimulator/blob/main/"
+
+
+def rendered(name):
+    def resolve(match):
+        label, target = match.groups()
+        path, marker, anchor = target.partition("#")
+        relative = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
+        if (
+            not path
+            or ":" in path
+            or relative in MANUALS
+            or relative.startswith("examples/")
+            or relative.startswith("docs/licenses/")
+            or relative
+            in (
+                "LICENSE",
+                "CHANGELOG.md",
+                "THIRD_PARTY_NOTICES.md",
+                "rocket/assets/flight-card.schema.json",
+            )
+        ):
+            return match[0]
+        # Plain links keep offline readers from fetching screenshots in the background.
+        return f"[{label}]({ONLINE}{quote(relative)}{marker}{anchor})"
+
+    raw = (ROOT / name).read_text(encoding="utf-8-sig")
+    return re.sub(r"!?\[([^\]]+)\]\(([^)]+)\)", resolve, raw)
+
+
+def stage():
+    if STAGE.exists():
+        shutil.rmtree(STAGE)
+    for name in sorted(MANUALS):
+        path = STAGE / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(rendered(name), encoding="utf-8")
+    notices = ROOT / "docs/licenses"
+    if notices.exists():
+        shutil.copytree(notices, STAGE / "docs/licenses")
+    for package in ("jsonschema", "jsonschema-specifications", "referencing", "rpds-py", "attrs"):
+        dist = distribution(package)
+        files = [f for f in dist.files if f.name in ("LICENSE", "COPYING", "LICENSE.txt")]
+        if not files:
+            raise FileNotFoundError(f"Missing notice for {package}")
+        for i, file in enumerate(files):
+            shutil.copyfile(dist.locate_file(file), STAGE / f"docs/licenses/{package}-{i}.txt")
+
+
+if __name__ == "__main__":
+    stage()

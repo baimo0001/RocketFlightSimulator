@@ -4,9 +4,17 @@
 
 **[下载 2.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v2.0.0)** · [本版更新](docs/releases/v2.0.0.md) · [旧项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md) · [实飞数据卡](docs/FLIGHT_CARD.md)
 
+## 开发分支的实测范围
+
+新建 GUI 项目使用标准 B 档和 `fast`（相对容差 1e−5、姿态步长上限 0.02 s），打开旧项目沿用已存参数。标称曲线先显示，两个工作进程随后补全模型敏感度。命令行可传 `--preset reference` 复现回归设置（1e−7、0.01 s）。散布可单独选档。源码构建扩展后，B 档支持恒定风、幂律风、高度表、阵风及常数和几何阻力。
+
+**2.13 倍只适用于下节的历史对照。** 在同一台 Mac 上切换 v2.0.0 的扩展开关，5 m/s 无阵风时，恒定风加常数 Cd 为 1.95 倍。另三组没有进入编译路径，幂律风加常数 Cd 为 1.01 倍，恒定风加几何阻力为 0.85 倍，幂律风加几何阻力为 0.96 倍，差异包含计时波动。
+
+本次开发分支在同样的四种组合中均进入编译路径。参考档无阵风单次耗时 81–90 ms，含阵风 345–424 ms。幂律风加常数 Cd、无阵风从 180 ms 降到 81 ms，约 **2.23 倍**。测试只计一次标称飞行和诊断。数值档位配对、分方向散布和未通过的 Sobol 采样目标见[开发验证记录](docs/DEVELOPMENT_VALIDATION.md)。
+
 ## 2.0 的主要变化
 
-**1,000 次落点散布，80.84 秒缩短到 37.94 秒。** 在同一台 Apple 芯片 Mac 上复算 1.6.0 教学演示，B 档单次仿真和四进程散布的吞吐均达到旧版的约 **2.13 倍**。新项目和散布默认使用标准 B 档。
+**1,000 次落点散布，80.84 秒缩短到 37.94 秒。** 在同一台 Apple 芯片 Mac 上复算 1.6.0 教学演示（恒定风、常数 Cd、无阵风），B 档单次仿真和四进程散布的吞吐均达到旧版的约 **2.13 倍**。新项目和散布默认使用标准 B 档。
 
 | 你想做的事 | 2.0 提供的能力 |
 |---|---|
@@ -68,10 +76,10 @@ macOS 包经过临时签名，尚未经过 Apple 公证。首次开启如遇到�
 
 ## 从源码运行
 
-在 Windows PowerShell 中进入项目目录，使用 Python 3.10 创建环境：
+在 Windows PowerShell 中进入项目目录，使用 Python 3.12 创建环境：
 
 ```powershell
-py -3.10 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe app.py
 ```
@@ -89,6 +97,8 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python app.py
 ```
+
+需要启用编译路径时，在已激活的 Python 3.12 环境安装 `Cython==3.0.12` 和 `setuptools==75.8.0`，用本机 C 编译器运行 `python tools/build_native.py build_ext --inplace`。普通源码运行在没有扩展时自动使用 Python。
 
 开发、打包和改动提交说明见 [开发指南](docs/DEVELOPMENT.md)。测试方法与误差说明见 [验证指南](docs/VALIDATION.md)。
 

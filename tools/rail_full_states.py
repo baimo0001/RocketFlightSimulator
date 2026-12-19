@@ -1,5 +1,6 @@
 """Paired static evaluations on stored OpenRocket and DFM_111 states. No flight solver calls."""
 import argparse
+import csv
 import json
 import math
 from pathlib import Path
@@ -37,7 +38,7 @@ def select_sources(ex,cq,fd,old,out,work,jar,extra=None):
     require(len(extended)==20 and sha(cq/'cases.json')==json.loads((cq/'verified.json').read_text())['cases_sha256'],'manifest')
     rows=[]
     with (work/'index.tsv').open('w') as job:
-        for k,(base,cross,proj,ratio,h) in cases.items():
+        for k,(base,_cross,proj,ratio,h) in cases.items():
             rec=data[k,'111']
             stage=stages[k]
             dr=archived(ex,k)

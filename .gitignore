@@ -36,3 +36,5 @@ RocketFlightSimulator.spec
 # Local verification scratch and exports
 /.local-v2-review/
 /outputs/
+!/validation/development/
+.ruff_cache/

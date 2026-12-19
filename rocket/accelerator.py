@@ -1,9 +1,9 @@
 """Fast-path eligibility. All unrecognized providers use the full evaluator."""
 import os
 
-from .aerodynamics import ConstantDrag
+from .aerodynamics import ConstantDrag, GeometryDrag
 from .dynamics import FlightDynamics
-from .wind import ConstantWind
+from .wind import ConstantWind, ProfileWind
 from .motor import Motor
 
 try:
@@ -16,10 +16,10 @@ def bind(dynamics, custom):
     d=dynamics
     if (Point is None or custom or type(d) is not FlightDynamics or
             os.environ.get('NEBULA_PURE_PYTHON')=='1' or type(d.motor) is not Motor or
-            d.mode!='B' or type(d.aero) is not ConstantDrag or
-            type(d.models.wind) is not ConstantWind or d.models.wind.up_m_s or
+            d.mode!='B' or type(d.aero) not in (ConstantDrag, GeometryDrag) or
+            type(d.models.wind) not in (ConstantWind, ProfileWind) or getattr(d.models.wind, "up_m_s", 0.) or
             d.models.atmosphere.ground_pressure_pa is not None or
-            d.env.get('ablation') or 'aero_damping' in d.env):
+            d.env.get('ablation')):
         return None
     settings=d.p['attitude']
     for side in ('east','north'):

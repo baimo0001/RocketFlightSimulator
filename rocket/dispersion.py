@@ -27,7 +27,8 @@ def _finite_number(value):
 
 
 def default_config():
-    return dict(trials=2000, seed=12345, workers=0,
+    return dict(trials=2000, seed=12345, workers=0, numerical_preset='project', sampling='random',
+                profile_sigma_m_s=0., profile_length_m=100.,
                 wind_speed_mean_m_s=3., wind_speed_std_m_s=1.,
                 wind_direction_mean_deg=0., wind_direction_std_deg=10.,
                 thrust_error_pct=3., mass_error_pct=2., density_error_pct=3.,cd_std_fraction=0.,
@@ -93,6 +94,9 @@ def validate_config(config=None):
     if unknown:
         raise ProjectError('散布设置：未知字段 ' + ', '.join(sorted(map(str, unknown))))
     result.update(copy.deepcopy(config or {}))
+    from .numerics import PRESETS
+    if result['numerical_preset'] not in ('project', *PRESETS):
+        raise ProjectError('未知数值档位')
     if result['attitude_mode'] not in ('A','B','fixed') or not isinstance(result['auto_stop'],bool):
         raise ProjectError('散布姿态或自动停止设置无效')
 
@@ -114,6 +118,12 @@ def validate_config(config=None):
         result[key] = int(value) if integer else float(value)
 
     number('trials', '仿真次数', 1, 50000, True)
+    if result['sampling'] not in ('random', 'sobol'):
+        raise ProjectError('采样方式须为 random 或 sobol')
+    if result['sampling']=='sobol' and result['trials'] & (result['trials']-1):
+        raise ProjectError('Sobol 试验次数须为 2 的整数次幂，例如 512 或 2048')
+    number('profile_sigma_m_s', '沿高度风速标准差', 0, 20)
+    number('profile_length_m', '风速相关长度', 1, 20000)
     number('seed', '随机种子', 0, 2**32-1, True)
     number('workers', '并行进程数', 0, 16, True)
     number('convergence_window','收敛观察窗口',50,10000,True)
@@ -205,20 +215,22 @@ def merged_parameters(config, project=None):
     return list(table.values())
 
 
-def draw_parameter(spec,rng,n):
+def draw_parameter(spec,rng,n,*,unit=None):
     """Shared bounded draws for forward dispersion and inverse uncertainty."""
     import numpy as np
     from scipy.special import ndtr,ndtri
     mean,sigma=spec['mean'],spec['sigma']
     low,high=spec['lower'],spec['upper']
     if not sigma:return np.full(n,mean,dtype=float)
+    def uniform(a,b):
+        return rng.uniform(a,b,n) if unit is None else a+(b-a)*unit
     if spec['distribution']=='uniform':
         spread=math.sqrt(3)*sigma
         a,b=mean-spread,mean+spread
-        return rng.uniform(max(a,low) if low is not None else a,min(b,high) if high is not None else b,n)
+        return uniform(max(a,low) if low is not None else a,min(b,high) if high is not None else b)
     a=ndtr((low-mean)/sigma) if low is not None else 0.
     b=ndtr((high-mean)/sigma) if high is not None else 1.
-    return mean+sigma*ndtri(np.clip(rng.uniform(a,b,n),np.nextafter(0.,1.),np.nextafter(1.,0.)))
+    return mean+sigma*ndtri(np.clip(uniform(a,b),np.nextafter(0.,1.),np.nextafter(1.,0.)))
 
 
 def sample_inputs(config):
@@ -234,6 +246,9 @@ def iter_sample_inputs(config):
         tag=int.from_bytes(hashlib.sha256(key.encode()).digest()[:8],'big')
         return np.random.default_rng(np.random.SeedSequence([c['seed'],tag]))
     specs=merged_parameters(c)
+    if c['sampling']=='sobol':
+        yield from _sobol_rows(c, specs)
+        return
     streams={s['name']:stream(s['name']) for s in specs}
     gust_rng, law_rng = stream('gust_seed'), stream('aero_damping')
     for offset in range(0,n,256):
@@ -242,6 +257,30 @@ def iter_sample_inputs(config):
         gust=gust_rng.integers(0,2**32,count,dtype=np.uint32)
         laws=law_rng.integers(0,2,count) if c['damping_uncertainty'] else None
         yield from _sample_rows(columns, gust, laws)
+
+
+# Stable coordinate order independent of override ordering and zero variances.
+SOBOL_NAMES = ('wind_speed_m_s','wind_direction_deg','rail_east_error_deg','rail_north_error_deg',
+               'thrust_factor','mass_factor','density_factor','cd_factor')
+SOBOL_NAMES += tuple(k for k in PARAMETER_LIMITS if k not in SOBOL_NAMES)
+
+
+def _sobol_rows(config, specs):
+    import numpy as np
+    from scipy.stats import qmc
+    n = config['trials']
+    sampler = qmc.Sobol(d=len(SOBOL_NAMES)+2, scramble=True, seed=config['seed'])
+    points = sampler.random_base2(n.bit_length()-1)
+    cols = {s['name']:draw_parameter(s,None,n,unit=points[:,SOBOL_NAMES.index(s['name'])]) for s in specs}
+    gust = (points[:,-2]*2**32).astype(np.uint32)
+    laws = (points[:,-1]>=.5).astype(int) if config['damping_uncertainty'] else None
+    yield from _sample_rows(cols,gust,laws)
+
+
+def checkpoint(n, config):
+    if config.get('sampling')=='sobol':
+        return n>=256 and n & (n-1)==0
+    return n % config['convergence_check_every']==0
 
 
 def _sample_rows(columns, gust, laws):
@@ -293,8 +332,10 @@ def _run_trial(index, environment):
     from .spatial import simulate_spatial
 
     try:
-        models = _worker_models_factory(_worker_project,environment) if _worker_models_factory else None
-        flight = simulate_spatial(_worker_project, _worker_motor, environment, _worker_cancel,models=models)
+        from .dispersion_profile import profile_trial
+        project, inputs = profile_trial(_worker_project, environment, index)
+        models = _worker_models_factory(project,inputs) if _worker_models_factory else None
+        flight = simulate_spatial(project, _worker_motor, inputs, _worker_cancel,models=models)
         assessment=flight['assessment']
         return dict(index=index, inputs=environment, valid=bool(flight['status'] == 'landed'
                     and assessment['model_valid']),error=None,model_flags=assessment['model_flags'],
@@ -351,11 +392,15 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
         raise ProjectError('超过 20000 次请使用命令行 --trials-jsonl 流式导出')
     if trial_sink is not None and c['auto_stop']:
         raise ProjectError('逐行导出需要固定次数，请关闭自动停止')
+    from .numerics import with_preset
+    p = with_preset(p, c['numerical_preset'])
     p['attitude']['mode']=c['attitude_mode']
     if c['compare_models'] and p['attitude']['physics']=='legacy16':
         raise ProjectError('模型敏感度比较只适用于标准和兼容模式')
     if c['damping_uncertainty'] and p['attitude']['physics']=='legacy16':
         raise ProjectError('1.6 模型保留原始阻尼，不支持模型混合')
+    if c['profile_sigma_m_s'] and (models_factory or p['attitude']['physics']=='legacy16'):
+        raise ProjectError('高度相关风扰动仅支持内置标准和兼容模型')
     p['montecarlo']=copy.deepcopy(c)
     validate_project(p)
     workers = min(c['trials'], c['workers'] or min(4, max(1, (os.cpu_count() or 2)-1)))
@@ -406,7 +451,7 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
                         rows.append(buffer.pop(len(rows)+1))
                         if progress is not None:
                             progress(len(rows), c['trials'])
-                        if c['auto_stop'] and len(rows)%c['convergence_check_every']==0:
+                        if c['auto_stop'] and checkpoint(len(rows),c):
                             from .dispersion_stats import ellipse_area
                             area,count=ellipse_area(rows)
                             all_area,all_count=ellipse_area(rows,all_landings=True)

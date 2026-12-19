@@ -36,7 +36,7 @@ def applicable(p, f, custom=False):
             and not p['body'].get('crossflow_enabled') and f['status']=='landed')
 
 
-def evaluate(p, motor, env, nominal, cancel=None):
+def evaluate(p, motor, env, nominal, cancel=None, *, comparison=None):
     """Cache by both switches. A sampled damping override must not leak into the profile pair."""
     physics = p['attitude']['physics']
     native = PROFILES[physics]
@@ -60,9 +60,12 @@ def evaluate(p, motor, env, nominal, cancel=None):
             cache[mode,law] = alternate
         return cache[mode,law]
 
-    profiles = pair(get('standard','linear'),get('openrocket23','reference'))
-    damping = pair(get(physics,'linear'),get(physics,'reference'))
-    return dict(profile=profiles,damping=damping)
+    pairs = {}
+    if comparison in (None, 'profile'):
+        pairs['profile'] = pair(get('standard','linear'),get('openrocket23','reference'))
+    if comparison in (None, 'damping'):
+        pairs['damping'] = pair(get(physics,'linear'),get(physics,'reference'))
+    return pairs
 
 
 def annotate(flight, pairs=None, reason=None):

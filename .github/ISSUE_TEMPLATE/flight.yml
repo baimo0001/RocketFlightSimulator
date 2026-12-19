@@ -1,58 +1,49 @@
 name: 公开实飞数据卡
-description: 自愿提交经过脱敏的既有实飞数据，每次飞行单独填写
+description: 每次实飞填写一份，可从只有最高点的 T0 开始
 title: "[实飞数据] "
 body:
   - type: markdown
     attributes:
       value: >-
-        提交内容和附件将公开。请删除经纬度、个人信息和元数据，仅提供相对位置。
-        参阅[字段说明](https://github.com/baimo0001/RocketFlightSimulator/blob/main/docs/FLIGHT_CARD.md)。缺测填未知。
+        内容和附件将公开。先删除定位、个人信息、设备编号和图片元数据。
+        [字段与 JSON 示例](https://github.com/baimo0001/RocketFlightSimulator/blob/main/docs/FLIGHT_CARD.md)。
+        可运行 `python app.py --check-card 记录.json` 在本地校验，缺测项可留空。
   - type: checkboxes
     id: permission
     attributes:
       label: 公开与许可
       options:
-        - label: 我有权公开提供本记录，已检查脱敏，允许用于本项目验证。
+        - label: 我有权公开此记录，已检查脱敏，允许用于本项目验证。
           required: true
-  - type: textarea
-    id: source
-    attributes:
-      label: 匿名编号、数据来源或链接、许可、署名和再分发限制
-    validations:
-      required: true
-  - type: textarea
-    id: inputs
-    attributes:
-      label: 构型、起飞和燃尽质量、重心、推力曲线及来源
-      description: 请注明单位、测量方法和不确定度。
-  - type: textarea
-    id: conditions
-    attributes:
-      label: 有效导轨长度、倾角、方位、海拔、气压、温度、测得的风
-      description: 注明时间、测风高度、风速、风向来向及误差。预报数据请另列。
-  - type: textarea
-    id: measurements
-    attributes:
-      label: 高度计记录、采样率、最高点、开伞和异常情况
-      description: 可附经过脱敏的时序文件。注明起飞基线、时间对齐及误差。
-    validations:
-      required: true
   - type: dropdown
-    id: confirmation
+    id: tier
     attributes:
-      label: 实际着地点
+      label: 记录等级
       options:
-        - 无记录或未确认
-        - GPS 确认
-        - 其他方法确认
+        - T0 最高点、发动机和起飞质量
+        - T1 另有风速、风向和测风高度
+        - T2 另有风场和高度时间序列
     validations:
       required: true
+  - type: textarea
+    id: record
+    attributes:
+      label: 最高点（相对发射点，m）、发动机型号、起飞质量（kg）
+      description: 可直接粘贴数据卡 JSON。请注明匿名编号、来源、授权范围以及是否已用于标定。
+    validations:
+      required: true
+  - type: textarea
+    id: wind
+    attributes:
+      label: T1 和 T2 补充风场
+      description: 写明测风高度（m）、速度（m/s）、真北顺时针来向（°）和来源。预报与实测分开列出。
+  - type: textarea
+    id: series
+    attributes:
+      label: T2 补充时序
+      description: 附脱敏时序、单位、基线和时间对齐说明。可补充构型、重复飞行编号、台架批次及测量误差。
   - type: textarea
     id: endpoint
     attributes:
-      label: 落点东向和北向位移、水平误差（米）、确认方法及着地后移动情况
-  - type: textarea
-    id: model
-    attributes:
-      label: 项目文件、软件版本、模型、随机种子、预测结果及生成时间
-      description: 请注明是否在实飞之前完成预测，以及是否使用该记录标定。
+      label: 可选的落点与异常记录
+      description: 仅填相对东、北位移（m）、水平误差和确认方式。未确认着地请注明，不填经纬度。

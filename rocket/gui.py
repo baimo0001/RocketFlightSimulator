@@ -14,6 +14,7 @@ from time import monotonic
 from .project import default_project, validate_project, load_project, save_project, ProjectError, without_source_fields
 from .report import export_report, summary_text, EVENT_LABELS, STATUS_LABELS
 from . import APP_NAME, ui_style as ui
+from .numerics import with_preset
 from .geometry import NOSE_SHAPES, nose_radius, body_radius, contraction
 
 
@@ -79,7 +80,7 @@ def _warm_drawing():
 class App:
     def __init__(self, root, project=None):
         self.root = root
-        self.project = copy.deepcopy(without_source_fields(project or default_project()))
+        self.project = copy.deepcopy(without_source_fields(project or with_preset(default_project(), 'fast')))
         self.result = None
         self.stale = True
         self.dirty = False
@@ -142,7 +143,7 @@ class App:
         root.protocol('WM_DELETE_WINDOW', self._close)
 
     def icon(self, name, color=None, points=12):
-        color = color or ui.ACCENT
+        color = color or ui.theme.ACCENT
         key = (name, color, points)
         if key not in self.icons:
             self.icons[key] = ui.make_icon(self.root, name, color, points)
@@ -150,7 +151,7 @@ class App:
 
     def tool_button(self, parent, label, command, icon=None, style='Tool.TButton', **options):
         if icon:
-            color = '#ffffff' if style == 'Primary.TButton' else ui.ACCENT
+            color = '#ffffff' if style == 'Primary.TButton' else ui.theme.ACCENT
             options.update(image=self.icon(icon, color), compound='left')
         return ttk.Button(parent, text=label, command=command, style=style, **options)
 
@@ -248,7 +249,7 @@ class App:
         overview=ttk.Label(self.preview,textvariable=self.overview_text,style='Subtitle.TLabel',wraplength=1000)
         overview.pack(fill='x',pady=(0,8))
         overview.bind('<Configure>',lambda e:overview.configure(wraplength=max(100,e.width)))
-        self.schematic=tk.Canvas(self.preview,height=300,bg=ui.VIEW,highlightthickness=1,highlightbackground=ui.LINE)
+        self.schematic=tk.Canvas(self.preview,height=300,bg=ui.theme.VIEW,highlightthickness=1,highlightbackground=ui.theme.LINE)
         self.schematic.pack(fill='both',expand=True)
         self.schematic.bind('<Configure>', self._queue_schematic)
         self.results_banner=tk.StringVar(value='尚未运行仿真')
@@ -493,7 +494,7 @@ class App:
 
     def _scroll(self, parent):
         host = ttk.Frame(parent); host.pack(fill='both', expand=True)
-        canvas = tk.Canvas(host, background=ui.PANEL, highlightthickness=0)
+        canvas = tk.Canvas(host, background=ui.theme.PANEL, highlightthickness=0)
         scrollbar = ttk.Scrollbar(host, orient='vertical', command=canvas.yview)
         canvas.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side='right', fill='y'); canvas.pack(side='left', fill='both', expand=True)
@@ -558,9 +559,9 @@ class App:
 
     def _text(self, parent, height, font=ui.DATA_FONT):
         text = tk.Text(parent, height=height, font=font, wrap='none', relief='flat',
-                       bg=ui.INPUT, fg=ui.TEXT, insertbackground=ui.ACCENT, padx=10, pady=10,
-                       selectbackground=ui.SELECTED, selectforeground=ui.TEXT,
-                       highlightbackground=ui.LINE, highlightcolor=ui.ACCENT, highlightthickness=1, undo=True)
+                       bg=ui.theme.INPUT, fg=ui.theme.TEXT, insertbackground=ui.theme.ACCENT, padx=10, pady=10,
+                       selectbackground=ui.theme.SELECTED, selectforeground=ui.theme.TEXT,
+                       highlightbackground=ui.theme.LINE, highlightcolor=ui.theme.ACCENT, highlightthickness=1, undo=True)
         text.bind('<<Modified>>', lambda e, w=text: self._text_changed(w))
         return text
 
@@ -728,6 +729,15 @@ class App:
             ('opening_coefficient','主伞经验载荷系数')]:self._field(group,'recovery.main.'+path,label)
         self._field(group,'recovery.main_replace_drogue','主伞充气时逐渐替代减速伞',boolean=True)
         group = self._group(inner, '数值求解')
+        from .numerics import PRESETS
+        buttons = ttk.Frame(group)
+        def choose(name):
+            rtol, step = PRESETS[name]
+            self.variables['solver.rtol'].set(str(rtol))
+            self.variables['attitude.max_step_s'].set(str(step))
+        for key, label in [('reference', '参考'), ('fast', '快速')]:
+            ttk.Button(buttons, text=label, command=lambda name=key: choose(name)).pack(side='left')
+        ui.form_row(group, ttk.Label(group, text='套用相对容差和 B 档步长'), buttons)
         self._field(group,'solver.method','积分器',choices={'LSODA':'LSODA · 自动刚性切换','DOP853':'DOP853 · 高阶显式','Radau':'Radau · 隐式','RK45':'RK45 · 旧项目兼容'})
         for path, label in [('output_step_s','曲线输出间隔 / s'), ('max_step_s','积分最大步长 / s'),
                             ('rtol','积分相对容差'), ('max_time_s','最大仿真时间 / s')]:
@@ -763,9 +773,9 @@ class App:
         left.pack_propagate(False);right.pack_propagate(False)
         panes.add(left, weight=1); panes.add(right, weight=3)
         self.result_text = tk.Text(left, width=30, font=ui.BODY_FONT, wrap='word',
-                                   bg=ui.INPUT, fg=ui.TEXT, relief='flat', padx=11, pady=9,
-                                   selectbackground=ui.SELECTED, state='disabled')
-        self.result_text.tag_configure('diagnostic_warning', foreground=ui.WARNING, font=ui.BOLD_FONT)
+                                   bg=ui.theme.INPUT, fg=ui.theme.TEXT, relief='flat', padx=11, pady=9,
+                                   selectbackground=ui.theme.SELECTED, state='disabled')
+        self.result_text.tag_configure('diagnostic_warning', foreground=ui.theme.WARNING, font=ui.BOLD_FONT)
         summary_bar=ttk.Scrollbar(left,command=self.result_text.yview)
         summary_bar.pack(side='right',fill='y')
         self.result_text.configure(yscrollcommand=summary_bar.set)
@@ -865,7 +875,7 @@ class App:
             if self.component_tree.exists(item):
                 self.component_tree.item(item, text=label)
             else:
-                self.component_tree.insert('mass', 'end', iid=item, text=label, image=self.icon('part', ui.MUTED))
+                self.component_tree.insert('mass', 'end', iid=item, text=label, image=self.icon('part', ui.theme.MUTED))
         if len(children) > len(parts):
             self.component_tree.delete(*children[len(parts):])
 
@@ -971,22 +981,22 @@ class App:
         for tick in range(math.ceil((27-x0)/(minor*scale)), math.floor((width-14-x0)/(minor*scale))+1):
             xx = x0 + tick * minor * scale
             major = tick % 5 == 0
-            c.create_line(xx, ruler, xx, height-13, fill=ui.LINE if major else ui.SURFACE)
-            c.create_line(xx, ruler, xx, ruler+(8 if major else 4), fill=ui.DIM if major else ui.LINE)
+            c.create_line(xx, ruler, xx, height-13, fill=ui.theme.LINE if major else ui.theme.SURFACE)
+            c.create_line(xx, ruler, xx, ruler+(8 if major else 4), fill=ui.theme.DIM if major else ui.theme.LINE)
             if major:
-                c.create_text(xx, ruler-8, text=f'{tick*minor*100:g}', fill=ui.MUTED, font=ui.SMALL_FONT)
+                c.create_text(xx, ruler-8, text=f'{tick*minor*100:g}', fill=ui.theme.MUTED, font=ui.SMALL_FONT)
         for tick in range(math.ceil((ruler-y)/(minor*scale)), math.floor((height-13-y)/(minor*scale))+1):
             yy = y + tick * minor * scale
             major = tick % 5 == 0
-            c.create_line(27, yy, width-14, yy, fill=ui.LINE if major else ui.SURFACE)
-        c.create_line(27, ruler, width-14, ruler, fill=ui.LINE)
-        c.create_line(27, ruler, 27, height-13, fill=ui.LINE)
-        c.create_text(9, ruler-8, text='cm', fill=ui.MUTED, anchor='w', font=ui.SMALL_FONT)
+            c.create_line(27, yy, width-14, yy, fill=ui.theme.LINE if major else ui.theme.SURFACE)
+        c.create_line(27, ruler, width-14, ruler, fill=ui.theme.LINE)
+        c.create_line(27, ruler, 27, height-13, fill=ui.theme.LINE)
+        c.create_text(9, ruler-8, text='cm', fill=ui.theme.MUTED, anchor='w', font=ui.SMALL_FONT)
 
         def paint(key):
             if self.active_component == key:
-                return {'fill': ui.SELECTED, 'outline': ui.ACCENT, 'width': 2}
-            return {'fill': ui.SURFACE, 'outline': ui.ACCENT, 'width': 1.6}
+                return {'fill': ui.theme.SELECTED, 'outline': ui.theme.ACCENT, 'width': 2}
+            return {'fill': ui.theme.SURFACE, 'outline': ui.theme.ACCENT, 'width': 1.6}
 
         if body.get('nose_shape','conical')=='conical':
             c.create_polygon(x0,y,nose,y-half,nose,y+half,tags=('nose','component'),**paint('nose'))
@@ -1018,23 +1028,23 @@ class App:
                              tags=('fins', 'component'), **paint('fins'))
         c.create_line(27,y,width-14,y,fill='#52657f',dash=(8,6))
         mx = x0 + p['motor']['position_m'] * scale
-        motor_color = ui.WARNING
+        motor_color = ui.theme.WARNING
         motor_half = min(.04, length / 8)*scale
         c.create_rectangle(max(x0,mx-motor_half), y-half*.6, min(tail,mx+motor_half), y+half*.6,
                            outline=motor_color, dash=(4,3), tags=('motor','component'))
         c.tag_bind('component', '<Double-1>', self._open_preview_component)
 
         caption = f"全长 {length*1000:g} mm   ·   直径 {body['diameter_m']*1000:g} mm"
-        c.create_text(42, 57, text=caption, fill=ui.MUTED, anchor='w', font=ui.SMALL_FONT)
+        c.create_text(42, 57, text=caption, fill=ui.theme.MUTED, anchor='w', font=ui.SMALL_FONT)
         analysis = self._preview_analysis(p)
         if analysis and self.show_markers.get() and height > 105:
-            marks = [(analysis['cg_initial_m'],'重心',ui.ACCENT), (analysis['cp_m'],'压心',ui.WARNING)]
+            marks = [(analysis['cg_initial_m'],'重心',ui.theme.ACCENT), (analysis['cp_m'],'压心',ui.theme.WARNING)]
             for index, (position, label, color) in enumerate(marks):
                 xx = x0 + position*scale
                 direction = -1 if index == 0 else 1
                 label_y = y + direction * (half + 26)
                 c.create_line(xx, y, xx, label_y - direction*9, fill=color, dash=(3,3))
-                c.create_oval(xx-5,y-5,xx+5,y+5,fill=ui.VIEW,outline=color,width=2)
+                c.create_oval(xx-5,y-5,xx+5,y+5,fill=ui.theme.VIEW,outline=color,width=2)
                 c.create_text(xx,label_y,text=label,fill=color,font=ui.SMALL_FONT)
         if analysis:
             self.overview_text.set(f"起飞质量 {analysis['initial_mass_kg']*1000:.1f} g   ·   静稳定裕度 {analysis['stability_initial_cal']:.2f} cal")
@@ -1081,7 +1091,7 @@ class App:
             return
         if not self._confirm_discard():
             return
-        p = default_project()
+        p = with_preset(default_project(), 'fast')
         p['name'] = '未命名火箭项目'
         p['notes'] = ''
         self.filepath = None
@@ -1580,7 +1590,7 @@ class App:
             kind='flight'
         top=tk.Toplevel(self.root);top.title('仿真图表'+(' · 上次结果（参数已修改）' if self.stale else ''))
         top.geometry(f"{min(1200, top.winfo_screenwidth()-70)}x{min(720, top.winfo_screenheight()-90)}")
-        top.configure(bg=ui.PANEL)
+        top.configure(bg=ui.theme.PANEL)
         self._mount_plot(top, kind)
 
     def export(self):

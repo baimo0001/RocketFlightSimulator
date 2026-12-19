@@ -1,0 +1,51 @@
+{
+  "tier": "T2",
+  "motor": "synthetic-demo",
+  "launch_mass_kg": 0.245,
+  "apogee_m": 240.0,
+  "wind": [
+    {
+      "height_m": 2,
+      "speed_m_s": 2.0,
+      "from_deg": 45,
+      "source": "unknown"
+    },
+    {
+      "height_m": 10,
+      "speed_m_s": 3.0,
+      "from_deg": 45,
+      "source": "unknown"
+    }
+  ],
+  "samples": [
+    {
+      "time_s": 0,
+      "altitude_agl_m": 0.0
+    },
+    {
+      "time_s": 1,
+      "altitude_agl_m": 28.0
+    },
+    {
+      "time_s": 2,
+      "altitude_agl_m": 103.0
+    },
+    {
+      "time_s": 4,
+      "altitude_agl_m": 194.0
+    },
+    {
+      "time_s": 7,
+      "altitude_agl_m": 240.0
+    },
+    {
+      "time_s": 8,
+      "altitude_agl_m": 236.0
+    }
+  ],
+  "landing": {
+    "east_m": -23.0,
+    "north_m": -68.0,
+    "confirmation": "unconfirmed"
+  }
+}

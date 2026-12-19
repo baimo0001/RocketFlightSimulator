@@ -5,7 +5,6 @@ from dataclasses import dataclass
 import logging
 from pathlib import Path
 import tkinter as tk
-import tkinter.font as tkfont
 from tkinter import filedialog, messagebox
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
@@ -55,7 +54,7 @@ class PlotRenderer:
             if w>=4.5 and h>=2.4:
                 figure.set_layout_engine('none')
                 figure.subplots_adjust(left=.87/w,right=1.-.94/w,bottom=.62/h,top=1.-.22/h)
-        for axis, limits in zip(figure.axes, view.limits):
+        for axis, limits in zip(figure.axes, view.limits, strict=False):
             axis._set_view(limits)
         return figure
 
@@ -92,10 +91,10 @@ class PlotCanvas(FigureCanvasTkAgg):
         self.closed = False
         super().__init__(Figure(figsize=(4, 2)), master)
         widget = self.get_tk_widget()
-        widget.configure(background=ui.VIEW)
+        widget.configure(background=ui.theme.VIEW)
         widget.itemconfigure(self._tkcanvas_image_region, anchor='nw')
         widget.coords(self._tkcanvas_image_region, 0, 0)
-        self.loading = widget.create_text(0, 0, text='正在生成曲线…', fill=ui.MUTED)
+        self.loading = widget.create_text(0, 0, text='正在生成曲线…', fill=ui.theme.MUTED)
         widget.bind('<Map>', self.resize, add='+')
         self.mpl_connect('close_event', self._close_plot)
 
@@ -189,7 +188,7 @@ class PlotCanvas(FigureCanvasTkAgg):
             self.figure = interaction_figure
             self.figure.set_dpi(view.dpi)
         self.figure.set_size_inches(view.width / view.dpi, view.height / view.dpi, forward=False)
-        for axis, (original, active) in zip(self.figure.axes, positions):
+        for axis, (original, active) in zip(self.figure.axes, positions, strict=True):
             axis._set_position(original, 'original')
             axis._set_position(active, 'active')
         photo = ImageTk.PhotoImage(image, master=widget)
@@ -240,31 +239,17 @@ class ChineseToolbar(NavigationToolbar2Tk):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.configure(bg=ui.PANEL, bd=0)
+        self.configure(bg=ui.theme.PANEL, bd=0)
         for child in self.winfo_children():
-            child.configure(background=ui.PANEL)
+            child.configure(background=ui.theme.PANEL)
             if isinstance(child, tk.Label):
-                child.configure(foreground=ui.MUTED)
+                child.configure(foreground=ui.theme.MUTED)
         for button in self._buttons.values():
             # Matplotlib's constructor calls its base image setter directly;
             # apply our dark-background version after its widgets exist.
             self._set_image_for_button(button)
             button.configure(state='disabled')
         self._label_font.configure(size=11)
-
-    def destroy(self):
-        if getattr(self,'_nebula_destroyed',False):return
-        self._nebula_destroyed=True
-        widgets=[self,*self.winfo_children()]
-        super().destroy()
-        # Tk images, fonts and variables must lose their final references on
-        # this UI thread, even while pure Agg rendering continues in a worker.
-        for widget in widgets:
-            for name,value in tuple(vars(widget).items()):
-                if isinstance(value,(tk.Variable,tk.Image,tkfont.Font,tk.Misc)):
-                    setattr(widget,name,None)
-        self._buttons.clear()
-        self.canvas=None
 
     def set_message(self, message):
         message=str(message).replace('pan/zoom','平移视图').replace('zoom rect','框选缩放')
@@ -279,6 +264,9 @@ class ChineseToolbar(NavigationToolbar2Tk):
         self._buttons['Save'].configure(state='normal' if available else 'disabled')
 
     def destroy(self):
+        if getattr(self, '_nebula_destroyed', False):
+            return
+        self._nebula_destroyed = True
         super().destroy()
         for button in self._buttons.values():
             button._ntimage = button._ntimage_alt = None
@@ -290,10 +278,10 @@ class ChineseToolbar(NavigationToolbar2Tk):
         self.canvas = None
 
     def _set_image_for_button(self, button):
-        button.configure(bg=ui.PANEL, fg=ui.TEXT, activebackground=ui.SELECTED,
-                         activeforeground=ui.TEXT, highlightthickness=0)
+        button.configure(bg=ui.theme.PANEL, fg=ui.theme.TEXT, activebackground=ui.theme.SELECTED,
+                         activeforeground=ui.theme.TEXT, highlightthickness=0)
         if isinstance(button, tk.Checkbutton):
-            button.configure(selectcolor=ui.SELECTED)
+            button.configure(selectcolor=ui.theme.SELECTED)
         super()._set_image_for_button(button)
 
     def save_figure(self, *args):

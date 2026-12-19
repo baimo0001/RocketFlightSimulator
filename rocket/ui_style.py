@@ -1,5 +1,6 @@
 """Desktop palette, typography, and small vector-style control icons."""
 
+from dataclasses import dataclass
 import tkinter as tk
 from tkinter import font, ttk
 import sys
@@ -16,8 +17,28 @@ LIGHT = dict(BG='#f3f5f7', PANEL='#ffffff', SURFACE='#edf1f5', INPUT='#ffffff',
              LINE='#b8c2ce', TEXT='#182638', MUTED='#526176', DIM='#68788b',
              ACCENT='#225da8', BLUE='#255eaa', SELECTED='#dce9fa',
              WARNING='#835210', GREEN='#116e55', VIEW='#fafcfe')
-IS_DARK = True
-globals().update(DARK)
+
+
+@dataclass(frozen=True)
+class Theme:
+    BG: str
+    PANEL: str
+    SURFACE: str
+    INPUT: str
+    LINE: str
+    TEXT: str
+    MUTED: str
+    DIM: str
+    ACCENT: str
+    BLUE: str
+    SELECTED: str
+    WARNING: str
+    GREEN: str
+    VIEW: str
+    is_dark: bool
+
+
+theme = Theme(**DARK, is_dark=True)
 
 BODY_FONT, SMALL_FONT, DATA_FONT = 'NebulaBody', 'NebulaSmall', 'NebulaData'
 BOLD_FONT, TITLE_FONT, BRAND_FONT = 'NebulaBold', 'NebulaTitle', 'NebulaBrand'
@@ -102,7 +123,7 @@ def ask_value(parent, title, prompt, kind=str, minvalue=None, maxvalue=None):
 
     class ValueDialog(simpledialog.Dialog):
         def body(self, master):
-            self.configure(background=PANEL);master.configure(background=PANEL)
+            self.configure(background=theme.PANEL);master.configure(background=theme.PANEL)
             ttk.Label(master,text=prompt,wraplength=440).pack(anchor='w',padx=12,pady=(8,10))
             self.entry=ttk.Entry(master,width=30)
             self.entry.pack(fill='x',padx=12,pady=(0,8))
@@ -139,9 +160,9 @@ def ask_value(parent, title, prompt, kind=str, minvalue=None, maxvalue=None):
 
 
 def configure_theme(root):
-    global IS_DARK
-    IS_DARK = system_is_dark(root)
-    globals().update(DARK if IS_DARK else LIGHT)
+    global theme
+    dark = system_is_dark(root)
+    theme = Theme(**(DARK if dark else LIGHT), is_dark=dark)
     available = set(font.families(root))
     candidates = (('PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans CJK SC')
                   if sys.platform == 'darwin' else
@@ -156,41 +177,41 @@ def configure_theme(root):
     for name in ('TkDefaultFont', 'TkTextFont', 'TkMenuFont', 'TkHeadingFont', 'TkCaptionFont', 'TkSmallCaptionFont'):
         font.nametofont(name, root=root).configure(family=family, size=13 if name!='TkSmallCaptionFont' else 11)
     set_text_scale(root, 1.)
-    root.configure(bg=BG)
+    root.configure(bg=theme.BG)
     root.option_add('*Font', regular)
-    root.option_add('*Listbox.background', INPUT)
-    root.option_add('*Listbox.foreground', TEXT)
-    root.option_add('*Listbox.selectBackground', SELECTED)
-    root.option_add('*Listbox.selectForeground', TEXT)
+    root.option_add('*Listbox.background', theme.INPUT)
+    root.option_add('*Listbox.foreground', theme.TEXT)
+    root.option_add('*Listbox.selectBackground', theme.SELECTED)
+    root.option_add('*Listbox.selectForeground', theme.TEXT)
     style = ttk.Style(root)
     style.theme_use('clam')
-    style.configure('.', font=regular, background=PANEL, foreground=TEXT,
-                    bordercolor=LINE, lightcolor=PANEL, darkcolor=PANEL, troughcolor=INPUT,
-                    selectbackground=SELECTED, selectforeground=TEXT, focuscolor=ACCENT)
-    style.configure('Shell.TFrame', background=BG)
-    style.configure('Shell.TLabel', background=BG, foreground=MUTED, font=SMALL_FONT)
-    style.configure('Brand.TLabel', background=BG, foreground=TEXT, font=BRAND_FONT)
+    style.configure('.', font=regular, background=theme.PANEL, foreground=theme.TEXT,
+                    bordercolor=theme.LINE, lightcolor=theme.PANEL, darkcolor=theme.PANEL, troughcolor=theme.INPUT,
+                    selectbackground=theme.SELECTED, selectforeground=theme.TEXT, focuscolor=theme.ACCENT)
+    style.configure('Shell.TFrame', background=theme.BG)
+    style.configure('Shell.TLabel', background=theme.BG, foreground=theme.MUTED, font=SMALL_FONT)
+    style.configure('Brand.TLabel', background=theme.BG, foreground=theme.TEXT, font=BRAND_FONT)
     style.configure('PanelTitle.TLabel', font=TITLE_FONT)
-    style.configure('Subtitle.TLabel', foreground=MUTED, font=SMALL_FONT)
-    style.configure('Warning.TLabel', foreground=WARNING)
-    style.configure('Metric.TFrame', background=SURFACE)
-    style.configure('MetricCaption.TLabel', background=SURFACE, foreground=MUTED, font=SMALL_FONT)
-    style.configure('MetricValue.TLabel', background=SURFACE, foreground=TEXT, font=METRIC_FONT)
-    style.configure('TButton', font='TkDefaultFont', background=SURFACE, borderwidth=1, padding=(11, 7), anchor='center', width=0)
-    style.map('TButton', background=[('disabled', PANEL), ('pressed', SELECTED), ('active', SELECTED)],
-              foreground=[('disabled', DIM)], bordercolor=[('focus', ACCENT), ('active', ACCENT)])
-    style.configure('Primary.TButton', font=bold, background=BLUE, foreground='#ffffff',
-                    bordercolor=BLUE, padding=(14, 7))
-    style.map('Primary.TButton', background=[('disabled', SURFACE), ('pressed', BLUE), ('active', BLUE)],
-              foreground=[('disabled', DIM)], bordercolor=[('focus', ACCENT), ('active', ACCENT)])
+    style.configure('Subtitle.TLabel', foreground=theme.MUTED, font=SMALL_FONT)
+    style.configure('Warning.TLabel', foreground=theme.WARNING)
+    style.configure('Metric.TFrame', background=theme.SURFACE)
+    style.configure('MetricCaption.TLabel', background=theme.SURFACE, foreground=theme.MUTED, font=SMALL_FONT)
+    style.configure('MetricValue.TLabel', background=theme.SURFACE, foreground=theme.TEXT, font=METRIC_FONT)
+    style.configure('TButton', font='TkDefaultFont', background=theme.SURFACE, borderwidth=1, padding=(11, 7), anchor='center', width=0)
+    style.map('TButton', background=[('disabled', theme.PANEL), ('pressed', theme.SELECTED), ('active', theme.SELECTED)],
+              foreground=[('disabled', theme.DIM)], bordercolor=[('focus', theme.ACCENT), ('active', theme.ACCENT)])
+    style.configure('Primary.TButton', font=bold, background=theme.BLUE, foreground='#ffffff',
+                    bordercolor=theme.BLUE, padding=(14, 7))
+    style.map('Primary.TButton', background=[('disabled', theme.SURFACE), ('pressed', theme.BLUE), ('active', theme.BLUE)],
+              foreground=[('disabled', theme.DIM)], bordercolor=[('focus', theme.ACCENT), ('active', theme.ACCENT)])
     style.configure('Tool.TButton', padding=(10, 7))
     style.configure('Component.TButton', padding=(8, 7), font=bold)
-    style.configure('TNotebook', background=BG, borderwidth=0, tabmargins=(0, 0, 0, 0))
+    style.configure('TNotebook', background=theme.BG, borderwidth=0, tabmargins=(0, 0, 0, 0))
     tab_surfaces = []
     # Tk replicates the centre of image elements; it does not scale it. An
     # 8x8 surface with border=3 made each tab paint thousands of 2x2 tiles.
     # A larger flat centre keeps repaint work small, including at high DPI.
-    for color, edge in [(BG, LINE), (PANEL, ACCENT), (SURFACE, LINE)]:
+    for color, edge in [(theme.BG, theme.LINE), (theme.PANEL, theme.ACCENT), (theme.SURFACE, theme.LINE)]:
         surface = Image.new('RGB', (256, 64), color)
         ImageDraw.Draw(surface).rectangle((0, 62, 255, 63), fill=edge)
         tab_surfaces.append(ImageTk.PhotoImage(surface, master=root))
@@ -200,39 +221,39 @@ def configure_theme(root):
                          ('active', hover), border=3, width=8, height=8, sticky='nsew')
     style.layout('TNotebook.Tab', [('NebulaTab.surface', {'sticky': 'nsew', 'children': [
         ('Notebook.padding', {'sticky': 'nsew', 'children': [('Notebook.label', {'sticky': 'nsew'})]})]})])
-    style.configure('TNotebook.Tab', font='TkDefaultFont', background=BG, foreground=MUTED, padding=(13, 6), borderwidth=0)
-    style.map('TNotebook.Tab', background=[('selected', PANEL), ('active', SURFACE)],
-              foreground=[('selected', ACCENT), ('active', TEXT)])
+    style.configure('TNotebook.Tab', font='TkDefaultFont', background=theme.BG, foreground=theme.MUTED, padding=(13, 6), borderwidth=0)
+    style.map('TNotebook.Tab', background=[('selected', theme.PANEL), ('active', theme.SURFACE)],
+              foreground=[('selected', theme.ACCENT), ('active', theme.TEXT)])
     style.configure('Workspace.TNotebook.Tab', padding=(17, 9), font=bold)
-    style.configure('TEntry', fieldbackground=INPUT, insertcolor=TEXT, padding=(8, 6))
-    style.map('TEntry', bordercolor=[('focus', ACCENT)])
-    style.configure('TCombobox', fieldbackground=INPUT, arrowcolor=MUTED, padding=(8, 6))
-    style.map('TCombobox', fieldbackground=[('readonly', INPUT)], foreground=[('readonly', TEXT)],
-              selectbackground=[('readonly', INPUT)], selectforeground=[('readonly', TEXT)],
-              bordercolor=[('focus', ACCENT)])
-    style.configure('TCheckbutton', indicatorbackground=INPUT, indicatorforeground=TEXT,
-                    indicatorcolor=INPUT, padding=(3, 2))
-    style.map('TCheckbutton', background=[('active', PANEL)],
-              indicatorbackground=[('selected', BLUE)], indicatorcolor=[('selected', BLUE)])
-    style.configure('TLabelframe', background=PANEL, borderwidth=1, relief='solid')
-    style.configure('TLabelframe.Label', foreground=MUTED, background=PANEL, font=bold)
-    style.configure('Treeview', fieldbackground=INPUT, background=INPUT, foreground=TEXT, font='TkDefaultFont',
+    style.configure('TEntry', fieldbackground=theme.INPUT, insertcolor=theme.TEXT, padding=(8, 6))
+    style.map('TEntry', bordercolor=[('focus', theme.ACCENT)])
+    style.configure('TCombobox', fieldbackground=theme.INPUT, arrowcolor=theme.MUTED, padding=(8, 6))
+    style.map('TCombobox', fieldbackground=[('readonly', theme.INPUT)], foreground=[('readonly', theme.TEXT)],
+              selectbackground=[('readonly', theme.INPUT)], selectforeground=[('readonly', theme.TEXT)],
+              bordercolor=[('focus', theme.ACCENT)])
+    style.configure('TCheckbutton', indicatorbackground=theme.INPUT, indicatorforeground=theme.TEXT,
+                    indicatorcolor=theme.INPUT, padding=(3, 2))
+    style.map('TCheckbutton', background=[('active', theme.PANEL)],
+              indicatorbackground=[('selected', theme.BLUE)], indicatorcolor=[('selected', theme.BLUE)])
+    style.configure('TLabelframe', background=theme.PANEL, borderwidth=1, relief='solid')
+    style.configure('TLabelframe.Label', foreground=theme.MUTED, background=theme.PANEL, font=bold)
+    style.configure('Treeview', fieldbackground=theme.INPUT, background=theme.INPUT, foreground=theme.TEXT, font='TkDefaultFont',
                     rowheight=max(30, font.nametofont('TkDefaultFont',root=root).metrics('linespace')+12), borderwidth=1, padding=3)
-    style.map('Treeview', background=[('selected', SELECTED)], foreground=[('selected', TEXT)])
-    style.configure('Treeview.Heading', font=bold, background=SURFACE, relief='flat', padding=(5, 5))
-    style.map('Treeview.Heading', background=[('active', SURFACE)])
-    style.configure('Vertical.TScrollbar', background=SURFACE, arrowcolor=MUTED, gripcount=0, width=13)
-    style.map('Vertical.TScrollbar', background=[('active', LINE)])
-    style.configure('TPanedwindow', background=LINE, sashthickness=5)
-    style.configure('TSeparator', background=LINE)
-    style.configure('Horizontal.TProgressbar', background=BLUE, borderwidth=0, thickness=4)
-    style.configure('TMenubutton', padding=(10,7), background=SURFACE, foreground=TEXT, arrowcolor=MUTED)
+    style.map('Treeview', background=[('selected', theme.SELECTED)], foreground=[('selected', theme.TEXT)])
+    style.configure('Treeview.Heading', font=bold, background=theme.SURFACE, relief='flat', padding=(5, 5))
+    style.map('Treeview.Heading', background=[('active', theme.SURFACE)])
+    style.configure('Vertical.TScrollbar', background=theme.SURFACE, arrowcolor=theme.MUTED, gripcount=0, width=13)
+    style.map('Vertical.TScrollbar', background=[('active', theme.LINE)])
+    style.configure('TPanedwindow', background=theme.LINE, sashthickness=5)
+    style.configure('TSeparator', background=theme.LINE)
+    style.configure('Horizontal.TProgressbar', background=theme.BLUE, borderwidth=0, thickness=4)
+    style.configure('TMenubutton', padding=(10,7), background=theme.SURFACE, foreground=theme.TEXT, arrowcolor=theme.MUTED)
     return family
 
 
 def make_icon(root, name, color=None, points=12):
     """Draw an original pictogram on a proportionally scaled 24-unit grid."""
-    color = color or ACCENT
+    color = color or theme.ACCENT
     size = max(14, round(root.winfo_fpixels(f'{points}p')))
     image = Image.new('RGBA', (96, 96))
     draw = ImageDraw.Draw(image)
@@ -298,13 +319,13 @@ def style_plot(figure):
     """Style embedded plots without changing the exported report theme."""
     from matplotlib.colors import to_hex, to_rgba
 
-    figure.set_facecolor(VIEW)
-    colors = {'#087f8c': ACCENT, '#2479b5': ACCENT, '#74a222': GREEN,
-              '#d08b26': WARNING, '#b8802c': WARNING,
-              '#c44444': '#e6819b' if IS_DARK else '#b3264c',
-              '#243c51': TEXT, '#b27626': WARNING, '#467fb6': ACCENT}
+    figure.set_facecolor(theme.VIEW)
+    colors = {'#087f8c': theme.ACCENT, '#2479b5': theme.ACCENT, '#74a222': theme.GREEN,
+              '#d08b26': theme.WARNING, '#b8802c': theme.WARNING,
+              '#c44444': '#e6819b' if theme.is_dark else '#b3264c',
+              '#243c51': theme.TEXT, '#b27626': theme.WARNING, '#467fb6': theme.ACCENT}
     if figure._suptitle is not None:
-        figure._suptitle.set_color(TEXT)
+        figure._suptitle.set_color(theme.TEXT)
         figure._suptitle.set_fontsize(12)
 
     def visible_color(color):
@@ -312,27 +333,27 @@ def style_plot(figure):
         return to_rgba(replacement, to_rgba(color)[3]) if replacement else color
 
     for axis in figure.axes:
-        axis.set_facecolor(VIEW)
-        axis.title.set_color(TEXT)
+        axis.set_facecolor(theme.VIEW)
+        axis.title.set_color(theme.TEXT)
         axis.title.set_fontsize(12)
-        axis.tick_params(colors=MUTED, labelsize=10, grid_color=LINE)
-        axis.xaxis.label.set_color(MUTED)
-        axis.yaxis.label.set_color(MUTED)
+        axis.tick_params(colors=theme.MUTED, labelsize=10, grid_color=theme.LINE)
+        axis.xaxis.label.set_color(theme.MUTED)
+        axis.yaxis.label.set_color(theme.MUTED)
         axis.xaxis.label.set_fontsize(11)
         axis.yaxis.label.set_fontsize(11)
         for spine in axis.spines.values():
-            spine.set_color(LINE)
+            spine.set_color(theme.LINE)
         for line in axis.lines:
             line.set_color(colors.get(line.get_color(), line.get_color()))
         for label in axis.texts:
-            label.set_color(TEXT)
+            label.set_color(theme.TEXT)
             label.set_fontsize(max(10,label.get_fontsize()))
         legend = axis.get_legend()
         if legend:
-            legend.get_frame().set_facecolor(PANEL)
-            legend.get_frame().set_edgecolor(LINE)
+            legend.get_frame().set_facecolor(theme.PANEL)
+            legend.get_frame().set_edgecolor(theme.LINE)
             for text in legend.get_texts():
-                text.set_color(TEXT)
+                text.set_color(theme.TEXT)
                 text.set_fontsize(10)
             for line in legend.get_lines():
                 line.set_color(colors.get(line.get_color(), line.get_color()))

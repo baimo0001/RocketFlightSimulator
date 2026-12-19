@@ -49,17 +49,24 @@ def ellipse_coverage(ellipse, points):
     return float(np.mean(within_plane & (radii <= 1. + 64 * np.finfo(float).eps)))
 
 
+def _population_ellipse(points, config):
+    ellipse = prediction_ellipse(points,method='split') if len(points) else None
+    if ellipse and config.get('sampling')=='sobol':
+        ellipse.update(predictive=False, dependence='scrambled_sobol')
+    return ellipse
+
+
 def landing_population(rows, config):
     points = np.array([(r['east_m'], r['north_m']) for r in rows], dtype=float).reshape(-1, 2)
     distances = np.hypot(points[:, 0], points[:, 1])
-    ellipse = prediction_ellipse(points,method='split') if len(points) else None
+    ellipse = _population_ellipse(points,config)
     return dict(count=len(points), ellipse=ellipse,
         max_distance_m=float(distances.max()) if len(points) else None,
         radius95_m=_coverage_threshold(distances) if len(points) else None,
         bounds={key: float(function(points[:, axis])) for key, axis, function in (
             ('east_min_m', 0, np.min), ('east_max_m', 0, np.max),
             ('north_min_m', 1, np.min), ('north_max_m', 1, np.max))} if len(points) else None,
-        risks=[_risk(zone, points) for zone in config['risk_zones']])
+        risks=[_risk(zone, points, config) for zone in config['risk_zones']])
 
 
 def _coverage_threshold(values):
@@ -159,7 +166,7 @@ def _deployment(rows):
     }
 
 
-def _risk(zone, points):
+def _risk(zone, points, config=None):
     with np.errstate(over="ignore"):
         distances = np.hypot(points[:, 0] - zone["east_m"], points[:, 1] - zone["north_m"])
     hits = int(np.count_nonzero(distances <= zone["radius_m"]))
@@ -173,6 +180,8 @@ def _risk(zone, points):
         half_width = _WILSON_Z * sqrt((fraction * (1.0 - fraction) + z2 / (4 * total)) / total) / scale
         low = 0.0 if hits == 0 else center - half_width
         high = 1.0 if hits == total else center + half_width
+    if config and config.get('sampling')=='sobol':
+        low = high = None
     return {**zone, "hits": hits, "total": total, "fraction": fraction, "ci95_low": low, "ci95_high": high}
 
 
@@ -223,7 +232,7 @@ def summarize_trials(rows, config):
 
     points = np.array([(row["east_m"], row["north_m"]) for row in landed], dtype=float).reshape(-1, 2)
     distances = np.hypot(points[:, 0], points[:, 1])
-    ellipse = prediction_ellipse(points,method='split') if landed else None
+    ellipse = _population_ellipse(points,config)
     deployment = _deployment(landed)
     all_landed = numerical_landings(rows)
     all_points = np.array([(r['east_m'], r['north_m']) for r in all_landed], dtype=float).reshape(-1, 2)
@@ -241,6 +250,8 @@ def summarize_trials(rows, config):
                 k:float(np.mean([r[k] for r in selected])) if selected else None
                 for k in ('east_m','north_m')})
     return {
+        'radial_contour':radial_contour(all_points, config.get('seed',0),
+            bootstrap=config.get('sampling','random')=='random' and not config.get('auto_stop',False)),
         'damping_groups':damping,
         'model_notice_rates':from_landings(all_landed),
         'layers':dict(numerical=len(all_landed),in_scope=len(landed),
@@ -264,6 +275,40 @@ def summarize_trials(rows, config):
         "radius95_m": _coverage_threshold(distances) if landed else None,
         "ellipse": ellipse,
         "deployment": deployment,
-        "risks": [_risk(zone, points) for zone in config["risk_zones"]],
+        "risks": [_risk(zone, points, config) for zone in config["risk_zones"]],
         "sensitivity": _sensitivity(landed, points, distances) if landed else [],
     }
+
+
+def radial_contour(points, seed, *, bootstrap=True, sectors=12, draws=300):
+    """Conditional empirical radial P95 by equal-angle sector about the sample median.
+
+    Display only adequately populated sectors. The bootstrap conditions on
+    this centre and the sector memberships. Scrambled QMC draws are dependent.
+    """
+    if len(points)<sectors*20:
+        return None
+    points = np.asarray(points, dtype=float)
+    center = np.median(points,axis=0)
+    offsets = points-center
+    radii = np.linalg.norm(offsets,axis=1)
+    if not radii.max():
+        return None
+    angle = np.arctan2(offsets[:,1],offsets[:,0]) % (2*np.pi)
+    ids = np.floor(angle*sectors/(2*np.pi)).astype(int) % sectors
+    rng = np.random.default_rng(np.random.SeedSequence([seed, 967]))
+    rows = []
+    for i in range(sectors):
+        values = radii[ids==i]
+        radius = low = high = None
+        if len(values)>=20:
+            radius = _coverage_threshold(values)
+            if bootstrap:
+                # Limit the peak temporary storage for very skewed populations.
+                estimates = []
+                for _ in range(draws):
+                    estimates.append(_coverage_threshold(rng.choice(values,len(values))))
+                low, high = map(float,np.percentile(estimates,[2.5,97.5]))
+        rows.append(dict(angle_deg=360*(i+.5)/sectors,n=len(values),
+                         radius_m=radius,low_m=low,high_m=high))
+    return dict(center_m=center.tolist(),sectors=rows,quantile=.95,bootstrap_draws=draws if bootstrap else 0)

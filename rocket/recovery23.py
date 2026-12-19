@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 
 
-def descent(rhs, start, end, state, names, check_cancel):
+def descent(rhs, start, end, state, names, check_cancel, *, trace=None):
     times = [start]
     states = [state.copy()]
     acc = []
@@ -22,16 +22,23 @@ def descent(rhs, start, end, state, names, check_cancel):
         check_cancel()
         y = states[-1]
         a = np.asarray(rhs(t,y)[3:6])
+        change = None
         if last is not None:
             change = math.dist(a,last)
             dt = min(.5,max(.001,dt/change)) if change else .5
         last = a
+        limited = dt
         dt = min(dt,end-t)
         if y[2]+dt*(y[5]+.5*dt*a[2]) <= 0:
             # Stable first positive root for a descending point.
             root = math.sqrt(max(0.,y[5]**2-2*a[2]*y[2]))
             dt = 2*y[2]/(root-y[5])
             hit = True
+        if trace is not None:
+            branch = ('landing' if hit else 'segment_end' if dt < limited else
+                      'initial' if change is None else 'lower' if limited==.001 else
+                      'upper' if limited==.5 else 'interior')
+            trace.append(dict(time_s=float(t), dt_s=float(dt), change=change, branch=branch))
         value = y.copy()
         value[:3] += dt*(y[3:6]+.5*dt*a)
         value[3:6] += dt*a

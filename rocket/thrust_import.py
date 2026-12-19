@@ -75,7 +75,7 @@ def choose_hx711_import(parent,path,data):
     force_labels={'force_N':'实测推力（未滤波）','kalman_force_N':'卡尔曼滤波推力'}
     class ImportDialog(simpledialog.Dialog):
         def body(self,master):
-            self.configure(background=ui.PANEL);master.configure(background=ui.PANEL)
+            self.configure(background=ui.theme.PANEL);master.configure(background=ui.theme.PANEL)
             self.values={}
             segments=list(dict.fromkeys(row.get('segment','0') for row in data['rows']))
             settings=[('segment','采集段',segments[0] if len(segments)==1 else '请选择',segments),

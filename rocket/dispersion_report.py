@@ -80,6 +80,29 @@ _FORMULA_PREFIX = re.compile(r"^[\s\ufeff]*[=+\-@＝＋－＠]")
 _XML_INVALID = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
+def _radial(ax, contour, unit):
+    if not contour:
+        return
+    rows = contour['sectors']
+    if not any(r['radius_m'] is not None for r in rows):
+        return
+    center = np.array(contour['center_m'])/unit
+    rows = [*rows, rows[0]]
+    a = np.radians([r['angle_deg'] for r in rows])
+    directions = np.column_stack((np.cos(a),np.sin(a)))
+    def path(name):
+        radius = np.asarray([r[name] for r in rows],float)
+        return center + directions*radius[:,None]/unit
+    xy = path('radius_m')
+    ax.plot(*xy.T,color='#39806c',lw=1.25,marker='.',label='分方向径向 P95（描述）')
+    if contour['bootstrap_draws']:
+        low, high = path('low_m'), path('high_m')
+        for i in range(len(rows)-1):
+            band = np.array([low[i],low[i+1],high[i+1],high[i]])
+            if np.isfinite(band).all():
+                ax.fill(*band.T,alpha=.16,color='#39806c')
+
+
 def _scatter(ax, result, landed):
     from matplotlib.patches import Circle, Ellipse
 
@@ -123,6 +146,7 @@ def _scatter(ax, result, landed):
             ax.plot([east - dx, east + dx], [north - dy, north + dy], color=color, linestyle=style, label=label)
         else:
             ax.scatter(east, north, s=110, facecolors="none", edgecolors=color, label=label)
+    _radial(ax,summary.get('radial_contour'),axis_unit)
     bounds=summary['all_landings']['bounds']
     if bounds:
         ax.plot([bounds[k]/axis_unit for k in ('east_min_m','east_max_m','east_max_m','east_min_m','east_min_m')],
@@ -247,8 +271,16 @@ def _summary_html(result):
     from .compatibility import LABELS
     model=result.get('project',{}).get('attitude',{}).get('physics','standard')
     output+='<p>物理模型 · '+LABELS.get(model,'未知')+'</p>'
+    if result['config'].get('sampling')=='sobol':
+        output+='<p>加扰 Sobol 样本存在依赖，椭圆和风险区比例仅供描述，不使用独立抽样覆盖保证。</p>'
+    contour=summary.get('radial_contour')
+    if contour:
+        output+='<h3>全部数值落点的分方向径向 P95</h3><p>以样本坐标中位数为中心，从正东逆时针计角。每区至少 20 点。固定次数独立抽样时，阴影为固定中心和分区的逐区 bootstrap 95% 区间。</p>'
+        output+=_table(('中心角 / °','样本数','径向 P95 / m','区间下限 / m','区间上限 / m'),
+                       [(r['angle_deg'],r['n'],_display(r['radius_m']),_display(r['low_m']),_display(r['high_m']))
+                        for r in contour['sectors']])
     if summary.get('damping_groups'):
-        output+='<p>仅气动阻尼按等概率独立抽样。两组中心差包含抽样波动，权重未经实飞标定。</p>'
+        output+='<p>气动阻尼的两种模型按等概率抽样。两组中心差包含抽样波动，权重未经实飞标定。</p>'
         output+=_table(('气动阻尼','落地样本','东向均值 / m','北向均值 / m'),
                        [(label,g['count'],_display(g['east_m']),_display(g['north_m']))
                         for key,label in [('linear','线性'),('reference','参考')]
@@ -314,13 +346,18 @@ def _summary_html(result):
     else:
         output += "<p>没有符合统计条件的开伞记录。</p>"
     if summary["risks"]:
-        output += "<h2>风险区</h2><p>各区独立计数，命中率分母为全部有效落点。</p>" + _table(
-            ("名称", "半径 / m", "命中 / 有效落点", "命中率", "Wilson 95% 区间"),
-            [(zone["name"], _display(zone["radius_m"]), f"{zone['hits']} / {zone['total']}",
-              _display(zone["fraction"], ".2%"),
-              f"{_display(zone['ci95_low'], '.2%')} 至 {_display(zone['ci95_high'], '.2%')}")
-             for zone in summary["risks"]],
-        )
+        columns = ["名称", "半径 / m", "命中 / 有效落点", "命中率"]
+        include_interval = result['config'].get('sampling')!='sobol'
+        if include_interval:
+            columns.append('Wilson 95% 区间')
+        frequencies = []
+        for zone in summary['risks']:
+            values = [zone["name"], _display(zone["radius_m"]), f"{zone['hits']} / {zone['total']}",
+                      _display(zone["fraction"], ".2%")]
+            if include_interval:
+                values.append(f"{_display(zone['ci95_low'], '.2%')} 至 {_display(zone['ci95_high'], '.2%')}")
+            frequencies.append(values)
+        output += "<h2>风险区</h2><p>各区独立计数，命中率分母为全部有效落点。</p>" + _table(columns,frequencies)
         output += '<p>全部数值落点口径（含越界诊断，仅为本次计算频率）：</p>'+_table(
             ('名称','命中 / 全部数值落点','命中率'),
             [(z['name'],f"{z['hits']} / {z['total']}",_display(z['fraction'],'.2%')) for z in all_landings['risks']])

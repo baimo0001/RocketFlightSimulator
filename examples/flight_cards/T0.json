@@ -1,0 +1,6 @@
+{
+  "tier": "T0",
+  "motor": "synthetic-demo",
+  "launch_mass_kg": 0.245,
+  "apogee_m": 240.0
+}

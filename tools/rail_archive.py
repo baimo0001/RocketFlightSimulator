@@ -1,5 +1,6 @@
 """Rebuild event records, 100 Hz traces and reproducibility manifest from cached runs."""
 import argparse
+import json
 from copy import deepcopy
 import csv
 import math

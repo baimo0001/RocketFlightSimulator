@@ -37,7 +37,11 @@ LOCATION_FIELDS = (
     ('latitude_deg', '发射点纬度（°）', float),
     ('longitude_deg', '发射点经度（°）', float),
 )
-ADVANCED_FIELDS=(('attitude_mode','散布姿态档位（A / B）',str),
+ADVANCED_FIELDS=(('numerical_preset','数值档位（project 沿用项目）',str),
+    ('sampling','采样（sobol 次数须为 2 的幂）',str),
+    ('profile_sigma_m_s','高度相关风扰动 σ / (m/s)',float),
+    ('profile_length_m','风速相关长度 / m',float),
+    ('attitude_mode','散布姿态档位（A / B）',str),
     ('convergence_window','收敛观察窗口 / 次',int),('convergence_min_trials','最少有效收敛样本',int),
     ('convergence_check_every','收敛检查间隔 / 次',int),('convergence_tolerance','面积相对变化 / 有效比例变化上限',float))
 CONFIG_FIELDS = RUN_FIELDS + UNCERTAINTY_FIELDS + LOCATION_FIELDS + ADVANCED_FIELDS
@@ -106,6 +110,8 @@ def _summary(result):
         '',
         '有效样本落点统计（条件统计）',
     ]
+    if config.get('sampling')=='sobol':
+        lines.append('加扰 Sobol 样本存在依赖，仅报告描述性统计，不提供独立抽样区间。')
     if center := stats['center']:
         lines.append(f"质心  东 {center['east_m']:.2f} m  ·  北 {center['north_m']:.2f} m")
     lines.append(f"最大落点距离 {_number(stats['max_distance_m'], suffix=' m')}  ·  "
@@ -141,9 +147,10 @@ def _summary(result):
     if not stats['risks']:
         lines.append('本次试验未设置风险区。')
     for zone in stats['risks']:
-        lines.append(f"{zone['name']}  ·  {zone['hits']}/{zone['total']}  ·  "
-                     f"{_percent(zone['fraction'])}  ·  95% 区间 "
-                     f"{_percent(zone['ci95_low'])} 至 {_percent(zone['ci95_high'])}")
+        frequency = f"{zone['name']}  ·  {zone['hits']}/{zone['total']}  ·  {_percent(zone['fraction'])}"
+        if zone['ci95_low'] is not None:
+            frequency += f"  ·  95% 区间 {_percent(zone['ci95_low'])} 至 {_percent(zone['ci95_high'])}"
+        lines.append(frequency)
     lines.extend(['', '敏感性（Spearman 秩相关，表示统计关联）'])
     if not stats['sensitivity']:
         lines.append('没有可报告的相关系数。')
@@ -153,7 +160,7 @@ def _summary(result):
                      f"距离 {_number(entry['distance_rho'], 3)}")
     lines.extend(['', '试验配置快照'])
     for key, label, _ in CONFIG_FIELDS:
-        value = config[key]
+        value = config.get(key)
         lines.append(f"{label}  {'未设置' if value is None else value}")
     for zone in config['risk_zones']:
         lines.append(f"{zone['name']}  ·  东 {zone['east_m']} m  ·  北 {zone['north_m']} m  ·  "
@@ -193,12 +200,11 @@ def _summary(result):
 
 class DispersionWindow:
     def __init__(self, app):
-        from .dispersion import default_config
 
         self.app = app
         self.window = tk.Toplevel(app.root)
         self.window.title('蒙特卡洛落点散布')
-        self.window.configure(background=ui.BG)
+        self.window.configure(background=ui.theme.BG)
         self.window.protocol('WM_DELETE_WINDOW', self.close)
         screen_width = self.window.winfo_screenwidth()
         screen_height = self.window.winfo_screenheight()
@@ -340,7 +346,7 @@ class DispersionWindow:
         top=tk.Toplevel(self.window)
         top.title('实际使用的随机参数')
         box=ttk.Treeview(top,columns=('var','dist','mean','std','lo','hi','source'),show='headings',height=len(rows))
-        for col,label in zip(box['columns'],['变量','分布','均值','标准差','下限','上限','来源']):
+        for col,label in zip(box['columns'],['变量','分布','均值','标准差','下限','上限','来源'],strict=True):
             box.heading(col,text=label)
             box.column(col,width=185 if col=='var' else 94)
         keys={r['name'] for r in config['parameters']}
@@ -365,7 +371,11 @@ class DispersionWindow:
     def _form_fields(self, parent, fields):
         for key, label, _ in fields:
             caption=ttk.Label(parent, text=label)
-            entry = ttk.Entry(parent, textvariable=self.variables[key], width=16)
+            if key in ('numerical_preset','sampling'):
+                entry = ttk.Combobox(parent, textvariable=self.variables[key], width=16,
+                                     values=('project','reference','fast') if key=='numerical_preset' else ('random','sobol'), state='readonly')
+            else:
+                entry = ttk.Entry(parent, textvariable=self.variables[key], width=16)
             ui.form_row(parent,caption,entry)
             if parent.master in self.form_scrollers:
                 entry.bind('<FocusIn>', self._reveal_field)
@@ -376,7 +386,7 @@ class DispersionWindow:
         return label
 
     def _scrollable_form(self, parent):
-        canvas = tk.Canvas(parent, background=ui.PANEL, highlightthickness=0, yscrollincrement=12)
+        canvas = tk.Canvas(parent, background=ui.theme.PANEL, highlightthickness=0, yscrollincrement=12)
         scrollbar = ttk.Scrollbar(parent, command=canvas.yview)
         scrollbar.pack(side='right', fill='y')
         canvas.pack(side='left', expand=True, fill='both')
@@ -413,8 +423,8 @@ class DispersionWindow:
     def _text_panel(self, parent, *, height):
         frame = ttk.Frame(parent)
         frame.pack(expand=True, fill='both')
-        text = tk.Text(frame, wrap='word', width=32, height=height, background=ui.INPUT,
-                       foreground=ui.TEXT, insertbackground=ui.TEXT, selectbackground=ui.SELECTED,
+        text = tk.Text(frame, wrap='word', width=32, height=height, background=ui.theme.INPUT,
+                       foreground=ui.theme.TEXT, insertbackground=ui.theme.TEXT, selectbackground=ui.theme.SELECTED,
                        relief='flat', padx=8, pady=6)
         scrollbar = ttk.Scrollbar(frame, command=text.yview)
         scrollbar.pack(side='right', fill='y')
@@ -461,7 +471,7 @@ class DispersionWindow:
                     continue
                 name, east, north, radius = row
                 values = (name, float(east), float(north), float(radius))
-                config['risk_zones'].append(dict(zip(ZONE_COLUMNS, values)))
+                config['risk_zones'].append(dict(zip(ZONE_COLUMNS, values, strict=True)))
         except (ValueError, csv.Error) as error:
             raise ProjectError(f'风险区第 {zones.line_num} 行需要名称、东偏移、北偏移和半径') from error
         config['parameters']=[];config['auto_stop']=self.auto_stop.get()

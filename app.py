@@ -37,8 +37,10 @@ def _packaged_plot_cache():
 def main():
     _packaged_plot_cache()
     parser = argparse.ArgumentParser(prog=APP_NAME, description=f'{APP_NAME} · 模型火箭设计与仿真')
+    parser.add_argument('--preset', choices=('project','fast','reference'), help='设置相对容差与 B 档姿态步长')
     parser.add_argument('--project', type=Path, help='载入 JSON 项目')
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--check-card', type=Path, metavar='JSON', help='离线校验 T0/T1/T2 数据卡')
     mode.add_argument('--platform-check', action='store_true', help='离线复算 100 组标准工况并核对平台差异')
     parser.add_argument('--check-output', type=Path, help='平台自检结果另存为新 JSON 文件')
     mode.add_argument('--run', action='store_true', help='无界面竖直飞行计算')
@@ -84,6 +86,17 @@ def main():
         parser.error('--trials-jsonl 只适用于 --monte-carlo，不能与 --export 同用')
     if args.check_output and not args.platform_check:
         parser.error('--check-output 需要 --platform-check')
+    if args.check_card:
+        from rocket.flight_card import check_card
+        try:
+            result = check_card(args.check_card)
+        except (OSError, ValueError, OverflowError, RecursionError) as error:
+            if sys.stderr:
+                print(f'数据卡无效，{error}', file=sys.stderr)
+            return 1
+        if sys.stdout:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     if args.platform_check:
         from rocket.platform_check import main as platform_check
         return platform_check(args.check_output)
@@ -102,6 +115,9 @@ def main():
             imported=import_ork(args.import_ork,motor_directories=directories,motor_record=selected,simulation_index=args.ork_simulation-1)
             if imported['project'] is None:raise ProjectError(compatibility_text(imported['report']))
             p=imported['project']
+        if args.preset:
+            from rocket.numerics import with_preset
+            p = with_preset(p, args.preset)
         if args.site_rules:
             from rocket.launch_rules import validate_profile
             p['site_rules']=validate_profile(json.loads(args.site_rules.read_text(encoding='utf-8-sig')))
@@ -184,6 +200,10 @@ def main():
                 if not isinstance(config, dict):
                     raise ProjectError('散布设置：需要 JSON 参数对象')
             config['trials'] = args.monte_carlo
+            if args.preset:
+                config['numerical_preset'] = args.preset
+            elif not (args.project or args.import_ork):
+                config.setdefault('numerical_preset', 'fast')
             if args.seed is not None:
                 config['seed'] = args.seed
             if args.workers is not None:
@@ -229,6 +249,9 @@ def main():
         root = tk.Tk()
         if sys.platform == 'win32':
             root.attributes('-alpha', 0)
+        if not (args.project or args.import_ork or args.preset or args.smoke_test or args.smoke_dispersion):
+            from rocket.numerics import with_preset
+            p = with_preset(p, 'fast')
         app = App(root, p)
         if sys.platform == 'win32':
             root.update_idletasks()

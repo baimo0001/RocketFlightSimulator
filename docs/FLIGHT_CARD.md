@@ -4,7 +4,29 @@
 
 [在 GitHub 填写数据卡](https://github.com/baimo0001/RocketFlightSimulator/issues/new?template=flight.yml) · [提交平台自检结果](https://github.com/baimo0001/RocketFlightSimulator/issues/new?template=platform.yml)
 
-## 每次实飞填写一份
+## 按现有记录选档
+
+| 档位 | 最少需要的数据 | 能核对的内容 |
+| --- | --- | --- |
+| [T0](../examples/flight_cards/T0.json) | `motor`、起飞质量 `launch_mass_kg`、离地最高点 `apogee_m` | 最高点记录与构型索引 |
+| [T1](../examples/flight_cards/T1.json) | T0 和至少一个测风高度的 `wind` | 风场来源和风速、风向 |
+| [T2](../examples/flight_cards/T2.json) | T1 和带 `time_s`、`altitude_agl_m` 的 `samples` | 按时间对齐的轨迹残差 |
+
+示例均为合成数据。复制一个 JSON，保留 `tier`，删除未测的可选字段。可附匿名构型、批次、质量、重心、惯量、IMU 向量和相对落点。风速以 m/s 计，风向是从真北顺时针量取的来向。高度表和时序均按自变量严格递增排列。缺测不要填 0。
+
+```sh
+python app.py --check-card examples/flight_cards/T2.json
+```
+
+校验使用[本地 JSON Schema](../rocket/assets/flight-card.schema.json)，另查重名字段、非有限值、排序和质量关系。退出码 0 表示结构有效。命令不上传文件，也无法核实来源、公开授权、传感器质量或落点是否已确认。只有可重建输入的记录才适合做预测检验。只含最高点的记录仍可提交。
+
+## 重复性研究的建议记录
+
+同一构型用相同的 `configuration_id`，每次另给 `record_id`。分别保存同批台架实测推力曲线与总冲、称重误差、重心和摆法惯量记录。尽量记录两个测风高度，保留原始气压与 IMU 序列、采样率、单位、时间基准、饱和及缺测标记。研究设计以 100 Hz 及以上的同步记录、GPS 确认的相对落点和每构型至少三次重复为目标。把组内离散度与组间偏差分开统计，同组重复不能简单计作独立构型。
+
+预先标明 `role`。用于标定的记录与独立检验记录分开保存，保留未参与拟合的批次或构型。对外只提交已脱敏的副本，单独保管台架、坐标和原始传感器文件。
+
+## 可选的完整记录清单
 
 | 项目 | 填写内容 |
 | --- | --- |

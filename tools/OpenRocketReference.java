@@ -17,6 +17,7 @@ import net.sf.openrocket.masscalc.RigidBody;
 /** Runs the locally installed OpenRocket engine for comparison. */
 public class OpenRocketReference {
     static Properties p;
+    static final Map<String,double[]> entryControls=new HashMap<>();
     static double n(String key) { return Double.parseDouble(p.getProperty(key)); }
     static double optional(String key,double fallback) { return Double.parseDouble(p.getProperty(key,Double.toString(fallback))); }
     static double[] array(String key) { return Arrays.stream(p.getProperty(key).split(",")).mapToDouble(Double::parseDouble).toArray(); }
@@ -125,6 +126,10 @@ public class OpenRocketReference {
         final double[] effectiveRail={Double.NaN};
         final boolean diagnostics=Boolean.parseBoolean(p.getProperty("diagnostics_trace","false"));
         final double railTraceEnd=optional("rail_trace_end_s",0.);
+        // Optional, isolated numerical control. With the property absent the
+        // listener never writes a simulation state.
+        final double[] offset=p.containsKey("entry_offset_m")?array("entry_offset_m"):null;
+        final List<double[]> recoverySteps=new java.util.ArrayList<>();
         final TreeMap<Double,double[]> states=new TreeMap<>();
         final List<double[]> deploymentStates=new java.util.ArrayList<>();
         AbstractSimulationListener listener=new AbstractSimulationListener() {
@@ -138,8 +143,21 @@ public class OpenRocketReference {
                 initialAxis[0]=initial.x; initialAxis[1]=initial.y; initialAxis[2]=initial.z;
                 capture(status);
             }
-            public void postStep(SimulationStatus status) { capture(status); }
+            public void postStep(SimulationStatus status) {
+                capture(status);
+                if(offset!=null && !recoverySteps.isEmpty())recoverySteps.add(stateVector(status));
+            }
             public boolean recoveryDeviceDeployment(SimulationStatus status,RecoveryDevice device) {
+                if(offset!=null) {
+                    if(!recoverySteps.isEmpty() || offset.length!=3)throw new IllegalArgumentException("Expected one deployment and three offsets");
+                    String key=Objects.requireNonNull(p.getProperty("entry_control"));
+                    double[] r=entryControls.computeIfAbsent(key,k -> stateVector(status));
+                    if(Math.abs(r[0]-status.getSimulationTime())>1e-8)throw new IllegalStateException("Timing mismatch");
+                    status.setSimulationTime(r[0]);
+                    status.setRocketVelocity(new Coordinate(r[4],r[5],r[6]));
+                    status.setRocketPosition(new Coordinate(r[1]+offset[0],r[2]+offset[1],r[3]+offset[2]));
+                    recoverySteps.add(stateVector(status));
+                }
                 if(diagnostics || railTraceEnd>0)deploymentStates.add(stateVector(status));
                 capture(status);return true;
             }
@@ -179,6 +197,17 @@ public class OpenRocketReference {
         };
         if(nativeFixture)sim.simulate();else sim.simulate(listener);
         FlightData data=sim.getSimulatedData();FlightDataBranch branch=data.getBranch(0);
+        if(offset!=null) {
+            if(recoverySteps.size()<2)throw new IllegalStateException("Missing descent");
+            try(PrintWriter out=new PrintWriter(Files.newBufferedWriter(output.resolve("descent.csv")))) {
+                out.println("time_s,dt_s,east_m,north_m,height_m");
+                double last=recoverySteps.get(0)[0];
+                for(double[] row:recoverySteps) {
+                    out.println(row[0]+","+(row[0]-last)+","+row[1]+","+row[2]+","+row[3]);
+                    last=row[0];
+                }
+            }
+        }
         // Preserve dense early states and the bracketing steps for later events.
         Set<Double> eventTimes=new HashSet<>();
         if(railTraceEnd>0)for(FlightEvent event:branch.getEvents()) {

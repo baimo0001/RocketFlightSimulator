@@ -28,7 +28,7 @@ class CalibrationWindow:
         self.app=app
         self.window=tk.Toplevel(app.root)
         self.window.title('实飞标定')
-        self.window.configure(background=ui.BG)
+        self.window.configure(background=ui.theme.BG)
         width,height=min(1240,app.root.winfo_screenwidth()-60),min(820,app.root.winfo_screenheight()-100)
         self.window.geometry(f'{width}x{height}')
         self.window.minsize(min(820,width),min(540,height))
@@ -96,7 +96,7 @@ class CalibrationWindow:
         self.chart=ttk.Frame(self.tabs)
         detail_page=ttk.Frame(self.tabs)
         self.details=tk.Text(detail_page,wrap='word',width=42,font=ui.BODY_FONT,state='disabled',
-                             background=ui.INPUT,foreground=ui.TEXT,relief='flat',padx=16,pady=12,spacing3=5)
+                             background=ui.theme.INPUT,foreground=ui.theme.TEXT,relief='flat',padx=16,pady=12,spacing3=5)
         detail_bar=ttk.Scrollbar(detail_page,command=self.details.yview);detail_bar.pack(side='right',fill='y')
         self.details.configure(yscrollcommand=detail_bar.set);self.details.pack(fill='both',expand=True)
         self.tabs.add(self.chart,text='曲线对比');self.tabs.add(detail_page,text='标定摘要')
@@ -132,7 +132,7 @@ class CalibrationWindow:
         self.window.lift()
 
     def _scroll_form(self,parent):
-        canvas=tk.Canvas(parent,background=ui.PANEL,highlightthickness=0,yscrollincrement=16)
+        canvas=tk.Canvas(parent,background=ui.theme.PANEL,highlightthickness=0,yscrollincrement=16)
         bar=ttk.Scrollbar(parent,command=canvas.yview);bar.pack(side='right',fill='y')
         canvas.pack(side='left',fill='both',expand=True);canvas.configure(yscrollcommand=bar.set)
         content=ttk.Frame(canvas,padding=(12,8,12,12))

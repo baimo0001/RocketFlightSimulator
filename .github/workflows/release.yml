@@ -33,7 +33,7 @@ jobs:
         include:
           - platform: Windows-x64
             os: windows-2025
-            python: '3.10'
+            python: '3.12'
             python-arch: x64
           - platform: macOS-arm64
             os: macos-15
@@ -118,7 +118,7 @@ jobs:
         include:
           - platform: Windows-x64
             os: windows-2025
-            python: '3.10'
+            python: '3.12'
             python-arch: x64
           - platform: macOS-arm64
             os: macos-15
@@ -177,55 +177,7 @@ jobs:
           if-no-files-found: warn
 
   parity:
-    name: Cross-platform regressions on ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 240
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: Windows-x64
-            os: windows-2025
-            python: '3.10'
-            python-arch: x64
-          - platform: macOS-arm64
-            os: macos-15
-            python: '3.12'
-            python-arch: arm64
-          - platform: macOS-x86_64
-            os: macos-15-intel
-            python: '3.12'
-            python-arch: x64
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: ${{ matrix.python }}
-          architecture: ${{ matrix.python-arch }}
-      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
-      - run: python tools/build_native.py build_ext --inplace
-      - run: python -c "from pathlib import Path; Path('validation/generated-rules').mkdir(exist_ok=True)"
-      - name: Repeat 1000 standard B cases with gusts
-        shell: bash
-        run: |
-          python -m tools.v2_invariants validation/generated-rules/standard.csv --workers 3 --detailed --profile standard-gust
-          python -m tools.v2_invariants validation/generated-rules/standard_repeat.csv --workers 3 --detailed --profile standard-gust
-          python -m tools.v2_revised_checks validation/generated-rules/standard.csv validation/generated-rules/standard_repeat.csv validation/generated-rules/standard_parity.json --reference validation/v2_diagnostics/followup/standard_arm.csv
-      - name: Repeat mixed suite and isolate gusty compatibility descents
-        shell: bash
-        if: ${{ !cancelled() }}
-        run: |
-          python -m tools.v2_invariants validation/generated-rules/invariants.csv --workers 3 --detailed
-          python -m tools.v2_invariants validation/generated-rules/repeat.csv --workers 3 --detailed
-          python -m tools.v2_mixed_check validation/generated-rules/invariants.csv validation/generated-rules/repeat.csv validation/generated-rules/mixed_parity.json
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: always()
-        with:
-          name: parity-${{ matrix.platform }}
-          path: validation/generated-rules/
-          if-no-files-found: warn
+    uses: ./.github/workflows/parity.yml
 
   publish:
     name: Publish GitHub Release

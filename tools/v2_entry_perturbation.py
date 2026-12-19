@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import platform
 from unittest.mock import patch
@@ -71,7 +72,9 @@ def capture_case(i, apply):
         if not row['zero']:raise ValueError('Zero control moved')
         return ref
 
-    with patch.object(accelerator,'bind',observe_bind), patch.object(recovery23,'descent',observe):
+    # The locked v2 experiment used the Python path for every gust fixture.
+    with (patch.dict(os.environ,NEBULA_PURE_PYTHON='1'),patch.object(accelerator,'bind',observe_bind),
+          patch.object(recovery23,'descent',observe)):
         f=integrate_flight(p,build_motor(p),environment={'skip_risk':True},retain_samples=True)
     row.update(status=f['status'],end=[f['east_m'],f['north_m'],f['summary']['flight_time_s']])
     if row['fast'] is not False:raise ValueError('Unexpected numerical backend')

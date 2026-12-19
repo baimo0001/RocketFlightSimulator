@@ -1,24 +1,37 @@
-"""Optional scalar acceleration for B, constant wind and constant Cd.
+"""B-mode off-rail RHS and accepted-node diagnostics for built-in providers."""
+from libc.math cimport sqrt, atan2, fabs, pow, exp, copysign, sin, cos, log
+import numpy as np
+from .mass import MassState
+from .project import ProjectError
+from .aerodynamics import AeroCoefficients
 
-Only the repeated arithmetic in the right hand side and diagnostic node
-sampling is specialized. Keep the project mass, motor, recovery, angular
-laws and SciPy tolerances unchanged. No fast-math or unchecked array access.
-"""
-from libc.math cimport sqrt, atan2, fabs, pow, exp, copysign
+include "_providers.pxi"
+include "_drag.pxi"
+include "_loads.pxi"
+
 
 cdef class Point:
-    cdef object d, angular, dry, coefficients, recovery, deployments, components
-    cdef double finish, cd, scale, area, altitude, rho0, temperature, pressure, east, north
-    cdef double nozzle, damp, jet, tf, diameter, multiplier
+    cdef double re,rn,ru
+    cdef Wind wind
+    cdef Drag drag
+    cdef MotorTable motor
+    cdef Angular angular
+    cdef Recovery recovery
+    cdef dict deployments
+    cdef object coefficients
+    cdef double scale, area, altitude, rho0, temperature, pressure
+    cdef double nozzle, damp, jet, diameter, multiplier
     cdef bint ref, compat, variable
+
     def __init__(self,d):
-        self.d=d
-        self.finish=d.motor.duration
-        self.dry=d.mass.at(self.finish+1.)
-        self.angular=d.angular
-        self.cd=d.aero.constant
+        self.re,self.rn,self.ru=d.rail
+        self.motor=MotorTable(d)
+        self.angular=Angular(d)
+        self.drag=Drag(d.aero)
+        self.wind=Wind(d.models.wind)
+        self.recovery=Recovery(d)
+        self.deployments=d.deployments
         self.coefficients=d.aero.coeffs(0.,0.,0.)
-        self.components=d.aero.components
         self.scale=d.scale
         self.area=d.area
         self.altitude=d.p['launch']['altitude_m']
@@ -27,22 +40,28 @@ cdef class Point:
         self.temperature=air.temperature_k+air.temperature_offset_k
         self.pressure=air.sea_level_pressure_pa
         self.variable=air.variable_gravity
-        self.east=d.models.wind.east_m_s
-        self.north=d.models.wind.north_m_s
-        self.recovery=d.models.recovery
-        self.deployments=d.deployments
         self.nozzle=d.p['motor']['nozzle_position_m'] if d.p['motor']['nozzle_position_m'] is not None else d.p['body']['length_m']
         self.damp=d.p['attitude']['pitch_damping_factor']
         self.jet=d.p['attitude']['jet_damping_factor']
-        self.tf=d.tf
         self.diameter=d.p['body']['diameter_m']
         self.multiplier=d.multiplier
         self.ref=d.reference_damping
         self.compat=d.compatible
 
     def point(self,double t,const double[:] y,bint summary=False):
+        cdef double state[12]
+        cdef double f[12]
+        cdef int idx
+        for idx in range(12): state[idx]=y[idx]
+        result=self.evaluate(t,state,summary,f)
+        if summary: return result
+        return (f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],f[10],f[11])
+
+    cdef object evaluate(self,double t,const double* y,bint summary,double* f):
         cdef double vx=y[3],vy=y[4],vz=y[5],a=y[6],b=y[7],c=y[8],i=y[9],j=y[10],k=y[11]
-        cdef double x=vx-self.east,n=vy-self.north,z=vz
+        cdef double east=0.,north=0.
+        self.wind.velocity(t,y[2],&east,&north)
+        cdef double x=vx-east,n=vy-north,z=vz
         cdef double v=sqrt(x*x+n*n+z*z), norm=sqrt(a*a+b*b+c*c)
         cdef double alt=self.altitude+y[2]
         cdef double h=min(20000.,max(-500.,alt))
@@ -51,65 +70,126 @@ cdef class Point:
         cdef double density,gravity=9.80665
         if h>11000.:pressure*=exp(-9.80665*(h-11000.)/(287.05287*temp))
         density=pressure/(287.05287*temp)*self.rho0
-        if self.variable:gravity*=pow(6371000./(6371000.+alt),2.)
+        if self.variable:gravity*=pow(6371000./(6371000.+alt),two)
         cdef double q=.5*density*v*v, mach=v/sqrt(1.4*287.05287*temp)
-        cdef double thrust=0.,m,cg,inertia,flow,ax,ay,az
-        if t>self.finish:
-            mass=self.dry
-        else:
-            mass=self.d.mass.at(t)
-            thrust=self.tf*self.d.motor.at(t)[0]
-        m=mass.mass_kg
-        cg=mass.cg_m
-        inertia=mass.inertia_kg_m2
-        flow=mass.mass_flow_kg_s
+        cdef MotorState mass=self.motor.at(t)
+        cdef double m=mass.mass,cg=mass.cg,inertia=mass.inertia,flow=mass.flow
+        cdef double thrust=mass.thrust,cd=self.drag.total(mach,density,v,temp,thrust>0.)
         if norm<=1.e-15:a,b,c=0.,0.,1.
         else:a,b,c=a/norm,b/norm,c/norm
+        # FlightDynamics normalizes the thrust direction a second time.
+        norm=sqrt(a*a+b*b+c*c)
+        cdef double tx=thrust*(a/norm),ty=thrust*(b/norm),tz=thrust*(c/norm)
         cdef double proj=i*a+j*b+k*c
         i,j,k=i-proj*a,j-proj*b,k-proj*c
         cdef double u=a*x+b*n+c*z
         cdef double px=x-u*a,py=n-u*b,pz=z-u*c
         cdef double lateral=sqrt(px*px+py*py+pz*pz)
         cdef double alpha=atan2(lateral,u) if v>1.e-12 else 0.
-        cdef double chute=0.,factor,normal,axial,cn,pitch,drag,accel
+        cdef double chute=0.,factor,normal,axial,cn,pitch,ax,ay,az
         cdef double nx=b*pz-c*py,ny=c*px-a*pz,nz=a*py-b*px
-        cdef double rate,cap,coefficient,torque,mx,my,mz,dx,dy,dz
-        cdef double g,pos,damping=0.,total=0.,frequency=0.
+        cdef double rate,cap,coefficient,torque,mx,my,mz,dx,dy,dz,lx,ly,lz,lever=self.nozzle-cg
+        cdef double damping=0.,frequency=0.,stiffness,drag,qa=q*self.area
+        cdef Loads load
         ratio=None
         if self.deployments:
-            chute=self.recovery.cd_area_at(t,self.deployments)
+            chute=self.recovery.cda(t)
             if not summary:
-                factor=-.5*density*((0. if self.compat else self.scale*self.cd*self.area)+chute)*v
-                return (vx,vy,vz,(thrust*a+factor*x)/m,(thrust*b+factor*n)/m,
-                        (thrust*c+factor*z)/m-gravity,0.,0.,0.,0.,0.,0.)
+                factor=-.5*density*((0. if self.compat else self.scale*cd*self.area)+chute)*v
+                f[0],f[1],f[2]=vx,vy,vz
+                f[3],f[4],f[5]=(tx+factor*x)/m,(ty+factor*n)/m,(tz+factor*z)/m-gravity
+                f[6]=f[7]=f[8]=f[9]=f[10]=f[11]=0.
+                return None
         else:
-            if self.compat:self.angular.mach=mach
             if not self.ref and v>1.e-9:
-                for g,pos in self.components:total+=g*(pos-cg)**2
-                damping=q*self.area/v*total*self.damp
-            if not self.compat:damping+=self.jet*flow*(self.nozzle-cg)**2
+                damping=qa/v*self.angular.damping_sum(cg)*self.damp
+            if not self.compat:damping+=self.jet*flow*pow(lever,two)
             if summary:
-                rot=self.angular.tangent(alpha,cg,q*self.area,inertia,damping)
-                frequency=rot.natural_frequency_rad_s
-                if not self.ref:ratio=rot.damping_ratio
+                stiffness=(qa*self.angular.load(alpha+1.e-6,0.,cg,mach).pitch
+                           -qa*self.angular.load(alpha-1.e-6,0.,cg,mach).pitch)/(2.e-6)
+                frequency=sqrt(fabs(stiffness)/inertia)
+                if stiffness>0. and not self.ref:
+                    drag=(damping*1.e-6-(-damping*1.e-6))/(2.e-6)
+                    ratio=drag/(2.*inertia*frequency)
             else:
-                drag,cn,pitch=self.angular.load(alpha,self.cd,cg)
-                normal=-q*self.area*cn/lateral if lateral>1.e-12 else 0.
-                axial=q*self.area*self.scale*drag
-                ax=(thrust*a+(-axial*a+normal*px))/m
-                ay=(thrust*b+(-axial*b+normal*py))/m
-                az=(thrust*c+(-axial*c+normal*pz))/m-gravity
+                load=self.angular.load(alpha,cd,cg,mach)
+                cn,pitch=load.cn,load.pitch
+                normal=-qa*cn/lateral if lateral>1.e-12 else 0.
+                axial=qa*self.scale*load.axial
+                ax=(tx+(-axial*a+normal*px))/m
+                ay=(ty+(-axial*b+normal*py))/m
+                az=(tz+(-axial*c+normal*pz))/m-gravity
                 if self.ref and lateral>=.001:
                     rate=(nx*i+ny*j+nz*k)/lateral
                     cap=(pitch+cn*cg)/self.diameter
-                    coefficient=copysign(min(max(cap,0.),self.multiplier*(rate/v)**2),rate)
+                    coefficient=copysign(min(max(cap,0.),self.multiplier*pow(rate/v,two)),rate)
                     pitch-=self.diameter*coefficient
-                torque=q*self.area*pitch/lateral if lateral>1.e-12 else 0.
-                mx,my,mz=torque*nx,torque*ny,torque*nz
+                torque=qa*pitch/lateral if lateral>1.e-12 else 0.
+                lx,ly,lz=-lever*a,-lever*b,-lever*c
+                mx=torque*nx+(ly*tz-lz*ty)
+                my=torque*ny+(lz*tx-lx*tz)
+                mz=torque*nz+(lx*ty-ly*tx)
                 proj=mx*a+my*b+mz*c
                 dx=(mx-proj*a-damping*i)/inertia
                 dy=(my-proj*b-damping*j)/inertia
                 dz=(mz-proj*c-damping*k)/inertia
-                return vx,vy,vz,ax,ay,az,j*c-k*b,k*a-i*c,i*b-j*a,dx,dy,dz
-        return dict(mass=mass,coefficients=self.coefficients,speed=v,alpha=alpha,q=q,mach=mach,
+                f[0],f[1],f[2]=vx,vy,vz
+                f[3],f[4],f[5]=ax,ay,az
+                f[6],f[7],f[8]=j*c-k*b,k*a-i*c,i*b-j*a
+                f[9],f[10],f[11]=dx,dy,dz
+                return None
+        coeff=self.coefficients
+        if self.drag.geometry:
+            coeff=AeroCoefficients(cd,coeff.normal_gradient,coeff.cp_m)
+        return dict(mass=MassState(m,cg,inertia,flow),coefficients=coeff,speed=v,alpha=alpha,q=q,mach=mach,
                     cda=chute,natural_frequency=frequency,damping_ratio=ratio)
+
+    # Experimental fixed mesh. The caller bounds the mesh and checks the
+    # accepted natural period. Nodes/derivatives also define the dense output.
+    cdef void derivative(self,double t,double* y,double* f,bint guided) except *:
+        cdef int i
+        cdef double along, velocity
+        self.evaluate(t,y,False,f)
+        if guided:
+            along=f[3]*self.re+f[4]*self.rn+f[5]*self.ru
+            velocity=y[3]*self.re+y[4]*self.rn+y[5]*self.ru
+            if y[0]*self.re+y[1]*self.rn+y[2]*self.ru<=0. and velocity<=0. and along<=0.:
+                velocity=along=0.
+            f[0],f[1],f[2]=velocity*self.re,velocity*self.rn,velocity*self.ru
+            f[3],f[4],f[5]=along*self.re,along*self.rn,along*self.ru
+            for i in range(6,12): f[i]=0.
+
+    def steps(self,const double[::1] ts,const double[::1] y0,bint guided,
+              const double[:,::1] a,const double[::1] b,const double[::1] c):
+        cdef Py_ssize_t i, count=ts.shape[0]
+        cdef int stage,j,k
+        cdef double slopes[12][12]
+        cdef double tmp[12]
+        cdef double h,t,coef
+        if (count<2 or y0.shape[0]!=12 or a.shape[0]!=12 or a.shape[1]!=12
+                or b.shape[0]!=12 or c.shape[0]!=12):
+            raise ValueError("Invalid fixed-step input shape")
+        out=np.empty((count,12))
+        deriv=np.empty_like(out)
+        cdef double[:,::1] values=out, f=deriv
+        for j in range(12): values[0,j]=y0[j]
+        for i in range(count-1):
+            t=ts[i]
+            h=ts[i+1]-t
+            if h<=0.: raise ValueError('Non-increasing mesh')
+            self.derivative(t,&values[i,0],slopes[0],guided)
+            for j in range(12): f[i,j]=slopes[0][j]
+            for stage in range(1,12):
+                for j in range(12): tmp[j]=0.
+                for k in range(stage):
+                    coef=a[stage,k]
+                    if coef!=0.:
+                        for j in range(12): tmp[j]+=coef*slopes[k][j]
+                for j in range(12): tmp[j]=values[i,j]+h*tmp[j]
+                self.derivative(t+h*c[stage],tmp,slopes[stage],guided)
+            for j in range(12):
+                tmp[j]=0.
+                for k in range(12): tmp[j]+=b[k]*slopes[k][j]
+                values[i+1,j]=values[i,j]+h*tmp[j]
+        self.derivative(ts[count-1],&values[count-1,0],&f[count-1,0],guided)
+        return out,deriv

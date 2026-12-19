@@ -41,6 +41,11 @@ def fixture(i, profile='mixed'):
     if profile=='standard-gust':
         p['attitude']['physics']='standard'
         p['wind']['gust_enabled']=True
+    elif profile == 'matrix':
+        # 250 independent projects per cell, alternating physics inside each cell.
+        p['wind']['mode'] = ('constant', 'power')[i // 2 % 2]
+        p['body']['drag_model'] = ('constant', 'geometry')[i // 4 % 2]
+        p['wind']['gust_enabled'] = i // 8 % 5 == 0
     elif profile!='mixed':
         raise ValueError('Unknown test profile')
     validate_project(p)
@@ -86,7 +91,7 @@ def main():
     parser.add_argument('--size',type=int,default=1000)
     parser.add_argument('--workers',type=int,default=4)
     parser.add_argument('--detailed',action='store_true',help='Hash the complete serialized flight, including all samples')
-    parser.add_argument('--profile',choices=('mixed','standard-gust'),default='mixed')
+    parser.add_argument('--profile',choices=('mixed','standard-gust','matrix'),default='mixed')
     parser.add_argument('--checkpoint',type=Path,help='Write a diagnostic JSON line for each finished input')
     args=parser.parse_args()
     from concurrent.futures import as_completed

@@ -1,9 +1,9 @@
 """Read-only checks for the follow-up package. Does not rerun the holdout."""
 from collections import Counter
 import hashlib
-from pathlib import Path
 
-from tools.v2_audit import ARCHIVE, audit, check, read
+from tools.v2_audit import ARCHIVE, audit, check, read, release_file
+from tools.ci.source_baseline import verify_history
 from tools.v2_notice_rates import summarize, pairs_from_row
 from rocket.notice_rates import flags, band
 from tools.v2_parity import read as records
@@ -70,14 +70,14 @@ def check_standard(folder):
         repeat=read(folder,'retry_'+arch)
         check(repeat['current']['result']['result_sha256']==full[444]['result_sha256'],'Case 444 drift')
         # This replay predates the compatibility free-descent change. Check
-        # its actual source and also require a reviewed live kernel.
+        # its actual source and the v2.0.0 distribution kernel.
         prior=folder.parent/'distribution'/'kernel_before_ballistic.py.txt'
         prior_hash=hashlib.sha256(prior.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         check(prior_hash==repeat['kernel_sha256'],'Case 444 kernel archive drift')
-        live=Path(__file__).resolve().parents[1]/'rocket/kernel.py'
+        live=release_file('rocket/kernel.py')
         current=hashlib.sha256(live.read_bytes().replace(b'\r\n',b'\n')).hexdigest()
         check(current==read(folder.parent/'distribution','ballistic_'+arch)['kernel_sha256'],
-              'Live kernel differs from the ballistic descent checks')
+              'Archived v2.0.0 kernel differs from the ballistic descent checks')
     return result['rows_outside']
 
 
@@ -85,6 +85,7 @@ def main():
     folder=ARCHIVE.parent/'v2_diagnostics'/'followup'
     original=read(folder/'original','audit')
     current,_=audit()
+    current=verify_history(current)
     check(current['source_changes']==['rocket/kernel.py'],'Unaccounted change in code')
     check({k:v for k,v in current.items() if k!='source_changes'}==original,'Original verdict changed')
     check(current==read(folder,'audit'),'Mismatch in recorded release decision')

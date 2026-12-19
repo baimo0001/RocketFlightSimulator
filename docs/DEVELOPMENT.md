@@ -43,6 +43,41 @@ Python 入口是 `app.py`。Windows 和 macOS 图形界面使用 Tkinter/ttk，�
 
 Tk 图片样式的中心区域会被平铺，不能依赖极小图片充当可自由缩放的背景。标签页背景应使用足够大的纯色区域，同时显式设置较小的最小宽高，保持标签按内容布局。`test_notebook_repaint_cost_stays_close_to_native_tk` 将真实窗口的重复重绘与原生 Tk 元素比较，防止这类底层绘制开销被 Python 回调分析遗漏。
 
+## 本地快速检查
+
+Windows 和两个 macOS 架构均使用 Python 3.12。以下命令从仓库根目录运行，先激活相应虚拟环境。构建扩展需要对应平台的 C 编译器。缺少扩展时普通仿真沿用 Python 路径。
+
+```sh
+python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0 ruff==0.14.10
+python -m tools.ci.lint
+ruff check --select C901 --config 'lint.mccabe.max-complexity=30' rocket/kernel.py rocket/project.py rocket/ork_import.py rocket/dynamics.py
+python -m tools.ci.source_baseline
+python tools/build_native.py build_ext --inplace
+python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceleration.py tests/test_model_sensitivity.py tests/test_flight_card_schema.py tests/test_sampling.py tests/test_research.py tests/test_development_checks.py
+python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2
+```
+
+每次推送和拉取请求由 [ci.yml](../.github/workflows/ci.yml) 运行上述检查和独立的非 GUI 回归。Ruff F/B 检查覆盖应用、工具和测试，按文件、规则、诊断和原代码行指纹识别已登记的 213 条历史告警，任何新增告警都会失败。改动模型时应先复算对应的数值对照并审查差异，再更新开发分支指纹。当前开发指纹与 v2.0.0 原协议独立保留，不修改旧判定。
+
+[parity.yml](../.github/workflows/parity.yml) 每天 19:17 UTC 运行，也可手动调用，发布流程复用同一工作流。Windows x64、macOS arm64 和 Intel 各自重复 1,000 组标准阵风与混合对照，随后进行三组平台配对。各平台单次求解剖析和数值档位计时随运行产物保留。独立的数值测试比较 1,000 对快速档与参考档、120 组固定网格和 1,000 组编译与 Python 实现。这里的工作流定义不会触发本地推送或发布。
+
+## 复算开发指标
+
+```sh
+python -m tools.benchmark_trial trial.json --repeats 5
+python -m tools.benchmark_modes modes.json
+python -m tools.benchmark_chart_phases chart.json
+python -m tools.benchmark_pool pool.json --workers 4 --trials 256 --rounds 3
+python -m tools.verify_presets presets.json --workers 4
+python -m tools.verify_fixed fixed.json --workers 4
+python -m tools.benchmark_sampling sampling.json --backend lsoda --workers 4
+python -m tools.benchmark_sampling sampling-fixed.json --backend fixed --workers 4
+```
+
+图形时延测量需要桌面会话。计时请避开其他仿真负载，保留首轮与稳态结果。采样比较使用固定的种子清单，目标未通过时会写入结果并以状态码 1 退出。中断后在源码、扩展和配置未变时，给相同命令添加 `--resume`。每批写入后原子替换文件，恢复时检查求解器、种子顺序和落点数。研究脚本说明见[工具索引](../tools/README.md)，实测数据和限制见[开发验证](DEVELOPMENT_VALIDATION.md)。
+
+两端构建脚本均用 `tools.ci.bundle_docs` 暂存离线手册和许可文件，研究数据及截图留在源码仓库。安装包冒烟测试会在解压后核对手册并调用 `--check-card`。
+
 ## 构建 Windows 便携包
 
 按 README 建好环境，然后安装打包工具：

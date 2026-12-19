@@ -9,6 +9,7 @@
 | NumPy | 数值数组 | [BSD-3-Clause](https://numpy.org/doc/stable/license.html) |
 | SciPy | 积分与优化 | [BSD-3-Clause](https://scipy.org/about/) |
 | defusedxml 0.7.1 | 有界ORK XML解析 | [PSF许可证副本](docs/licenses/defusedxml.txt) |
+| jsonschema、jsonschema-specifications、referencing、rpds-py、attrs | 离线数据卡结构校验 | 桌面包随附各依赖的原始许可文件，见 `docs/licenses/` |
 | Matplotlib | 曲线与报告 | [Matplotlib许可](https://matplotlib.org/stable/project/license.html) |
 | PyInstaller | 桌面打包 | [GPL许可及bootloader例外](https://pyinstaller.org/en/stable/license.html) |
 | OpenRocket 23.09 | 可选的外部对照引擎 | [GPL-3.0](https://github.com/openrocket/openrocket/blob/release-23.09/LICENSE.TXT)；引擎JAR不进入本仓库或桌面包 |

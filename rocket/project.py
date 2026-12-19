@@ -100,6 +100,29 @@ def validate_project(p):
             if v < 0 or (not zero and v == 0):
                 raise ProjectError(f'{group}.{k}：必须为' + ('非负数' if zero else '正数'))
     m, b, s, r, l, g = p['motor'], p['body'], p['structure'], p['recovery'], p['launch'], p['motor']['grain']
+    _validate_motor(m,g,positive)
+    aft_diameter = _validate_transition(b,positive)
+    _validate_aerodynamics(b,aft_diameter,positive)
+    _validate_parts(b,m)
+    _validate_structure(s,positive)
+    _validate_recovery(r,m,positive)
+    _validate_nozzle(m,b,positive)
+    _validate_launch(l,positive)
+    _validate_wind(p)
+    _validate_attitude(p,b)
+    _validate_solver(p,positive)
+    if p['montecarlo']:
+        from .dispersion import validate_config
+        validate_config(p['montecarlo'])
+    from .launch_rules import validate_profile
+    validate_profile(p['site_rules'])
+    if 'flight_calibration' in p:
+        from .launch_rules import validate_calibration_envelope
+        validate_calibration_envelope(p['flight_calibration'])
+
+
+
+def _validate_motor(m,g,positive):
     for key in ['outer_diameter_m', 'length_m', 'density_kg_m3', 'count']:
         if g[key] <= 0:
             raise ProjectError(f'motor.grain.{key}：必须为正数')
@@ -121,6 +144,9 @@ def validate_project(p):
         raise ProjectError('motor：膨胀比须≥1，喷管效率须在 (0,1]')
     if m['pressure_min_mpa'] >= m['pressure_max_mpa']:
         raise ProjectError('motor：压力有效区间上下限颠倒')
+
+
+def _validate_transition(b,positive):
     positive('body', 'diameter_m', 'length_m', 'nose_length_m', 'fin_root_m', 'fin_tip_m', 'fin_span_m')
     positive('body', 'drag_coefficient', 'fin_sweep_m', zero=True)
     positive('body', 'transition_length_m', zero=True)
@@ -139,6 +165,10 @@ def validate_project(p):
             raise ProjectError('启用收缩段时，后段直径须小于前段直径')
         if b['fin_position_m'] < transition.end_m-1e-12 and b['fin_position_m']+b['fin_root_m'] > transition.position_m+1e-12:
             raise ProjectError('尾翼根弦不能跨越收缩段；请放在前段或后段等径箭身上')
+    return aft_diameter
+
+
+def _validate_aerodynamics(b,aft_diameter,positive):
     positive('body', 'surface_roughness_m', 'powered_base_diameter_m', zero=True)
     positive('body', 'fin_thickness_m')
     positive('body', 'drag_scale')
@@ -162,6 +192,9 @@ def validate_project(p):
         raise ProjectError('body：头锥或尾翼位置超出箭体范围')
     if b['fin_count'] not in [3, 4]:
         raise ProjectError('body.fin_count：支持 3 或 4 片尾翼')
+
+
+def _validate_parts(b,m):
     if not b['parts']:
         raise ProjectError('body.parts：至少需要一个干质量部件（不含发动机）')
     for i, part in enumerate(b['parts']):
@@ -178,12 +211,18 @@ def validate_project(p):
     for k in ['position_m', 'propellant_position_m']:
         if not 0 <= m[k] <= b['length_m']:
             raise ProjectError(f'motor.{k}：超出箭体长度')
+
+
+def _validate_structure(s,positive):
     positive('structure', 'diameter_m', 'thickness_m', 'length_m', 'density_kg_m3',
              'allowable_stress_pa', 'safety_factor', 'bolt_count', 'bolt_effective_area_m2', 'bolt_allowable_pa')
     if s['bolt_count'] != int(s['bolt_count']) or s['safety_factor'] < 1:
         raise ProjectError('structure：连接件数量须为整数，安全系数须≥1')
     if s['pressure_pa'] is not None and (isinstance(s['pressure_pa'], bool) or not isinstance(s['pressure_pa'], (int, float)) or not math.isfinite(s['pressure_pa']) or s['pressure_pa'] <= 0):
         raise ProjectError('structure.pressure_pa：须为正压力或空值')
+
+
+def _validate_recovery(r,m,positive):
     if r['mode'] not in ['none', 'apogee', 'altitude', 'motor_delay']:
         raise ProjectError('recovery.mode：不支持的开伞模式')
     positive('recovery', 'area_m2', 'drag_coefficient')
@@ -204,10 +243,16 @@ def validate_project(p):
         raise ProjectError('发动机延时须为有限非负秒数或留空')
     if (r['mode']=='motor_delay' or main['enabled'] and main['mode']=='motor_delay') and delay is None:
         raise ProjectError('发动机延时触发需要先选择 .eng 延时或手动填写延时秒数')
+
+
+def _validate_nozzle(m,b,positive):
     positive('motor','length_m','diameter_m')
     nozzle=m['nozzle_position_m']
     if nozzle is not None and (isinstance(nozzle,bool) or not isinstance(nozzle,(int,float)) or not math.isfinite(nozzle) or not 0<=nozzle<=b['length_m']+m['length_m']):
         raise ProjectError('喷口位置须为头尖起的有效非负坐标，留空假定在箭尾')
+
+
+def _validate_launch(l,positive):
     if not -500 <= l['altitude_m'] <= 19000 or not 250 <= l['temperature_k'] <= 320:
         raise ProjectError('launch：海拔范围 -500~19000 m，海平面温度范围 250~320 K')
     positive('launch', 'rail_length_m', zero=True)
@@ -218,6 +263,9 @@ def validate_project(p):
         raise ProjectError('地面气压范围 1～120 kPa，留空沿用海平面基准压力')
     if not 0 <= l['rail_tilt_deg'] <= 20 or not 0 <= l['rail_azimuth_deg'] <= 360:
         raise ProjectError('导轨倾角范围 0～20°，方位角范围 0～360°')
+
+
+def _validate_wind(p):
     wind = p['wind']
     if wind['mode'] not in ('constant','power','table') or not 0 <= wind['speed_m_s'] <= 100 or not 0 <= wind['direction_deg'] <= 360:
         raise ProjectError('风场模式、风速或来向无效')
@@ -236,6 +284,9 @@ def validate_project(p):
         last=row[0]
     if wind['mode']=='table' and not wind['table']:
         raise ProjectError('高空风表不能为空')
+
+
+def _validate_attitude(p,b):
     attitude=p['attitude']
     from .compatibility import LABELS
     if attitude['physics'] not in LABELS:
@@ -252,6 +303,9 @@ def validate_project(p):
         if abs(attitude[key])>10: raise ProjectError('推力偏角绝对值须≤10°')
     for key in ('thrust_offset_east_m','thrust_offset_north_m'):
         if abs(attitude[key])>b['diameter_m']/2: raise ProjectError('推力偏心不能超出箭体半径')
+
+
+def _validate_solver(p,positive):
     positive('solver', 'output_step_s', 'max_step_s', 'rtol', 'max_time_s')
     q = p['solver']
     if q['method'] not in ('RK45','DOP853','LSODA','Radau') or not 1e-12 <= q['atol'] <= 1e-3:
@@ -260,14 +314,6 @@ def validate_project(p):
         raise ProjectError('solver：采样/步长过密，请减少仿真时间或增大步长')
     if not 1e-10 <= q['rtol'] <= .001:
         raise ProjectError('solver.rtol：范围 1e-10~1e-3')
-    if p['montecarlo']:
-        from .dispersion import validate_config
-        validate_config(p['montecarlo'])
-    from .launch_rules import validate_profile
-    validate_profile(p['site_rules'])
-    if 'flight_calibration' in p:
-        from .launch_rules import validate_calibration_envelope
-        validate_calibration_envelope(p['flight_calibration'])
 
 
 def load_project(path):

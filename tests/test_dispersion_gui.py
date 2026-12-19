@@ -240,16 +240,16 @@ class DispersionGuiTests(unittest.TestCase):
         window.variables['seed'].set('999')
         for kind in ('dispersion_scatter', 'dispersion_deployment', 'dispersion_sensitivity'):
             window.result_tabs.select(window.plot_frames[kind])
-            self.wait_for(lambda: kind in window.plots and window.plots[kind].presented is not None,
+            self.wait_for(lambda kind=kind: kind in window.plots and window.plots[kind].presented is not None,
                           timeout=12)
             canvas = window.plots[kind]
             self.assertEqual(canvas.plot_renderer.kind, kind)
             self.assertTrue(canvas.figure.axes)
             from rocket import ui_style
-            self.assertEqual(canvas.figure.axes[0].title.get_color(), ui_style.TEXT)
+            self.assertEqual(canvas.figure.axes[0].title.get_color(), ui_style.theme.TEXT)
             home = canvas.toolbar._buttons['Home']
             from rocket import ui_style as ui
-            expected=home._ntimage_alt if ui.IS_DARK else home._ntimage
+            expected=home._ntimage_alt if ui.theme.is_dark else home._ntimage
             self.assertEqual(str(home.cget('image')), str(expected))
             self.assertIn('绘图快照', window.snapshot_label.cget('text'))
             self.assertIn('215', window.snapshot_label.cget('text'))

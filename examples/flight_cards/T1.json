@@ -1,0 +1,20 @@
+{
+  "tier": "T1",
+  "motor": "synthetic-demo",
+  "launch_mass_kg": 0.245,
+  "apogee_m": 240.0,
+  "wind": [
+    {
+      "height_m": 2,
+      "speed_m_s": 2.0,
+      "from_deg": 45,
+      "source": "unknown"
+    },
+    {
+      "height_m": 10,
+      "speed_m_s": 3.0,
+      "from_deg": 45,
+      "source": "unknown"
+    }
+  ]
+}

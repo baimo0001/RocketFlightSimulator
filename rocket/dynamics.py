@@ -51,22 +51,8 @@ class FlightDynamics:
                 self.supports_powered=True
             except (TypeError,ValueError):pass
 
-    def evaluate(self,t,y,on_rail=False,details=False):
-        p,models=self.p,self.models
-        x,n,z,vx,vy,vz,ae,an,au,we,wn,wu=map(float,y)
-        ae,an,au=unit(ae,an,au);parallel=we*ae+wn*an+wu*au
-        we,wn,wu=we-parallel*ae,wn-parallel*an,wu-parallel*au
-        air=models.atmosphere.at(min(20000.,max(-500.,p['launch']['altitude_m']+z)))
-        wind=models.wind.velocity(t,(x,n,z));re,rn,ru=vx-wind[0],vy-wind[1],vz-wind[2]
-        speed=math.sqrt(re*re+rn*rn+ru*ru);q=.5*air.density*speed*speed
-        deployed=any(at<=t+1e-10 for at in self.deployments.values())
-        # Axis in state is continuous. Off-axis wind cannot unlock alignment.
-        mach,reynolds=flow_numbers(air,speed,p['body']['length_m'])
-        axial_speed=ae*re+an*rn+au*ru
-        pe,pn,pu=re-axial_speed*ae,rn-axial_speed*an,ru-axial_speed*au
-        perpendicular=math.sqrt(pe*pe+pn*pn+pu*pu)
-        alpha=math.atan2(perpendicular,axial_speed) if speed>1e-12 else 0.
-        thrust,remaining,pressure=self.motor.at(t);thrust*=self.tf
+    def _coefficients(self, mach, reynolds, alpha, thrust):
+        models=self.models
         if hasattr(models.aerodynamics,'coeffs'):
             coeff=(self.aero.coeffs(mach,reynolds,alpha,powered=thrust>0) if self.supports_powered
                    else self.aero.coeffs(mach,reynolds,alpha))
@@ -75,16 +61,32 @@ class FlightDynamics:
         else:
             drag=models.aerodynamics.coefficients(mach,reynolds,thrust>0)
             coeff=AeroCoefficients(drag.total,self.cna,self.cp,drag)
-        mass=self.mass.at(t)
-        gravity=getattr(models.atmosphere,'gravity',lambda h:G0)(p['launch']['altitude_m']+z)
-        recovery=models.recovery
-        chute=recovery.cd_area_at(t,self.deployments) if hasattr(recovery,'cd_area_at') else recovery.cd_area(t-self.deployments.get('primary',math.inf))
-        be,bn,bu=unit(1-ae*ae,-ae*an,-ae*au)
-        ce,basis_n,cu=an*bu-au*bn,au*be-ae*bu,ae*bn-an*be
-        settings=p['attitude']
-        te=math.tan(math.radians(settings['thrust_tilt_east_deg']+self.env.get('thrust_tilt_east_deg',0.)))
-        tn=math.tan(math.radians(settings['thrust_tilt_north_deg']+self.env.get('thrust_tilt_north_deg',0.)))
-        tx,ty,tz=unit(ae+te*be+tn*ce,an+te*bn+tn*basis_n,au+te*bu+tn*cu);tx,ty,tz=thrust*tx,thrust*ty,thrust*tz
+        return coeff
+
+    def _rotation(self, q, speed, mach, reynolds, alpha, mass, settings, coeff, details, deployed, on_rail):
+        p,models=self.p,self.models
+        components=(models.aerodynamics.normal_components(mach,reynolds,alpha)
+                    if hasattr(models.aerodynamics,'normal_components') else ((coeff.normal_gradient,coeff.cp_m),))
+        nozzle=p['motor']['nozzle_position_m'] if p['motor']['nozzle_position_m'] is not None else p['body']['length_m']
+        rotation=rotation_parameters(q,self.area,speed,components,mass.cg_m,mass.inertia_kg_m2,
+            mass.mass_flow_kg_s,nozzle,
+            0. if self.reference_damping else settings['pitch_damping_factor'],
+            0. if self.compatible else settings['jet_damping_factor'])
+        natural=rotation.natural_frequency_rad_s
+        if details and self.mode=='B' and self.angular and not deployed and not on_rail:
+            rotation=self.angular.tangent(alpha,mass.cg_m,q*self.area,mass.inertia_kg_m2,rotation.damping_nms_rad)
+            natural=rotation.natural_frequency_rad_s
+        elif not self.angular and hasattr(models.aerodynamics, 'normal_stiffness_components'):
+            tangent = models.aerodynamics.normal_stiffness_components(mach, reynolds, alpha)
+            stiffness = q*self.area*sum(gradient*(position-mass.cg_m) for gradient, position in tangent)
+            natural = max(natural, math.sqrt(abs(stiffness)/mass.inertia_kg_m2))
+        return rotation,natural,nozzle
+
+    def _forces(self, deployed, coeff, chute, air, speed, mach, mass, alpha, axial_speed, perpendicular,
+                q, axis, relative, lateral):
+        ae,an,au=axis
+        re,rn,ru=relative
+        pe,pn,pu=lateral
         ne=nn=nu=0.
         signed_axial=coeff.axial
         cn=pitch=0.
@@ -106,23 +108,42 @@ class FlightDynamics:
                 ne,nn,nu=normal*pe,normal*pn,normal*pu
             axial=q*self.area*self.scale*signed_axial
             fe,fn,fu=-axial*ae+ne,-axial*an+nn,-axial*au+nu
+        return fe,fn,fu,cn,pitch,signed_axial
+
+    def evaluate(self,t,y,on_rail=False,details=False):
+        p,models=self.p,self.models
+        x,n,z,vx,vy,vz,ae,an,au,we,wn,wu=map(float,y)
+        ae,an,au=unit(ae,an,au);parallel=we*ae+wn*an+wu*au
+        we,wn,wu=we-parallel*ae,wn-parallel*an,wu-parallel*au
+        air=models.atmosphere.at(min(20000.,max(-500.,p['launch']['altitude_m']+z)))
+        wind=models.wind.velocity(t,(x,n,z));re,rn,ru=vx-wind[0],vy-wind[1],vz-wind[2]
+        speed=math.sqrt(re*re+rn*rn+ru*ru);q=.5*air.density*speed*speed
+        deployed=any(at<=t+1e-10 for at in self.deployments.values())
+        # Axis in state is continuous. Off-axis wind cannot unlock alignment.
+        mach,reynolds=flow_numbers(air,speed,p['body']['length_m'])
+        axial_speed=ae*re+an*rn+au*ru
+        pe,pn,pu=re-axial_speed*ae,rn-axial_speed*an,ru-axial_speed*au
+        perpendicular=math.sqrt(pe*pe+pn*pn+pu*pu)
+        alpha=math.atan2(perpendicular,axial_speed) if speed>1e-12 else 0.
+        thrust,remaining,pressure=self.motor.at(t);thrust*=self.tf
+        coeff=self._coefficients(mach,reynolds,alpha,thrust)
+        mass=self.mass.at(t)
+        gravity=getattr(models.atmosphere,'gravity',lambda h:G0)(p['launch']['altitude_m']+z)
+        recovery=models.recovery
+        chute=recovery.cd_area_at(t,self.deployments) if hasattr(recovery,'cd_area_at') else recovery.cd_area(t-self.deployments.get('primary',math.inf))
+        be,bn,bu=unit(1-ae*ae,-ae*an,-ae*au)
+        ce,basis_n,cu=an*bu-au*bn,au*be-ae*bu,ae*bn-an*be
+        settings=p['attitude']
+        te=math.tan(math.radians(settings['thrust_tilt_east_deg']+self.env.get('thrust_tilt_east_deg',0.)))
+        tn=math.tan(math.radians(settings['thrust_tilt_north_deg']+self.env.get('thrust_tilt_north_deg',0.)))
+        tx,ty,tz=unit(ae+te*be+tn*ce,an+te*bn+tn*basis_n,au+te*bu+tn*cu);tx,ty,tz=thrust*tx,thrust*ty,thrust*tz
+        fe,fn,fu,cn,pitch,signed_axial=self._forces(
+            deployed,coeff,chute,air,speed,mach,mass,alpha,axial_speed,perpendicular,
+            q,(ae,an,au),(re,rn,ru),(pe,pn,pu))
         ax,ay,az=(tx+fe)/mass.mass_kg,(ty+fn)/mass.mass_kg,(tz+fu)/mass.mass_kg-gravity
-        dae=dan=dau=dwe=dwn=dwu=0.;arm=coeff.cp_m-mass.cg_m
-        components=(models.aerodynamics.normal_components(mach,reynolds,alpha)
-                    if hasattr(models.aerodynamics,'normal_components') else ((coeff.normal_gradient,coeff.cp_m),))
-        nozzle=p['motor']['nozzle_position_m'] if p['motor']['nozzle_position_m'] is not None else p['body']['length_m']
-        rotation=rotation_parameters(q,self.area,speed,components,mass.cg_m,mass.inertia_kg_m2,
-            mass.mass_flow_kg_s,nozzle,
-            0. if self.reference_damping else settings['pitch_damping_factor'],
-            0. if self.compatible else settings['jet_damping_factor'])
-        natural=rotation.natural_frequency_rad_s
-        if details and self.mode=='B' and self.angular and not deployed and not on_rail:
-            rotation=self.angular.tangent(alpha,mass.cg_m,q*self.area,mass.inertia_kg_m2,rotation.damping_nms_rad)
-            natural=rotation.natural_frequency_rad_s
-        elif not self.angular and hasattr(models.aerodynamics, 'normal_stiffness_components'):
-            tangent = models.aerodynamics.normal_stiffness_components(mach, reynolds, alpha)
-            stiffness = q*self.area*sum(gradient*(position-mass.cg_m) for gradient, position in tangent)
-            natural = max(natural, math.sqrt(abs(stiffness)/mass.inertia_kg_m2))
+        dae=dan=dau=dwe=dwn=dwu=0.
+        rotation,natural,nozzle=self._rotation(
+            q,speed,mach,reynolds,alpha,mass,settings,coeff,details,deployed,on_rail)
         if not on_rail and not deployed:
             if self.mode=='A':
                 # Kinematic preview only. Smoothstep gate, bounded angular speed.

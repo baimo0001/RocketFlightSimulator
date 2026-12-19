@@ -10,8 +10,9 @@ def _initialize(epoch):
     import os
     for name in ('OPENBLAS_NUM_THREADS','OMP_NUM_THREADS','VECLIB_MAXIMUM_THREADS','MKL_NUM_THREADS'):
         os.environ[name] = '1'
-    from . import curve_preview, pipeline, model_sensitivity  # load once in each process
-    from . import accelerator  # import the optional extension before the first chart
+    from importlib import import_module
+    for module in ('curve_preview', 'pipeline', 'model_sensitivity', 'accelerator'):
+        import_module('.'+module, __package__)
     import gc
     gc.collect()
 
@@ -40,11 +41,28 @@ def _preview(p, epoch):
     return quick_curve(p, _Stop(epoch))
 
 
-def _compare(p, nominal, epoch):
+def _compare(p, nominal, epoch, comparison):
     from .model_sensitivity import evaluate
     from .motor import build_motor
     stop = _Stop(epoch)
-    return evaluate(p,build_motor(p,stop),{},nominal,None if p['solver']['method']=='LSODA' else stop)
+    return evaluate(p, build_motor(p, stop), {}, nominal,
+                    None if p['solver']['method']=='LSODA' else stop, comparison=comparison)
+
+
+class Comparison:
+    """Tk polls both workers together. No Future.result() blocks the event loop."""
+    def __init__(self, jobs):
+        self.jobs = jobs
+
+    def done(self):
+        return all(job.done() for job in self.jobs)
+
+    def result(self):
+        return {k: v for job in self.jobs for k, v in job.result().items()}
+
+    def cancel(self):
+        for job in self.jobs:
+            job.cancel()
 
 
 class FlightWorkers:
@@ -67,7 +85,9 @@ class FlightWorkers:
 
     def comparison(self, project, flight):
         nominal = {k:flight[k] for k in ('status','summary','east_m','north_m')}
-        return self.pool.submit(_compare,project,nominal,self.epoch.value)
+        epoch = self.epoch.value
+        return Comparison([self.pool.submit(_compare, project, nominal, epoch, name)
+                           for name in ('profile', 'damping')])
 
     def close(self):
         self.cancel()

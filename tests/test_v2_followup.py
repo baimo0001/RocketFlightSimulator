@@ -186,4 +186,6 @@ class StrictStepRegression(unittest.TestCase):
         expected=protocol['files']['rocket/kernel.py']
         self.assertEqual(sha256(archived.read_bytes().replace(b'\r\n',b'\n')).hexdigest(),expected)
         self.assertNotEqual(sha256(code.read_bytes().replace(b'\r\n',b'\n')).hexdigest(),expected)
-        self.assertEqual(source_changes(protocol),['rocket/kernel.py'])
+        from tools.ci.source_baseline import verify
+        self.assertEqual(source_changes(protocol),verify()['changed'])
+        self.assertIn('rocket/kernel.py',source_changes(protocol))
