@@ -1,0 +1,336 @@
+{
+  "python": {
+    "n": 20,
+    "diagnostic_tolerance": {
+      "rtol": 1e-08,
+      "atol": 1e-06
+    },
+    "status_counts": {
+      "landed": 20
+    },
+    "landing_mm": {
+      "n": 20,
+      "maximum": 0.0,
+      "worst": 120,
+      "p99": 0.0
+    },
+    "endpoint_rows_outside_tolerance": 0,
+    "event_time_s": {
+      "n": 20,
+      "maximum": 0.0,
+      "worst": 120,
+      "p99": 0.0
+    },
+    "status_or_order_mismatch": [],
+    "flag_set_agreement": 1.0,
+    "flag_flip_indices": [],
+    "flag_groups": {
+      "model_flags": 0,
+      "launch_flags": 0,
+      "scope_flags": 0,
+      "error_flags": 0
+    },
+    "flag_changes": {},
+    "decision_flips": {
+      "model_valid": 0,
+      "numerical_valid": 0,
+      "safety_pass": 0,
+      "overall_pass": 0,
+      "calibration_state": 0,
+      "error_risk": 0,
+      "valid_subsonic": 0,
+      "stable": 0,
+      "alpha_gt_10": 0,
+      "mach_ge_08": 0
+    },
+    "missing_value_changes": {},
+    "diagnostics": {
+      "apogee_m": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "flight_time_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_alpha_deg": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_alpha_all_deg": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_mach": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "minimum_static_margin_cal": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "free_minimum_static_margin_cal": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "minimum_damping_ratio": {
+        "n": 19,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_natural_frequency_rad_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_rotation_step_period_fraction": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "max_dynamic_pressure_pa": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "alpha_over_5_duration_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "alpha_over_10_duration_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "alpha_over_20_duration_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "lateral_impulse_proxy_pa_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "negative_margin_exposure_cal_pa_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "rail_exit_alpha_deg": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "alpha_over_5_all_duration_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "lateral_impulse_proxy_all_pa_s": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      }
+    },
+    "diagnostic_rows_outside_tolerance": 0,
+    "solvers": {
+      "LSODA": 20
+    },
+    "period_retry_flights": 0
+  },
+  "fast": {
+    "n": 20,
+    "diagnostic_tolerance": {
+      "rtol": 1e-08,
+      "atol": 1e-06
+    },
+    "status_counts": {
+      "landed": 20
+    },
+    "landing_mm": {
+      "n": 20,
+      "maximum": 1.114675004919342,
+      "worst": 139,
+      "p99": 1.0092150999876057
+    },
+    "endpoint_rows_outside_tolerance": 20,
+    "event_time_s": {
+      "n": 20,
+      "maximum": 0.0003015406167392598,
+      "worst": 139,
+      "p99": 0.00026680196901196474
+    },
+    "status_or_order_mismatch": [],
+    "flag_set_agreement": 1.0,
+    "flag_flip_indices": [],
+    "flag_groups": {
+      "model_flags": 0,
+      "launch_flags": 0,
+      "scope_flags": 0,
+      "error_flags": 0
+    },
+    "flag_changes": {},
+    "decision_flips": {
+      "model_valid": 0,
+      "numerical_valid": 0,
+      "safety_pass": 0,
+      "overall_pass": 0,
+      "calibration_state": 0,
+      "error_risk": 0,
+      "valid_subsonic": 0,
+      "stable": 0,
+      "alpha_gt_10": 0,
+      "mach_ge_08": 0
+    },
+    "missing_value_changes": {},
+    "diagnostics": {
+      "apogee_m": {
+        "n": 20,
+        "maximum": 0.0014257949223264177,
+        "worst": 139,
+        "p99": 0.0012605110103608285
+      },
+      "flight_time_s": {
+        "n": 20,
+        "maximum": 0.0003015406167392598,
+        "worst": 139,
+        "p99": 0.00026680196901196474
+      },
+      "max_alpha_deg": {
+        "n": 20,
+        "maximum": 0.0013799247226202738,
+        "worst": 138,
+        "p99": 0.0012175712345122835
+      },
+      "max_alpha_all_deg": {
+        "n": 20,
+        "maximum": 0.023881489328303473,
+        "worst": 137,
+        "p99": 0.02227323963958766
+      },
+      "max_mach": {
+        "n": 20,
+        "maximum": 7.029808824499106e-07,
+        "worst": 136,
+        "p99": 6.13931644458387e-07
+      },
+      "minimum_static_margin_cal": {
+        "n": 20,
+        "maximum": 0.0,
+        "worst": 120,
+        "p99": 0.0
+      },
+      "free_minimum_static_margin_cal": {
+        "n": 20,
+        "maximum": 2.2810161300068632e-07,
+        "worst": 127,
+        "p99": 2.2199802732339452e-07
+      },
+      "minimum_damping_ratio": {
+        "n": 19,
+        "maximum": 2.2216703193800313e-07,
+        "worst": 131,
+        "p99": 2.1171260508878743e-07
+      },
+      "max_natural_frequency_rad_s": {
+        "n": 20,
+        "maximum": 0.0005476295187936131,
+        "worst": 130,
+        "p99": 0.0004907852828137922
+      },
+      "max_rotation_step_period_fraction": {
+        "n": 20,
+        "maximum": 0.024132693731139108,
+        "worst": 123,
+        "p99": 0.024121685326219684
+      },
+      "max_dynamic_pressure_pa": {
+        "n": 20,
+        "maximum": 0.3070123199599948,
+        "worst": 136,
+        "p99": 0.3027597364146413
+      },
+      "alpha_over_5_duration_s": {
+        "n": 20,
+        "maximum": 0.00015351148576425722,
+        "worst": 121,
+        "p99": 0.00014433791380152877
+      },
+      "alpha_over_10_duration_s": {
+        "n": 20,
+        "maximum": 8.377096453160426e-05,
+        "worst": 121,
+        "p99": 7.973732694608102e-05
+      },
+      "alpha_over_20_duration_s": {
+        "n": 20,
+        "maximum": 0.00016928254150427868,
+        "worst": 126,
+        "p99": 0.00016553319340383065
+      },
+      "lateral_impulse_proxy_pa_s": {
+        "n": 20,
+        "maximum": 0.0029527953054184763,
+        "worst": 137,
+        "p99": 0.0028971378523385736
+      },
+      "negative_margin_exposure_cal_pa_s": {
+        "n": 20,
+        "maximum": 0.00665302666097034,
+        "worst": 134,
+        "p99": 0.006485138421328002
+      },
+      "rail_exit_alpha_deg": {
+        "n": 20,
+        "maximum": 1.836818423228692e-05,
+        "worst": 124,
+        "p99": 1.685113333033782e-05
+      },
+      "alpha_over_5_all_duration_s": {
+        "n": 20,
+        "maximum": 0.0004407626555886779,
+        "worst": 138,
+        "p99": 0.0004113255483673137
+      },
+      "lateral_impulse_proxy_all_pa_s": {
+        "n": 20,
+        "maximum": 0.00591659633977315,
+        "worst": 123,
+        "p99": 0.005719220349166674
+      }
+    },
+    "diagnostic_rows_outside_tolerance": 20,
+    "solvers": {
+      "LSODA": 20
+    },
+    "period_retry_flights": 0
+  }
+}

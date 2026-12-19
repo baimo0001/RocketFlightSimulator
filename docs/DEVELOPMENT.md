@@ -53,13 +53,18 @@ python -m tools.ci.lint
 ruff check --select C901 --config 'lint.mccabe.max-complexity=30' rocket/kernel.py rocket/project.py rocket/ork_import.py rocket/dynamics.py
 python -m tools.ci.source_baseline
 python tools/build_native.py build_ext --inplace
-python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceleration.py tests/test_model_sensitivity.py tests/test_flight_card_schema.py tests/test_sampling.py tests/test_research.py tests/test_development_checks.py
+python -m tools.research.review_platforms
+python -m tools.research.review_tables
+python -m pytest -q tests/test_flight_protocol.py
+python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceleration.py tests/test_kernel_review.py tests/test_sampling_curve.py tests/test_model_sensitivity.py tests/test_flight_card_schema.py tests/test_sampling.py tests/test_research.py tests/test_development_checks.py
 python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2
 ```
 
-每次推送和拉取请求由 [ci.yml](../.github/workflows/ci.yml) 运行上述检查和独立的非 GUI 回归。Ruff F/B 检查覆盖应用、工具和测试，按文件、规则、诊断和原代码行指纹识别已登记的 213 条历史告警，任何新增告警都会失败。改动模型时应先复算对应的数值对照并审查差异，再更新开发分支指纹。当前开发指纹与 v2.0.0 原协议独立保留，不修改旧判定。
+每次推送和拉取请求由 [ci.yml](../.github/workflows/ci.yml) 运行上述检查和独立的非 GUI 回归。Ruff F/B 检查覆盖应用、工具和测试，按文件、规则、诊断和原代码行指纹识别已登记的 213 条历史告警，任何新增告警都会失败。改动模型时应先复算对应的数值对照并审查差异，再更新开发分支指纹。当前开发指纹与 v2.0.0 原协议独立保留，不修改旧判定。历史数据复算检查归档能否重现，包含已知失败。它和下述原生平台放行检查分别运行。
 
-[parity.yml](../.github/workflows/parity.yml) 每天 19:17 UTC 运行，也可手动调用，发布流程复用同一工作流。Windows x64、macOS arm64 和 Intel 各自重复 1,000 组标准阵风与混合对照，随后进行三组平台配对。各平台单次求解剖析和数值档位计时随运行产物保留。独立的数值测试比较 1,000 对快速档与参考档、120 组固定网格和 1,000 组编译与 Python 实现。这里的工作流定义不会触发本地推送或发布。
+[parity.yml](../.github/workflows/parity.yml) 在本特性分支的内核和验证工具变更时触发，并为默认分支保留每日 19:17 UTC 定时入口。正式发布复用同一工作流。Windows x64、macOS arm64 和 Intel 分别逐例对照 120 个固定网格基准、记录 600 个兼容阵风伞降，各自重复 1,000 个标准阵风项目和 1,000 个混合项目，再两两比较。独立 Linux 作业检查单一几何和多构型的快速档、编译诊断量、固定网格和收敛。兼容模式的候选倍率与原 90 例回归分别记录，具体口径见[判定规则](REVIEW_PROTOCOL.md)。
+
+[抽样曲线工作流](../.github/workflows/sampling.yml) 在本分支的曲线脚本变更时按种子划为十组，也可手动运行。每组只传递重复统计量。合并时检查实际求解器、种子唯一性和前缀完整性。该实验包含 409,600 次仿真。完整命令及输出见[工具说明](../tools/README.md)。
 
 ## 复算开发指标
 

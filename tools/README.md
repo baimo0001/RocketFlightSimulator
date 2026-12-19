@@ -56,3 +56,45 @@ python -m tools.research.dispersion_effects project.json rare.json --config mc.j
 
 - 无 `--shifts` 时使用加扰 Sobol 设计和 Jansen 方差估计。两张独立坐标块和逐列交换块共需 (d + 2)N 次仿真，20 维、N = 1,024 时为 22,528 次。输出东、北及离发射点距离的一阶和总效应。有限样本的估计允许越过 [0, 1]，零方差输出记为空。多次更换扰动种子后再比较排序。
 - 有 `--shifts` 时使用独立的重要性采样。针对预先选定的圆形区域，原标准正态和均值平移后的正态各占一半。平移量为逆分布变换前的标准差单位，方向需预先选择，`--zone` 从 0 开始。按目标密度与混合密度之比加权，再除以全部试验次数。输出估计、标准误、平均权重、有效样本量和提议分布命中数。未命中时标准误留空，不能解释为概率为零。不要把提议分布命中频率直接当作区域概率。
+
+## 开发复核的重放入口
+
+先构建本机扩展，环境和依赖见[开发指南](../docs/DEVELOPMENT.md)。以下命令分别输出原始记录或汇总表。建议在空的结果目录中运行，避免覆盖本地实验。
+
+```sh
+python -m tools.research.review_platforms
+python -m tools.ci.fixed_platform platform.json
+python -m tools.ci.compatibility compat600.json --workers 4
+python -m tools.verify_diagnostics matrix.json --workers 4
+python -m tools.verify_diagnostics wind.json --wind --workers 4
+python -m tools.verify_mesh mesh.json --workers 4
+python -m tools.research.exposure_check exposure.json
+python -m tools.research.review_outliers outliers.json
+python -m tools.research.descent_refinement descent.json --workers 4
+python -m tools.research.sampling_curve study.json --workers 4
+python -m tools.research.plot_sampling study.summary.json sampling.png
+python -m tools.research.review_tables
+```
+
+- `fixed_platform` 默认只读取仓库里的 Apple Silicon 基准。维护者如要在原生 arm64 建立独立副本，给一个不存在的输出路径并加 `--freeze`。仅显式设定 `fixed_mesh=True` 才选择该实验求解器。兼容段混合求解只存在于复核工具中。
+- `verify_diagnostics` 复用同一个 reference，保留落点、事件、各组标志、门槛判断、各诊断量和实际求解路径。多构型报表分开显示标准和兼容，不以兼容模式的落点统计放宽标准模式门槛。原 1,000 对风场和 1,000 个构型使用不同种子。
+- `sampling_curve` 在每个种子中只抽一次 2,048 点，先检查全量再计算前缀。可将 `--shard 0` 至 `--shard 9` 的输出分别命名为 `shard-0.json` 至 `shard-9.json`，然后执行 `python -m tools.research.sampling_curve study.json --merge 分组目录`。独立同分布的区间不适用于单个 Sobol 网格。跨加扰重复的标准误保存在每个统计量的 `replicate_se` 字段中。
+- `review_platforms` 读取两轮原生平台归档，重算原 90 例和扩展 600 例的配对报告。归档一致只说明复算结果相符，报告中的超限项仍然保留。
+- `review_tables` 默认只读仓库中已留存的本机及 Linux 数据并核对汇总。压缩的逐例 JSON 可以用 Python 的 `gzip.open(path, 'rt')` 读取。样例编号从 0 起，配对实验的索引与项目指纹须同时匹配。
+
+### 图形时间线与千次墙钟
+
+在桌面会话中从对应源码目录调用同一份开发版计时脚本，`PYTHONPATH` 指向被测目录。v2.0.0 的源码取自提交 `eaec77d`，在其独立目录构建扩展。启动新进程前设置 `OMP_NUM_THREADS=1`、`VECLIB_MAXIMUM_THREADS=1` 和 `OPENBLAS_NUM_THREADS=1`。以下示例用于当前源码。
+
+```sh
+python -m tools.benchmark_chart_phases chart.json --preset fast --count 8
+python -m tools.benchmark_chart_phases elapsed.json --preset fast --count 8 --after-preview
+python -m tools.benchmark_dispersion --engine lsoda --workers 4 --trials 1000 --hidden --output run-lsoda
+python -m tools.benchmark_dispersion --engine fixed --workers 4 --trials 1000 --hidden --output run-fixed
+```
+
+旧版图形计时选 `--preset reference`，开发版分别测 `reference` 与 `fast`。立即运行会取消预览计时器，加 `--after-preview` 才等预览执行后提交。时间线使用同机单调时钟，`returned_s` 标记主进程 Future 就绪，`curve_s` 标记完整图像呈现。旧版散布选 `--engine release`。新旧版本均通过真实窗口运行、出图和导出，`--hidden` 把窗口透明度设为零。固定网格只由计时脚本在新建子进程中注入，逐行核对实际路径。报告中的输入指纹用于核对每轮抽样相同。
+
+### 实飞主指标
+
+[预注册草案](../docs/FLIGHT_PREREGISTRATION.md)仍需在数据到手前确认。清单是 JSON 数组，每行包括 `record_id`、`configuration_id`、`lot_id` 和 `role`。分配可由 `tools.research.flight_score.roles` 生成。预测和实测文件分别是同一测试集的编号到离地最高点（米）的 JSON 对象。通过独立的盲法及质量核验后，可运行 `python -m tools.research.flight_score manifest.json predicted.json observed.json`。脚本拒绝重复编号、跨组批次和角色不一致的清单。

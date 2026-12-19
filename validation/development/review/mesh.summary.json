@@ -1,0 +1,866 @@
+{
+  "groups": {
+    "delay": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.19078857204314847,
+        "worst": 2,
+        "p99": 0.16546177748430904
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 1.9988341897203554e-05,
+        "worst": 2,
+        "p99": 1.65401741974591e-05
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 9.960684110410511e-06,
+        "worst": 15,
+        "p99": 8.139425068236494e-06
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 17,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "timed": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.036716609451400616,
+        "worst": 38,
+        "p99": 0.03372537859208294
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 1.2966674844960835e-06,
+        "worst": 39,
+        "p99": 1.253140668282526e-06
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 1.7550740949445753e-07,
+        "worst": 39,
+        "p99": 1.7543623044957713e-07
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 16,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "dual": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.08580540544558946,
+        "worst": 47,
+        "p99": 0.07232183927548674
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 6.496871293393269e-06,
+        "worst": 47,
+        "p99": 5.47303592142611e-06
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 1.4842726159258746e-07,
+        "worst": 59,
+        "p99": 1.328520218635275e-07
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 16,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "strong_wind": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.15512143252225102,
+        "worst": 74,
+        "p99": 0.1544792277823157
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 5.021407530136912e-05,
+        "worst": 71,
+        "p99": 4.413560946652236e-05
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 1.6538307193059154e-05,
+        "worst": 70,
+        "p99": 1.341953604480748e-05
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 16,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "tilt": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.017473282461864813,
+        "worst": 82,
+        "p99": 0.015761947552079044
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 1.8079746553212317e-06,
+        "worst": 82,
+        "p99": 1.6096642647056555e-06
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 5.309765640504338e-07,
+        "worst": 92,
+        "p99": 4.548903987711123e-07
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 16,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "low_margin": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.009259935986929809,
+        "worst": 110,
+        "p99": 0.00875644444819071
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 6.579894105129824e-07,
+        "worst": 110,
+        "p99": 6.186416901243772e-07
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 5.251015409157844e-07,
+        "worst": 103,
+        "p99": 4.6814227204094964e-07
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 0,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "unstable": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 0.06150207698227119,
+        "worst": 134,
+        "p99": 0.05275412600826346
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 1.162438977075908e-06,
+        "worst": 122,
+        "p99": 1.1616992884011523e-06
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 2.479051488535333e-07,
+        "worst": 139,
+        "p99": 2.3430380053923718e-07
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 0,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 20
+      }
+    },
+    "compat": {
+      "n": 20,
+      "landing_mm": {
+        "n": 20,
+        "maximum": 1551.6915649194234,
+        "worst": 143,
+        "p99": 1525.835356227307
+      },
+      "over_1mm": [
+        140,
+        141,
+        143,
+        144,
+        146,
+        147,
+        148,
+        151,
+        153,
+        154,
+        155,
+        156,
+        158,
+        159
+      ],
+      "event_time_s": {
+        "n": 20,
+        "maximum": 0.02374882161594627,
+        "worst": 147,
+        "p99": 0.020994852169901372
+      },
+      "apogee_m": {
+        "n": 20,
+        "maximum": 0.09916189237489448,
+        "worst": 147,
+        "p99": 0.08136610619444712
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 15,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853+descent23": 20
+      }
+    },
+    "standard": {
+      "n": 140,
+      "landing_mm": {
+        "n": 140,
+        "maximum": 0.19078857204314847,
+        "worst": 2,
+        "p99": 0.1538032227929101
+      },
+      "over_1mm": [],
+      "event_time_s": {
+        "n": 140,
+        "maximum": 5.021407530136912e-05,
+        "worst": 71,
+        "p99": 1.929952700066903e-05
+      },
+      "apogee_m": {
+        "n": 140,
+        "maximum": 1.6538307193059154e-05,
+        "worst": 70,
+        "p99": 6.283098167329941e-06
+      },
+      "mismatch": [],
+      "flag_flip_indices": [],
+      "decision_flips": {
+        "model_valid": 0,
+        "numerical_valid": 0,
+        "safety_pass": 0,
+        "overall_pass": 0,
+        "calibration_state": 0,
+        "error_risk": 0,
+        "valid_subsonic": 0,
+        "stable": 0,
+        "alpha_gt_10": 0,
+        "mach_ge_08": 0
+      },
+      "caps": 81,
+      "retries": 0,
+      "solvers": {
+        "fixed-DOP853": 140
+      }
+    }
+  },
+  "convergence": [
+    {
+      "index": 0,
+      "group": "delay",
+      "gust": false,
+      "sample_count": 208,
+      "first_s": 0.3653764922968499,
+      "last_s": 8.024376492296845,
+      "h_vs_half": {
+        "position_m": 1.1521188438627412e-08,
+        "velocity_m_s": 2.4301818438592386e-08,
+        "axis": 2.3631434322655873e-09,
+        "omega_rad_s": 6.470786849565669e-08,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 1.5787371410169726e-12,
+        "burnout_s": 0.0,
+        "apogee_s": 1.4463994446600736e-09,
+        "deployment_s": 1.4464003328384933e-09,
+        "landing_s": 1.5606786973876297e-09
+      },
+      "half_vs_quarter": {
+        "position_m": 1.6419980791807655e-09,
+        "velocity_m_s": 3.649745901202747e-09,
+        "axis": 1.3417043834715007e-10,
+        "omega_rad_s": 2.7538337036129915e-09,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 4.241051954068098e-14,
+        "burnout_s": 0.0,
+        "apogee_s": 1.5504575401337206e-10,
+        "deployment_s": 1.5504575401337206e-10,
+        "landing_s": 2.686704192456091e-10
+      },
+      "observed_order": {
+        "position_m": 2.810765197404857,
+        "velocity_m_s": 2.735196339999158,
+        "axis": 4.1385684531696505,
+        "omega_rad_s": 4.554427808162333,
+        "ignition_s": null,
+        "liftoff_s": null,
+        "rail_exit_s": null,
+        "burnout_s": null,
+        "apogee_s": 3.2217001060935373,
+        "deployment_s": 3.221700991996953,
+        "landing_s": 2.5382641612732955
+      },
+      "against_adaptive": [
+        {
+          "position_m": 7.416349427529881e-09,
+          "velocity_m_s": 2.500310312939907e-08,
+          "axis": 2.4361877055367e-09,
+          "omega_rad_s": 6.555966520787234e-08,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.1598166871351623e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 1.2886447464666162e-09,
+          "deployment_s": 1.288645634645036e-09,
+          "landing_s": 8.00191912730952e-10
+        },
+        {
+          "position_m": 4.112248833237325e-09,
+          "velocity_m_s": 3.7142949842552936e-09,
+          "axis": 1.3735208943917672e-10,
+          "omega_rad_s": 2.8044262336377434e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.001942973033465e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 1.5775469819345744e-10,
+          "deployment_s": 1.5775469819345744e-10,
+          "landing_s": 7.604867846566776e-10
+        },
+        {
+          "position_m": 2.4740377584372927e-09,
+          "velocity_m_s": 6.574744938292606e-10,
+          "axis": 9.92738464285606e-12,
+          "omega_rad_s": 1.8593010787063413e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 9.97701921079397e-12,
+          "burnout_s": 0.0,
+          "apogee_s": 2.708944180085382e-12,
+          "deployment_s": 2.708944180085382e-12,
+          "landing_s": 4.918163654110685e-10
+        }
+      ],
+      "period_retries": [
+        0,
+        0,
+        0,
+        3
+      ]
+    },
+    {
+      "index": 21,
+      "group": "timed",
+      "gust": true,
+      "sample_count": 145,
+      "first_s": 0.35699947444901836,
+      "last_s": 5.684999474449015,
+      "h_vs_half": {
+        "position_m": 1.1582878730385824e-08,
+        "velocity_m_s": 6.753075012014078e-07,
+        "axis": 4.376438552975151e-08,
+        "omega_rad_s": 1.870967300126869e-06,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 6.4075411643216285e-12,
+        "burnout_s": 0.0,
+        "deployment_s": 0.0,
+        "apogee_s": 2.5705656270247346e-08,
+        "landing_s": 1.9580618015879736e-08
+      },
+      "half_vs_quarter": {
+        "position_m": 1.234144644864635e-09,
+        "velocity_m_s": 1.6339254902673456e-08,
+        "axis": 2.3459597617111817e-09,
+        "omega_rad_s": 5.732076511461637e-08,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 3.1202818107090025e-12,
+        "burnout_s": 0.0,
+        "deployment_s": 0.0,
+        "apogee_s": 3.8777105970666526e-09,
+        "landing_s": 9.00651286883658e-09
+      },
+      "observed_order": {
+        "position_m": 3.230410458558476,
+        "velocity_m_s": 5.3691304820229,
+        "axis": 4.221507141222359,
+        "omega_rad_s": 5.028582667091113,
+        "ignition_s": null,
+        "liftoff_s": null,
+        "rail_exit_s": 1.0380945088216604,
+        "burnout_s": null,
+        "deployment_s": null,
+        "apogee_s": 2.7288088040845424,
+        "landing_s": 1.1203857626425933
+      },
+      "against_adaptive": [
+        {
+          "position_m": 4.862472653131484e-08,
+          "velocity_m_s": 6.732399051425624e-07,
+          "axis": 4.3903425860814814e-08,
+          "omega_rad_s": 1.873793743547703e-06,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 6.827194365399691e-11,
+          "burnout_s": 0.0,
+          "deployment_s": 0.0,
+          "apogee_s": 3.08479988220256e-08,
+          "landing_s": 5.5957087852220866e-08
+        },
+        {
+          "position_m": 5.001204784156034e-08,
+          "velocity_m_s": 2.459954229203755e-08,
+          "axis": 2.54362074635165e-09,
+          "omega_rad_s": 6.122453193521118e-08,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 7.467948481831854e-11,
+          "burnout_s": 0.0,
+          "deployment_s": 0.0,
+          "apogee_s": 5.142342551778256e-09,
+          "landing_s": 3.637646983634113e-08
+        },
+        {
+          "position_m": 4.87791355670023e-08,
+          "velocity_m_s": 1.6137808512312622e-08,
+          "axis": 3.226609771327966e-10,
+          "omega_rad_s": 5.41555790402286e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 7.155920300760954e-11,
+          "burnout_s": 0.0,
+          "deployment_s": 0.0,
+          "apogee_s": 1.2646319547116036e-09,
+          "landing_s": 2.736995696750455e-08
+        }
+      ],
+      "period_retries": [
+        0,
+        0,
+        0,
+        4
+      ]
+    },
+    {
+      "index": 40,
+      "group": "dual",
+      "gust": false,
+      "sample_count": 186,
+      "first_s": 0.32855925179892864,
+      "last_s": 7.173559251798925,
+      "h_vs_half": {
+        "position_m": 2.011490106286014e-09,
+        "velocity_m_s": 4.201452153698866e-08,
+        "axis": 3.808041678247964e-09,
+        "omega_rad_s": 7.225732367629596e-08,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 2.725930592362147e-12,
+        "burnout_s": 0.0,
+        "apogee_s": 1.2160050744114415e-11,
+        "deployment_s": 1.2160050744114415e-11,
+        "main_deployment_s": 7.432277016050648e-11,
+        "landing_s": 7.435829729729448e-11
+      },
+      "half_vs_quarter": {
+        "position_m": 1.4751928763337055e-10,
+        "velocity_m_s": 2.716820561684815e-09,
+        "axis": 2.1431579725907825e-10,
+        "omega_rad_s": 5.324060529421212e-09,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 1.7985612998927536e-14,
+        "burnout_s": 0.0,
+        "apogee_s": 5.941913627793838e-13,
+        "deployment_s": 5.941913627793838e-13,
+        "main_deployment_s": 3.694822225952521e-13,
+        "landing_s": 3.623767952376511e-13
+      },
+      "observed_order": {
+        "position_m": 3.7692891426678465,
+        "velocity_m_s": 3.950896866868256,
+        "axis": 4.151239168360021,
+        "omega_rad_s": 3.762544941580364,
+        "ignition_s": null,
+        "liftoff_s": null,
+        "rail_exit_s": null,
+        "burnout_s": null,
+        "apogee_s": null,
+        "deployment_s": null,
+        "main_deployment_s": null,
+        "landing_s": null
+      },
+      "against_adaptive": [
+        {
+          "position_m": 2.090372243785184e-09,
+          "velocity_m_s": 4.32264722824357e-08,
+          "axis": 3.915208136186935e-09,
+          "omega_rad_s": 7.428015924658894e-08,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 3.909428336612564e-12,
+          "burnout_s": 0.0,
+          "apogee_s": 2.935429677108914e-12,
+          "deployment_s": 2.935429677108914e-12,
+          "main_deployment_s": 8.097700288089982e-11,
+          "landing_s": 8.0866868756857e-11
+        },
+        {
+          "position_m": 1.3739862764591977e-09,
+          "velocity_m_s": 2.8254062161433905e-09,
+          "axis": 2.1962549334494132e-10,
+          "omega_rad_s": 5.4634823333283035e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 6.6353589289747106e-12,
+          "burnout_s": 0.0,
+          "apogee_s": 9.2246210670055e-12,
+          "deployment_s": 9.2246210670055e-12,
+          "main_deployment_s": 1.552997730414063e-10,
+          "landing_s": 1.5522516605415149e-10
+        },
+        {
+          "position_m": 1.3643187927293497e-09,
+          "velocity_m_s": 4.5970245427330183e-10,
+          "axis": 1.5636032354226866e-11,
+          "omega_rad_s": 2.72552208854749e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 6.617373315975783e-12,
+          "burnout_s": 0.0,
+          "apogee_s": 9.818812429784884e-12,
+          "deployment_s": 9.818812429784884e-12,
+          "main_deployment_s": 1.5566925526400155e-10,
+          "landing_s": 1.5558754284938914e-10
+        }
+      ],
+      "period_retries": [
+        0,
+        0,
+        0,
+        4
+      ]
+    },
+    {
+      "index": 63,
+      "group": "strong_wind",
+      "gust": true,
+      "sample_count": 160,
+      "first_s": 0.24627475779888353,
+      "last_s": 6.12927475779888,
+      "h_vs_half": {
+        "position_m": 1.9058009294352013e-08,
+        "velocity_m_s": 5.104032230676257e-07,
+        "axis": 6.133107926637217e-08,
+        "omega_rad_s": 1.7348626616583143e-06,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 9.206549411722165e-11,
+        "burnout_s": 0.0,
+        "apogee_s": 1.70148339861953e-10,
+        "deployment_s": 1.70148339861953e-10,
+        "landing_s": 3.2915534831090554e-07
+      },
+      "half_vs_quarter": {
+        "position_m": 3.4485697121409407e-09,
+        "velocity_m_s": 2.201224933518553e-08,
+        "axis": 2.436412149348482e-09,
+        "omega_rad_s": 7.574801386073869e-08,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 1.9864138112168916e-11,
+        "burnout_s": 0.0,
+        "apogee_s": 2.5549340421093802e-11,
+        "deployment_s": 2.5549340421093802e-11,
+        "landing_s": 1.412819585766556e-07
+      },
+      "observed_order": {
+        "position_m": 2.466327394336065,
+        "velocity_m_s": 4.535258958835298,
+        "axis": 4.653788230086568,
+        "omega_rad_s": 4.517469586743666,
+        "ignition_s": null,
+        "liftoff_s": null,
+        "rail_exit_s": 2.2124943421735566,
+        "burnout_s": null,
+        "apogee_s": 2.7354351226872455,
+        "deployment_s": 2.7354351226872455,
+        "landing_s": 1.220191391545278
+      },
+      "against_adaptive": [
+        {
+          "position_m": 2.6153807227744685e-07,
+          "velocity_m_s": 5.925733596073276e-07,
+          "axis": 6.26964899432613e-08,
+          "omega_rad_s": 1.8187194322902157e-06,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.2655584913368045e-10,
+          "burnout_s": 0.0,
+          "apogee_s": 8.960832076354563e-12,
+          "deployment_s": 8.960832076354563e-12,
+          "landing_s": 5.472445820942085e-07
+        },
+        {
+          "position_m": 2.5968772911495633e-07,
+          "velocity_m_s": 8.794539934486763e-08,
+          "axis": 6.865517247559321e-09,
+          "omega_rad_s": 1.6697471035491115e-07,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 3.449035501645881e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 1.6118750778559843e-10,
+          "deployment_s": 1.6118750778559843e-10,
+          "landing_s": 2.1808923378330292e-07
+        },
+        {
+          "position_m": 2.596036669499571e-07,
+          "velocity_m_s": 7.814024902590711e-08,
+          "axis": 6.669054846372558e-09,
+          "omega_rad_s": 1.6681943380582619e-07,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.462621690428989e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 1.8673684820669223e-10,
+          "deployment_s": 1.8673684820669223e-10,
+          "landing_s": 7.680727520664732e-08
+        }
+      ],
+      "period_retries": [
+        0,
+        0,
+        0,
+        2
+      ]
+    },
+    {
+      "index": 100,
+      "group": "low_margin",
+      "gust": false,
+      "sample_count": 190,
+      "first_s": 0.35620911442409686,
+      "last_s": 7.3492091144240925,
+      "h_vs_half": {
+        "position_m": 1.759792332756897e-08,
+        "velocity_m_s": 3.220760929949568e-08,
+        "axis": 1.7766452072362257e-10,
+        "omega_rad_s": 2.3664699264650952e-09,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 7.170930516053886e-13,
+        "burnout_s": 0.0,
+        "apogee_s": 4.053872793008395e-09,
+        "deployment_s": 4.053872793008395e-09,
+        "landing_s": 3.17943715799629e-09
+      },
+      "half_vs_quarter": {
+        "position_m": 2.3477148510351e-08,
+        "velocity_m_s": 3.276438823522227e-08,
+        "axis": 2.302969013175169e-10,
+        "omega_rad_s": 9.723780826437878e-10,
+        "ignition_s": 0.0,
+        "liftoff_s": 0.0,
+        "rail_exit_s": 2.7922109069322687e-14,
+        "burnout_s": 0.0,
+        "apogee_s": 3.099766665570769e-09,
+        "deployment_s": 3.099766665570769e-09,
+        "landing_s": 4.8568864485787344e-09
+      },
+      "observed_order": {
+        "position_m": -0.41585200084122426,
+        "velocity_m_s": -0.024727017908192647,
+        "axis": -0.3743393929667805,
+        "omega_rad_s": 1.283147307591509,
+        "ignition_s": null,
+        "liftoff_s": null,
+        "rail_exit_s": null,
+        "burnout_s": null,
+        "apogee_s": 0.3871411980500885,
+        "deployment_s": 0.3871411980500885,
+        "landing_s": -0.6112603632617961
+      },
+      "against_adaptive": [
+        {
+          "position_m": 4.37407975540929e-08,
+          "velocity_m_s": 6.371685761456982e-08,
+          "axis": 3.836254851664123e-10,
+          "omega_rad_s": 2.5428497677865935e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.327332688205729e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 7.0186318978926465e-09,
+          "deployment_s": 7.0186318978926465e-09,
+          "landing_s": 8.580435917338036e-09
+        },
+        {
+          "position_m": 2.6159879144142467e-08,
+          "velocity_m_s": 3.1516237756662475e-08,
+          "axis": 2.05965026758751e-10,
+          "omega_rad_s": 9.226264692063983e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.2556233830451902e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 2.9647591048842514e-09,
+          "deployment_s": 2.9647591048842514e-09,
+          "landing_s": 5.400998759341746e-09
+        },
+        {
+          "position_m": 4.930964664642364e-09,
+          "velocity_m_s": 1.7706116484091307e-09,
+          "axis": 2.4382027967943583e-11,
+          "omega_rad_s": 4.9751928908086196e-11,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.2528311721382579e-11,
+          "burnout_s": 0.0,
+          "apogee_s": 1.3500756068651754e-10,
+          "deployment_s": 1.3500756068651754e-10,
+          "landing_s": 5.441123107630119e-10
+        }
+      ],
+      "period_retries": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

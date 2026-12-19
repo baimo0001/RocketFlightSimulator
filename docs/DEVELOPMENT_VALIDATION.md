@@ -1,8 +1,10 @@
 # 计算内核与散布验证记录
 
+> 下文保留首轮测量及当时的判断。[后续配对复核](KERNEL_REVIEW.md)补充了原生平台、诊断量、收敛阶、千次墙钟、100 种子抽样和首图时间线。兼容模式不满足标准模式的毫米级落点条件。实飞研究另见[预注册草案](FLIGHT_PREREGISTRATION.md)。
+
 本轮在 2026 年 12 月 19 日至 20 日复核，源码基点为 `eaec77d`，未发布新版本。计时环境为 Apple M2、macOS arm64、Python 3.12.11、NumPy 1.26.4 和 SciPy 1.14.1。测试用例是合成构型。这里的误差衡量两个计算结果的差异，无法据此估计真实落点精度。
 
-[汇总数据与逐种子面积](../validation/development/measurements.json) · [开发源码指纹](../validation/development/kernel_312.json) · [复算命令](../tools/README.md) · [v2.0.0 原验证](V2_VALIDATION.md)
+[汇总数据与逐种子面积](../validation/development/measurements.json) · [首轮源码指纹](../validation/development/kernel_312_initial.json) · [复算命令](../tools/README.md) · [v2.0.0 原验证](V2_VALIDATION.md)
 
 ## 数值档位和首张曲线
 

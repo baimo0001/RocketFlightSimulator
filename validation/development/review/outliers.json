@@ -1,0 +1,641 @@
+{
+  "post_hoc": true,
+  "examples": [
+    {
+      "reference": {
+        "index": 645,
+        "preset": "reference",
+        "peak": {
+          "t_s": 1.4336324378022751,
+          "alpha_deg": 0.23696560413754378,
+          "mach": 0.22847310398932708,
+          "frequency_rad_s": 38.236740397974174,
+          "straddles_45": false
+        },
+        "entry": [
+          7.719823013765971,
+          -31.775517924628502,
+          63.92804974964053,
+          217.75865513365176,
+          0.4724457534531051,
+          -0.6330221789846194,
+          -4.764057405233699
+        ],
+        "fine": [
+          79.48810695177404,
+          -156.7915672268643,
+          51.678548420263766
+        ],
+        "status": "landed",
+        "xy": [
+          79.80636020840669,
+          -156.9975233031093
+        ],
+        "max_alpha_deg": 12.341610980406397,
+        "alpha_time_s": 0.28756014466364244,
+        "retries": 0,
+        "speed": 8.131768962660114,
+        "flags": [
+          "landing_speed_warning"
+        ]
+      },
+      "fast": {
+        "index": 645,
+        "preset": "fast",
+        "peak": {
+          "t_s": 1.4336608087675526,
+          "alpha_deg": 0.2369504033780815,
+          "mach": 0.2284728452680676,
+          "frequency_rad_s": 38.2367361259328,
+          "straddles_45": false
+        },
+        "entry": [
+          7.7198215562112,
+          -31.77558392011279,
+          63.9282527821603,
+          217.75854738805208,
+          0.47243710590423776,
+          -0.6330424790586172,
+          -4.764061840172204
+        ],
+        "fine": [
+          79.48797507773938,
+          -156.7912472777741,
+          51.67852484756956
+        ],
+        "status": "landed",
+        "xy": [
+          80.71319109837538,
+          -156.5390702329816
+        ],
+        "max_alpha_deg": 12.341598242846224,
+        "alpha_time_s": 0.28756043871071685,
+        "retries": 2,
+        "speed": 7.986658883587897,
+        "flags": []
+      },
+      "distance_m": 1.0161306414585218,
+      "entry_dt_s": 1.4575547711004333e-06,
+      "entry_position_m": 0.0002391374547845926,
+      "entry_velocity_m_s": 2.2506483182987633e-05,
+      "fine_distance_m": 0.0003460609503210532
+    },
+    {
+      "reference": {
+        "index": 473,
+        "preset": "reference",
+        "peak": {
+          "t_s": 0.11354216738862481,
+          "alpha_deg": 45.00002572284018,
+          "mach": 0.026972594415064884,
+          "frequency_rad_s": 1242.457810829849,
+          "straddles_45": true
+        },
+        "entry": [
+          7.55222405932902,
+          1.5735074734490826,
+          13.82513519233515,
+          230.74104477041857,
+          -0.7940942887922194,
+          0.47961734742293566,
+          -4.92597705591526
+        ],
+        "fine": [
+          -210.78490077437428,
+          -208.16859621355928,
+          53.9663220164701
+        ],
+        "status": "landed",
+        "xy": [
+          -210.90283606936936,
+          -208.3409247032295
+        ],
+        "max_alpha_deg": 89.84897128310152,
+        "alpha_time_s": 0.005474134288819883,
+        "retries": 1,
+        "speed": 8.315862537858559,
+        "flags": [
+          "rail_speed_warning",
+          "rail_speed_failure",
+          "landing_speed_warning"
+        ]
+      },
+      "fast": {
+        "index": 473,
+        "preset": "fast",
+        "peak": {
+          "t_s": 1.4216596210357588,
+          "alpha_deg": 0.26668026833582686,
+          "mach": 0.22699387277226962,
+          "frequency_rad_s": 26.14777207187759,
+          "straddles_45": false
+        },
+        "entry": [
+          7.552223539926778,
+          1.5734704891508988,
+          13.824959564703125,
+          230.74102190850155,
+          -0.7941028040422788,
+          0.47959197573840534,
+          -4.925961472290537
+        ],
+        "fine": [
+          -210.78491986660197,
+          -208.1687594102879,
+          53.9663173699309
+        ],
+        "status": "landed",
+        "xy": [
+          -210.90285455707493,
+          -208.34108658371895
+        ],
+        "max_alpha_deg": 89.84897128310152,
+        "alpha_time_s": 0.005474134288819883,
+        "retries": 3,
+        "speed": 8.315862549443043,
+        "flags": [
+          "rail_speed_warning",
+          "rail_speed_failure",
+          "landing_speed_warning"
+        ]
+      },
+      "distance_m": 0.00016293277179393276,
+      "entry_dt_s": 5.194022421051159e-07,
+      "entry_position_m": 0.00018092973965763443,
+      "entry_velocity_m_s": 3.096903645518588e-05,
+      "fine_distance_m": 0.00016430972395522857
+    },
+    {
+      "reference": {
+        "index": 418,
+        "preset": "reference",
+        "peak": {
+          "t_s": 1.4251759881512496,
+          "alpha_deg": 0.005273292801648516,
+          "mach": 0.22407521390918592,
+          "frequency_rad_s": 30.5315935289678,
+          "straddles_45": false
+        },
+        "status": "landed",
+        "xy": [
+          -14.325200390445904,
+          73.65498687130572
+        ],
+        "max_alpha_deg": 65.91805815792281,
+        "alpha_time_s": 0.020314695202281498,
+        "retries": 0,
+        "speed": 5.047491765313144,
+        "flags": [
+          "rail_speed_warning",
+          "rail_speed_failure"
+        ]
+      },
+      "fast": {
+        "index": 418,
+        "preset": "fast",
+        "peak": {
+          "t_s": 1.4255702986490961,
+          "alpha_deg": 0.005298698537466935,
+          "mach": 0.22407014880849943,
+          "frequency_rad_s": 30.531524296151947,
+          "straddles_45": false
+        },
+        "status": "landed",
+        "xy": [
+          -14.325205138218585,
+          73.65499689765072
+        ],
+        "max_alpha_deg": 63.97883849890756,
+        "alpha_time_s": 0.021178616645180247,
+        "retries": 2,
+        "speed": 5.047450553954633,
+        "flags": [
+          "rail_speed_warning",
+          "rail_speed_failure"
+        ]
+      },
+      "distance_m": 1.1093644099138922e-05
+    }
+  ],
+  "thresholds": {
+    "max_alpha_deg": {
+      "threshold": 10.0,
+      "reference_boundary": 4.370142873080696,
+      "fast_boundary": 4.370147704952617,
+      "input": 4.370145289016657,
+      "cases": {
+        "reference": {
+          "status": "landed",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout",
+            "apogee",
+            "deployment",
+            "landing"
+          ],
+          "times_s": [
+            0.0,
+            0.005433921525930347,
+            0.3438521660073706,
+            1.5,
+            6.2920056932415624,
+            7.024666306006706,
+            46.948653173691355
+          ],
+          "xy": [
+            178.3854328122841,
+            -90.40304695115826
+          ],
+          "metrics": {
+            "apogee_m": 199.12518558957913,
+            "flight_time_s": 46.948653173691355,
+            "max_alpha_deg": 10.000005413094854,
+            "max_alpha_all_deg": 89.20117831503181,
+            "max_mach": 0.21980853713226028,
+            "minimum_static_margin_cal": 2.3816643884025197,
+            "free_minimum_static_margin_cal": 2.5023760856907558,
+            "minimum_damping_ratio": 0.12438460383877625,
+            "max_natural_frequency_rad_s": 43.422448575214474,
+            "max_rotation_step_period_fraction": 0.049500000000003125,
+            "max_dynamic_pressure_pa": 3403.726407752496,
+            "alpha_over_5_duration_s": 0.06964360836785041,
+            "alpha_over_10_duration_s": 1.240643102109718e-07,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 20.786145202080572,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 10.000005413094856,
+            "alpha_over_5_all_duration_s": 40.214030398682446,
+            "lateral_impulse_proxy_all_pa_s": 475.5119907468571
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [],
+            "scope_flags": [
+              "error_rules_disabled",
+              "small_angle_scope"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": true,
+            "safety_pass": true,
+            "overall_pass": true,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": true,
+            "stable": true,
+            "alpha_gt_10": true,
+            "mach_ge_08": false
+          },
+          "solver_id": "LSODA",
+          "calc_path": "compiled",
+          "period_retries": 2,
+          "period_caps": 3
+        },
+        "fast": {
+          "status": "landed",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout",
+            "apogee",
+            "deployment",
+            "landing"
+          ],
+          "times_s": [
+            0.0,
+            0.005433921525930347,
+            0.3438525988104529,
+            1.5,
+            6.292005686854448,
+            7.024666299619591,
+            46.94864129574749
+          ],
+          "xy": [
+            178.3853884370283,
+            -90.40302439788566
+          ],
+          "metrics": {
+            "apogee_m": 199.1251259467483,
+            "flight_time_s": 46.94864129574749,
+            "max_alpha_deg": 9.999994586910748,
+            "max_alpha_all_deg": 89.1901551471215,
+            "max_mach": 0.21980844016335746,
+            "minimum_static_margin_cal": 2.3816643884025197,
+            "free_minimum_static_margin_cal": 2.5023762434166033,
+            "minimum_damping_ratio": 0.12438473201986827,
+            "max_natural_frequency_rad_s": 43.42209541746244,
+            "max_rotation_step_period_fraction": 0.04950000000000008,
+            "max_dynamic_pressure_pa": 3403.6873560121626,
+            "alpha_over_5_duration_s": 0.06964437346178379,
+            "alpha_over_10_duration_s": 0.0,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 20.785868194490188,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 9.99999458691075,
+            "alpha_over_5_all_duration_s": 40.21401766895483,
+            "lateral_impulse_proxy_all_pa_s": 475.5121118986899
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [],
+            "scope_flags": [
+              "error_rules_disabled"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": true,
+            "safety_pass": true,
+            "overall_pass": true,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": true,
+            "stable": true,
+            "alpha_gt_10": false,
+            "mach_ge_08": false
+          },
+          "solver_id": "LSODA",
+          "calc_path": "compiled",
+          "period_retries": 2,
+          "period_caps": 3
+        },
+        "python": {
+          "status": "landed",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout",
+            "apogee",
+            "deployment",
+            "landing"
+          ],
+          "times_s": [
+            0.0,
+            0.005433921525930347,
+            0.3438521660073706,
+            1.5,
+            6.2920056932415624,
+            7.024666306006706,
+            46.948653173691355
+          ],
+          "xy": [
+            178.3854328122841,
+            -90.40304695115826
+          ],
+          "metrics": {
+            "apogee_m": 199.12518558957913,
+            "flight_time_s": 46.948653173691355,
+            "max_alpha_deg": 10.000005413094854,
+            "max_alpha_all_deg": 89.20117831503181,
+            "max_mach": 0.21980853713226028,
+            "minimum_static_margin_cal": 2.3816643884025197,
+            "free_minimum_static_margin_cal": 2.5023760856907558,
+            "minimum_damping_ratio": 0.12438460383877625,
+            "max_natural_frequency_rad_s": 43.422448575214474,
+            "max_rotation_step_period_fraction": 0.049500000000003125,
+            "max_dynamic_pressure_pa": 3403.726407752496,
+            "alpha_over_5_duration_s": 0.06964360836785041,
+            "alpha_over_10_duration_s": 1.240643102109718e-07,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 20.786145202080572,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 10.000005413094856,
+            "alpha_over_5_all_duration_s": 40.214030398682446,
+            "lateral_impulse_proxy_all_pa_s": 475.5119907468571
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [],
+            "scope_flags": [
+              "error_rules_disabled",
+              "small_angle_scope"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": true,
+            "safety_pass": true,
+            "overall_pass": true,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": true,
+            "stable": true,
+            "alpha_gt_10": true,
+            "mach_ge_08": false
+          },
+          "solver_id": "LSODA",
+          "calc_path": "python",
+          "period_retries": 2,
+          "period_caps": 3
+        }
+      }
+    },
+    "max_mach": {
+      "threshold": 0.8,
+      "reference_boundary": 4.0845074727468536,
+      "fast_boundary": 4.084575165235383,
+      "input": 4.084541318991118,
+      "cases": {
+        "reference": {
+          "status": "truncated",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout"
+          ],
+          "times_s": [
+            0.0,
+            0.0013368726993371412,
+            0.09964701437594804,
+            1.5
+          ],
+          "xy": null,
+          "metrics": {
+            "apogee_m": 262.9526342548741,
+            "flight_time_s": 1.52,
+            "max_alpha_deg": 0.0,
+            "max_alpha_all_deg": 0.0,
+            "max_mach": 0.8000049798800952,
+            "minimum_static_margin_cal": 2.8945964881866626,
+            "free_minimum_static_margin_cal": 2.931211257235685,
+            "minimum_damping_ratio": 0.09109731764449328,
+            "max_natural_frequency_rad_s": 133.22841777813156,
+            "max_rotation_step_period_fraction": 0.04949999999999829,
+            "max_dynamic_pressure_pa": 44220.77451838492,
+            "alpha_over_5_duration_s": 0.0,
+            "alpha_over_10_duration_s": 0.0,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 0.0,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 0.0,
+            "alpha_over_5_all_duration_s": 0.0,
+            "lateral_impulse_proxy_all_pa_s": 0.0
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [
+              "incomplete_flight"
+            ],
+            "scope_flags": [
+              "error_rules_disabled",
+              "mach_failure"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": false,
+            "safety_pass": false,
+            "overall_pass": false,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": false,
+            "stable": true,
+            "alpha_gt_10": false,
+            "mach_ge_08": true
+          },
+          "solver_id": "LSODA",
+          "calc_path": "compiled",
+          "period_retries": 2,
+          "period_caps": 2
+        },
+        "fast": {
+          "status": "truncated",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout"
+          ],
+          "times_s": [
+            0.0,
+            0.0013368726993371412,
+            0.09964691046634573,
+            1.5
+          ],
+          "xy": null,
+          "metrics": {
+            "apogee_m": 262.9512071682741,
+            "flight_time_s": 1.52,
+            "max_alpha_deg": 0.0,
+            "max_alpha_all_deg": 0.0,
+            "max_mach": 0.7999950202048778,
+            "minimum_static_margin_cal": 2.8945964881866626,
+            "free_minimum_static_margin_cal": 2.931211209103173,
+            "minimum_damping_ratio": 0.09109731637718771,
+            "max_natural_frequency_rad_s": 133.22670353114108,
+            "max_rotation_step_period_fraction": 0.04950000000000064,
+            "max_dynamic_pressure_pa": 44219.68338711373,
+            "alpha_over_5_duration_s": 0.0,
+            "alpha_over_10_duration_s": 0.0,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 0.0,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 0.0,
+            "alpha_over_5_all_duration_s": 0.0,
+            "lateral_impulse_proxy_all_pa_s": 0.0
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [
+              "incomplete_flight"
+            ],
+            "scope_flags": [
+              "error_rules_disabled"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": false,
+            "safety_pass": false,
+            "overall_pass": false,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": true,
+            "stable": true,
+            "alpha_gt_10": false,
+            "mach_ge_08": false
+          },
+          "solver_id": "LSODA",
+          "calc_path": "compiled",
+          "period_retries": 4,
+          "period_caps": 3
+        },
+        "python": {
+          "status": "truncated",
+          "events": [
+            "ignition",
+            "liftoff",
+            "rail_exit",
+            "burnout"
+          ],
+          "times_s": [
+            0.0,
+            0.0013368726993371412,
+            0.09964701437594804,
+            1.5
+          ],
+          "xy": null,
+          "metrics": {
+            "apogee_m": 262.9526342548741,
+            "flight_time_s": 1.52,
+            "max_alpha_deg": 0.0,
+            "max_alpha_all_deg": 0.0,
+            "max_mach": 0.8000049798800952,
+            "minimum_static_margin_cal": 2.8945964881866626,
+            "free_minimum_static_margin_cal": 2.931211257235685,
+            "minimum_damping_ratio": 0.09109731764449328,
+            "max_natural_frequency_rad_s": 133.22841777813156,
+            "max_rotation_step_period_fraction": 0.04949999999999829,
+            "max_dynamic_pressure_pa": 44220.77451838492,
+            "alpha_over_5_duration_s": 0.0,
+            "alpha_over_10_duration_s": 0.0,
+            "alpha_over_20_duration_s": 0.0,
+            "lateral_impulse_proxy_pa_s": 0.0,
+            "negative_margin_exposure_cal_pa_s": 0.0,
+            "rail_exit_alpha_deg": 0.0,
+            "alpha_over_5_all_duration_s": 0.0,
+            "lateral_impulse_proxy_all_pa_s": 0.0
+          },
+          "flags": {
+            "model_flags": [],
+            "launch_flags": [
+              "incomplete_flight"
+            ],
+            "scope_flags": [
+              "error_rules_disabled",
+              "mach_failure"
+            ],
+            "error_flags": []
+          },
+          "decisions": {
+            "model_valid": true,
+            "numerical_valid": false,
+            "safety_pass": false,
+            "overall_pass": false,
+            "calibration_state": "unassessed",
+            "error_risk": "unassessed",
+            "valid_subsonic": false,
+            "stable": true,
+            "alpha_gt_10": false,
+            "mach_ge_08": true
+          },
+          "solver_id": "LSODA",
+          "calc_path": "python",
+          "period_retries": 2,
+          "period_caps": 2
+        }
+      }
+    }
+  }
+}

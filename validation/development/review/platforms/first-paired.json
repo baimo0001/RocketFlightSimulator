@@ -1,0 +1,63 @@
+{
+  "files": {
+    "Windows-x64/standard": "d1b65008d19d333217bc6bf600baaa6dff0acdc707ac19f5b8e086dea4a27ca7",
+    "Windows-x64/invariants": "d3c8987d27a5781d53ef8a2c636e58ff38c528f8448ac2cdefe97b968c7ea359",
+    "macOS-arm64/standard": "279df17ad0e1cac9d37d967948092fae094166342f347801e5501ec0972844aa",
+    "macOS-arm64/invariants": "6c766c8f09f2c73b730beaeb5dea2b1cdcc88efcb82a929ea139cc81afb7ac33",
+    "macOS-x86_64/standard": "28abf3fa417c4648c0134f917b9610080c8e3a03ee23dcc5efc92a3f714040ca",
+    "macOS-x86_64/invariants": "a2b3153f98bb61dcb6848357ef6933ff1cb0b1a1c2b259ba6db244db33ebc396"
+  },
+  "pairs": {
+    "Windows-x64/macOS-arm64": {
+      "standard": {
+        "horizontal_m": 3.041217805568282e-05,
+        "apogee_m": 3.5595260783338745e-06,
+        "time_s": 9.390460533609257e-07
+      },
+      "compatibility": {
+        "p99_m": 1.7161661363458325,
+        "max_m": 2.1625199690869983,
+        "p99_s": 0.01717760741451798,
+        "max_s": 0.017902299053709214
+      }
+    },
+    "Windows-x64/macOS-x86_64": {
+      "standard": {
+        "horizontal_m": 3.128939515179178e-05,
+        "apogee_m": 4.123351288853883e-06,
+        "time_s": 8.034274401325092e-07
+      },
+      "compatibility": {
+        "p99_m": 1.9756354312985138,
+        "max_m": 2.2180970478487803,
+        "p99_s": 0.019395114028354855,
+        "max_s": 0.020157324876755922
+      }
+    },
+    "macOS-arm64/macOS-x86_64": {
+      "standard": {
+        "horizontal_m": 2.900309626431917e-05,
+        "apogee_m": 2.784281548429135e-06,
+        "time_s": 5.90525544907905e-07
+      },
+      "compatibility": {
+        "p99_m": 1.6555661364368939,
+        "max_m": 1.8286687796192813,
+        "p99_s": 0.018217292823528693,
+        "max_s": 0.019889600410401442
+      }
+    }
+  },
+  "retrospective_exceedances": [
+    [
+      "Windows-x64/macOS-x86_64",
+      "p99_m",
+      1.9756354312985138
+    ],
+    [
+      "Windows-x64/macOS-x86_64",
+      "max_m",
+      2.2180970478487803
+    ]
+  ]
+}
