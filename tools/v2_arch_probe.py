@@ -51,10 +51,10 @@ def probe(i):
     row = dict(index=i, project_hash=digest(p), gust_sha256=hashlib.sha256(wind.tobytes()).hexdigest(),
                gusts=wind.tolist(), interval=None)
 
-    def observe(rhs,start,end,state,names,check):
+    def observe(rhs,start,end,state,names,check, **clock):
         if row['interval'] is not None:
             raise ValueError('More than one final segment')
-        solution = original(rhs,start,end,state,names,check)
+        solution = original(rhs,start,end,state,names,check, **clock)
         row['interval'] = dict(start=start,state=state[:6].tolist(),
                                steps=np.diff(solution.t).tolist(),
                                fixed50=fixed_mesh(rhs,start,end,state,.05),

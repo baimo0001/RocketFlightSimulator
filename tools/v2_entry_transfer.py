@@ -24,7 +24,7 @@ def run(pair):
     original = recovery23.descent
     rows = []
 
-    def observe(rhs, start, end, state, names, check):
+    def observe(rhs, start, end, state, names, check, **clock):
         assert [start]+state[:6].tolist() == native['entry']
         x = other['entry']
         for mask in range(8):
@@ -34,7 +34,7 @@ def run(pair):
                 y[:3] = x[1:4]
             if mask & 1:
                 y[3:6] = x[4:7]
-            ref = original(rhs,t,end,y,names,check)
+            ref = original(rhs,t,end,y,names,check, **clock)
             if not len(ref.t_events[names.index('landing')]):
                 raise ValueError('Missing terminal event')
             tail = ref.y[:2,-1].tolist()+[float(ref.t[-1])]

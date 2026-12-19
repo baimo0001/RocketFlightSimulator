@@ -1,0 +1,84 @@
+name: Gust descent compatibility
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/kernel-performance-and-validation']
+    paths:
+      - '.github/workflows/gust-compatibility.yml'
+      - 'rocket/recovery23.py'
+      - 'rocket/kernel.py'
+      - 'tools/ci/gust_clock.py'
+      - 'tools/ci/compatibility.py'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  VECLIB_MAXIMUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  PYTHONIOENCODING: 'utf-8'
+
+jobs:
+  capture:
+    name: Replay 600 paired descents on ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-2025
+            python: '3.12'
+            python-arch: x64
+          - platform: macOS-arm64
+            os: macos-15
+            python: '3.12'
+            python-arch: arm64
+          - platform: macOS-x86_64
+            os: macos-15-intel
+            python: '3.12'
+            python-arch: x64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.python-arch }}
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -m tools.ci.gust_clock ${{ matrix.platform }}.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: clock-${{ matrix.platform }}
+          path: ${{ matrix.platform }}.json
+          if-no-files-found: error
+
+  compare:
+    runs-on: ubuntu-24.04
+    needs: capture
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: clock-*
+          path: comparison
+          merge-multiple: true
+      - run: python -m tools.ci.gust_clock report.json --collect comparison
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: clock-report
+          path: report.json
+          if-no-files-found: error

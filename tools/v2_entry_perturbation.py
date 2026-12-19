@@ -49,17 +49,17 @@ def capture_case(i, apply):
         row['fast']=result is not None
         return result
 
-    def observe(rhs,start,end,state,names,check):
+    def observe(rhs,start,end,state,names,check, **clock):
         if row['entry'] is not None:
             raise ValueError('Multiple final segments')
         row['entry']=[start]+state[:6].tolist()
-        ref=original(rhs,start,end,state,names,check)
+        ref=original(rhs,start,end,state,names,check, **clock)
         if not apply:
             return ref
         for j,delta in enumerate(perturbations(i)):
             shifted=state.copy()
             shifted[:3]+=delta
-            trial=original(rhs,start,end,shifted,names,check)
+            trial=original(rhs,start,end,shifted,names,check, **clock)
             if not trial.t_events[names.index('landing')]:
                 raise ValueError('Missing terminal event')
             row['moves'].append(dict(index=i,draw=j,dx_m=float(delta[0]),dy_m=float(delta[1]),
@@ -67,7 +67,7 @@ def capture_case(i, apply):
                 horizontal_m=math.dist(trial.y[:2,-1],ref.y[:2,-1]),
                 time_s=abs(float(trial.t[-1]-ref.t[-1])),
                 base_steps=ref.nfev,steps=trial.nfev))
-        zero=original(rhs,start,end,state.copy(),names,check)
+        zero=original(rhs,start,end,state.copy(),names,check, **clock)
         row['zero']=zero.t.tobytes()==ref.t.tobytes() and zero.y.tobytes()==ref.y.tobytes()
         if not row['zero']:raise ValueError('Zero control moved')
         return ref

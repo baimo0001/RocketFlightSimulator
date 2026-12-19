@@ -405,7 +405,10 @@ class _Flight:
             from .recovery23 import descent
 
             self.solvers["descent23"] = None
-            sol = descent(rhs, self.t, target, self.state, names, self.check_cancel)
+            wind = self.models.wind
+            gust_step = wind.step if getattr(wind, "gusts", ()) else None
+            sol = descent(rhs, self.t, target, self.state, names, self.check_cancel,
+                          gust_step_s=gust_step, max_step_s=step)
         elif self.fixed:
             from .fixed import solve
 

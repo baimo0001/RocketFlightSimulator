@@ -38,10 +38,10 @@ def trace(i, preset):
                 )
         return accept(diag, t, sol, ts, ys, details, on_rail, rotational)
 
-    def instrument(rhs, start, end, y, names, cancel):
+    def instrument(rhs, start, end, y, names, cancel, **clock):
         result["entry"] = [start, *y[:6].tolist()]
         result["fine"] = fixed_mesh(rhs, start, end, y, 0.01)
-        return descent(rhs, start, end, y, names, cancel)
+        return descent(rhs, start, end, y, names, cancel, **clock)
 
     with (
         patch.object(kernel._Diagnostics, "accept", accepted),
