@@ -31,12 +31,16 @@ def batch(draws):
         f = integrate_flight(
             project, motor, dict(env, skip_risk=True, fixed_mesh=fixed), retain_samples=False
         )
+        expected = "fixed-DOP853" if fixed else "LSODA"
+        if (f["calc_path"], f["solver_id"]) != ("compiled", expected):
+            raise ValueError(("Unexpected worker backend", f["calc_path"], f["solver_id"]))
         rows.append(
             dict(
                 east_m=f["east_m"],
                 north_m=f["north_m"],
                 status=f["status"],
                 valid=f["assessment"]["model_valid"],
+                **{k:f[k] for k in ("calc_path","solver_id","period_caps","period_retries")},
             )
         )
     return rows
@@ -49,7 +53,12 @@ def experiment(pool, sampling, n, seed):
     area, valid = ellipse_area(rows)
     if valid != n or area is None or not math.isfinite(area) or area <= 0.0:
         raise ValueError("Incomplete or degenerate population")
-    return dict(seed=seed, sampling=sampling, n=n, valid=valid, area_m2=area)
+    paths = {(r["calc_path"],r["solver_id"]) for r in rows}
+    if len(paths)!=1:
+        raise ValueError("Mixed solver paths")
+    calc_path,solver_id=paths.pop()
+    return dict(seed=seed, sampling=sampling, n=n, valid=valid, area_m2=area,
+                calc_path=calc_path, solver_id=solver_id)
 
 
 SCHEDULE = [

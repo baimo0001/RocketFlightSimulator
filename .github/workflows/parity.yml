@@ -2,7 +2,14 @@ name: Nightly and release numerical checks
 on:
   push:
     branches: ['codex/kernel-performance-and-validation']
-    paths-ignore: ['docs/**', 'validation/development/review/**']
+    paths:
+      - 'rocket/**'
+      - 'requirements.txt'
+      - 'tools/ci/**'
+      - 'tools/v2_*.py'
+      - 'tools/verify_*.py'
+      - 'tools/build_native.py'
+      - 'validation/development/fixed_arm64.json'
   schedule:
     - cron: '17 19 * * *'
   workflow_call:

@@ -1,0 +1,56 @@
+name: Replicated sampling study
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/kernel-performance-and-validation']
+    paths: ['tools/research/sampling_curve.py']
+permissions:
+  contents: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  PYTHONUTF8: '1'
+jobs:
+  simulate:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -m tools.research.sampling_curve shard-${{ matrix.shard }}.json --shard ${{ matrix.shard }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: seeds-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+  summarize:
+    needs: simulate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: seeds-*
+          path: seeds
+          merge-multiple: true
+      - run: python -m tools.research.sampling_curve study.json --merge seeds
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sampling-study
+          path: study*.json
