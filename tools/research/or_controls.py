@@ -24,15 +24,17 @@ from tools.research.descent_scale import matched
 from tools.rules_dataset import canonical, digest
 
 PROTOCOL = "7a1cc4baae0566ae3dd40f7d9becc30993aab859"
+LANDING_PROTOCOL = "8ebd6f4e21d467d3ae9f9bf8d96cceeaf9e191ea"
 SOURCE = "ebfc0fc47edf246b33efae740e085ab8a6d2b4ab1ebf22400ed922879582d898"
 CLASS = "net.sf.openrocket.simulation.AbstractEulerStepper"
 CAPS = ("0.5", "0.04", "0.01", "0.005", "0.0025")
+LANDING_CAPS = (*CAPS, "0.001")
 IDS = ("prospective_40_matched", "prospective_26_geometry", "prospective_01_matched")
 DATA = ex.DATA.parent / "controls"
 SAME, FRESH = "same", "fresh"
 
 
-def compile_classes(root, jar, protocol, source=None, cap=None):
+def compile_classes(root, jar, protocol, source=None, cap=None, landing=False):
     root.mkdir()
     helper = root / "OpenRocketReference.java"
     helper.write_bytes(ex.release_file(ex.JAVA).read_bytes().replace(b"\r\n", b"\n"))
@@ -40,12 +42,21 @@ def compile_classes(root, jar, protocol, source=None, cap=None):
     files = [helper]
     info = dict(helper_sha256=ex.sha(helper))
     if cap:
-        ex.check(ex.sha(source) == SOURCE and cap in CAPS, "Unexpected source or cap")
+        ex.check(
+            ex.sha(source) == SOURCE and cap in (LANDING_CAPS if landing else CAPS),
+            "Unexpected source or cap",
+        )
         text = source.read_text(encoding="utf-8")
-        key = "RECOVERY_TIME_STEP = 0.5;"
+        if landing:
+            key = "double timeStep = RECOVERY_TIME_STEP;"
+            change = f"double timeStep = this instanceof BasicLandingStepper ? {cap} : RECOVERY_TIME_STEP;"
+            info["landing_only"] = True
+        else:
+            key = "RECOVERY_TIME_STEP = 0.5;"
+            change = f"RECOVERY_TIME_STEP = {cap};"
         ex.check(text.count(key) == 1, "Missing recovery constant")
         patched = root / "AbstractEulerStepper.java"
-        patched.write_bytes(text.replace(key, f"RECOVERY_TIME_STEP = {cap};").encode())
+        patched.write_bytes(text.replace(key, change).encode())
         files.append(patched)
         info.update(
             source_sha256=SOURCE, patched_sha256=ex.sha(patched), cap_s=float(cap)
@@ -139,12 +150,12 @@ def replay_case(args):
     return matched((e, original, {"frozen": ref}))
 
 
-def collect_caps(root, jar, protocol, entries, original, source, workers):
+def collect_caps(root, jar, protocol, entries, original, source, workers, landing):
     batches = {}
     with ProcessPoolExecutor(workers) as pool:
-        for cap in CAPS:
+        for cap in LANDING_CAPS if landing else CAPS:
             classes = root / ("classes-" + cap)
-            info = compile_classes(classes, jar, protocol, source, cap)
+            info = compile_classes(classes, jar, protocol, source, cap, landing)
             batch = capture(root / cap, jar, classes, entries, workers)
             batch["build"] = info
             batch["replay"] = list(
@@ -164,14 +175,24 @@ def run(kind, path, jar, source, workers):
     )
     protocol, original, entries, _ = ex.inputs()
     meta = dict(
-        metadata(), protocol=PROTOCOL, kind=kind, code_sha256=ex.sha(Path(__file__))
+        metadata(),
+        protocol=LANDING_PROTOCOL if kind == "landing" else PROTOCOL,
+        kind=kind,
+        code_sha256=ex.sha(Path(__file__)),
     )
     print(meta, flush=True)
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
-        if kind == "caps":
+        if kind != "jvm":
             data = collect_caps(
-                root, jar.resolve(), protocol, entries, original, source, workers
+                root,
+                jar.resolve(),
+                protocol,
+                entries,
+                original,
+                source,
+                workers,
+                kind == "landing",
             )
         else:
             data = collect_jvm(root, jar.resolve(), protocol, entries)
@@ -253,17 +274,19 @@ def times(values):
     )
 
 
-def cap_summary(batches):
+def cap_summary(batches, landing=False):
     protocol, _, entries, _ = ex.inputs()
     local = ex.load(ex.DATA)[0]["local"]
-    ex.check(set(batches) == set(CAPS), "Incomplete cap set")
+    caps = LANDING_CAPS if landing else CAPS
+    ex.check(set(batches) == set(caps), "Incomplete cap set")
     out = {}
-    for cap in CAPS:
+    for cap in caps:
         batch = batches[cap]
         verify_run(batch, entries)
         info = batch["build"]
         ex.check(
             info["source_sha256"] == SOURCE
+            and info.get("landing_only", False) == landing
             and info["cap_s"] == float(cap)
             and info["helper_sha256"] == protocol["files"][ex.JAVA]
             and len(info["class_sha256"]) == 64,
@@ -297,6 +320,26 @@ def cap_summary(batches):
         for name in ("new", "old", "tight"):
             row[name] = times([r[name] - r["or_land"] for r in replay])
         row["new_tight"] = times([r["new"] - r["tight"] for r in replay])
+        for metric, keys in (
+            ("entry_time_s", ("time_s",)),
+            ("entry_m", ex.replay.FIELDS[:3]),
+            ("entry_m_s", ex.replay.FIELDS[3:6]),
+        ):
+            row[metric] = max(
+                math.dist([a["state"][k] for k in keys], [b["state"][k] for k in keys])
+                for a, b in records
+            )
+        for label, tumble in (("without_tumble", False), ("tumble", True)):
+            subset = [
+                i for i, r in enumerate(base) if ("TUMBLE" in r["events"]) == tumble
+            ]
+            row[label] = dict(
+                count=len(subset),
+                full=times([errors[i]["descent_abs_s"] for i in subset]),
+                matched=times(
+                    [replay[i]["new"] - replay[i]["or_land"] for i in subset]
+                ),
+            )
         out[cap] = row
     return out
 
@@ -306,16 +349,19 @@ def review(kind, path):
     claimed = raw.pop("sha256")
     ex.check(
         digest(raw) == claimed
-        and raw["meta"]["protocol"] == PROTOCOL
+        and raw["meta"]["protocol"]
+        == (LANDING_PROTOCOL if kind == "landing" else PROTOCOL)
         and raw["meta"]["kind"] == kind,
         "Changed archive or protocol",
     )
-    return (cap_summary if kind == "caps" else jvm_summary)(raw["data"])
+    if kind == "jvm":
+        return jvm_summary(raw["data"])
+    return cap_summary(raw["data"], kind == "landing")
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("kind", choices=("caps", "jvm"))
+    cli.add_argument("kind", choices=("caps", "jvm", "landing"))
     cli.add_argument("--jar", type=Path)
     cli.add_argument("--source", type=Path)
     cli.add_argument("--output", type=Path)
@@ -323,7 +369,7 @@ if __name__ == "__main__":
     args = cli.parse_args()
     path = args.output or DATA / (args.kind + ".json.gz")
     if args.jar:
-        if args.kind == "caps" and not args.source:
+        if args.kind != "jvm" and not args.source:
             cli.error("cap runs require --source AbstractEulerStepper.java")
         run(args.kind, path, args.jar, args.source, args.workers)
     print(json.dumps(review(args.kind, path), indent=2))
