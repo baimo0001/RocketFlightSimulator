@@ -1,12 +1,8 @@
-name: Compatibility mesh with boundary subdivision
+name: Archived compatibility mesh replay
 on:
   workflow_dispatch:
-  push:
-    branches: ['codex/kernel-performance-and-validation']
-    paths:
-      - '.github/workflows/mesh-qualification.yml'
-      - 'tools/research/mesh_followup.py'
 
+# Replay the historical negative result only on explicit request.
 permissions:
   contents: read
 
