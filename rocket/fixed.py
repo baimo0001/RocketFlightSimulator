@@ -35,7 +35,7 @@ def mesh(start, end, step, gust_step):
     ]
 
 
-def _shoot(event, times, states, slopes, index, advance):
+def _shoot(event, times, states, slopes, index, advance, *, bracket=None):
     """Bracket in one mesh cell. Integrate every trial from its same left state."""
     left, right = times[index : index + 2]
     samples = {
@@ -49,7 +49,8 @@ def _shoot(event, times, states, slopes, index, advance):
             samples[t] = y[-1], f[-1]
         return event(t, samples[t][0])
 
-    root = brentq(residual, left, right, xtol=1.0e-15)
+    lo, hi = bracket if bracket is not None else (left, right)
+    root = brentq(residual, lo, hi, xtol=1.0e-15)
     y, f = samples[root]
     return root, y, f
 
@@ -73,23 +74,52 @@ def first_root(events, times, states, slopes, advance):
     return index, number, time, y, f
 
 
+def _friction_brackets(signals, point, times, states, slopes, advance):
+    """Screen same-sign cells for a pair of crossings around the midpoint."""
+    data = signals(point, times, states)
+    if data is None or len(times) < 2:
+        return
+    # Hermite is only a cheap screen. Confirm a hidden sign change by a
+    # single DOP853 step before passing either half to the shooting solver.
+    mids = times[:-1] + 0.5 * np.diff(times)
+    half = 0.5 * (states[:-1] + states[1:]) + (
+        np.diff(times)[:, None] / 8 * (slopes[:-1] - slopes[1:])
+    )
+    mid = signals(point, mids, half)[:, :2]
+    a, b = data[:-1, :2], data[1:, :2]
+    crossing = a * b < 0.0
+    hidden = (a * mid < 0.0) | (mid * b < 0.0)
+    cells, branches = np.nonzero(crossing | hidden)
+    for i, j in zip(cells, branches, strict=True):
+        left, right = times[i : i + 2]
+        if crossing[i, j]:
+            yield i, j, (left, right)
+            continue
+        t = mids[i]
+        if not left < t < right:
+            continue
+        y, _ = advance(np.array([left, t]), states[i])
+        value = signals(point, np.array([t]), y[-1:])[0, j]
+        if a[i, j] * value < 0.0:
+            yield i, j, (left, t)
+        if value * b[i, j] < 0.0:
+            yield i, j, (t, right)
+
+
 def _friction_root(signals, point, times, states, slopes, advance, stop):
     """Find the earliest active smooth/rough switch preceding a terminal event."""
-    data = signals(point, times[:stop], states[:stop])
-    if data is None:
-        return None
-    # A zero at an existing endpoint already lies on the mesh. Both branches
-    # are continuous. In the transonic blend both can have nonzero weight.
-    cells, branches = np.nonzero(data[:-1, :2] * data[1:, :2] < 0.0)
+    candidates = _friction_brackets(
+        signals, point, times[:stop], states[:stop], slopes[:stop], advance
+    )
     best = None
-    for i, branch in zip(cells, branches, strict=True):
+    for i, branch, bracket in candidates:
         if best is not None and i > best[0]:
             break
 
         def residual(t, y, column=branch):
             return signals(point, np.array([t]), y[None, :])[0, column]
 
-        t, y, f = _shoot(residual, times, states, slopes, i, advance)
+        t, y, _ = _shoot(residual, times, states, slopes, i, advance, bracket=bracket)
         # Avoid repeatedly restarting at the same switch after round-off.
         tol = 16 * np.finfo(float).eps * max(1.0, abs(t))
         if not times[i] + tol < t < times[i + 1] - tol:
@@ -97,7 +127,9 @@ def _friction_root(signals, point, times, states, slopes, advance, stop):
         mach = signals(point, np.array([t]), y[None, :])[0, 2]
         active = mach < 1.2 if branch == 0 else mach > 0.8
         if active and (best is None or t < best[1]):
-            best = i, t, y, f
+            # Keep a verified interior witness across the restart. Otherwise
+            # the second crossing may precede the new cell's midpoint.
+            best = i, t, y, bracket[1]
     return best
 
 
@@ -127,11 +159,12 @@ def _block(point, times, initial, events, advance, check_cancel, switches):
             ts, ys, fs = (np.concatenate(part) for part in zip(*parts, strict=True))
             return ts, ys, fs, event
         check_cancel()
-        i, t, initial, _ = switch
+        i, t, initial, witness = switch
         switches.append(t)
         parts.append((times[: i + 1], states[: i + 1], slopes[: i + 1]))
         # The new derivative at t is obtained by the next DOP853 call.
-        times = np.r_[t, times[i + 1 :]]
+        tail = times[i + 1 :]
+        times = np.r_[t, witness, tail] if t < witness < tail[0] else np.r_[t, tail]
 
 
 def solve(

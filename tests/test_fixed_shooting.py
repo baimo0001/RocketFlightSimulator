@@ -83,6 +83,17 @@ class Shooting(unittest.TestCase):
             fixed._friction_root(on_knot, None, times, states, slopes, polynomial, 3)
         )
 
+    def test_interpolated_midpoint_is_only_a_screen(self):
+        # The cubic estimate of t**5 at t=0.5 is negative. Shooting rejects it.
+        def signals(point, ts, ys):
+            return np.column_stack((ys[:, 0] + 0.01, np.ones(len(ts)), ts * 0))
+
+        times = np.array([0.0, 1.0])
+        y, f = polynomial(times, [0.0])
+        self.assertIsNone(
+            fixed._friction_root(signals, None, times, y, f, polynomial, 2)
+        )
+
     def test_order_floor_and_counterexamples(self):
         self.assertFalse(position_check([3e-6, 2e-6, 1e-6])["below_floor"])
         self.assertTrue(position_check([3e-6, 2e-6, 9e-7])["below_floor"])
@@ -116,6 +127,32 @@ class CompiledShooting(unittest.TestCase):
         np.testing.assert_allclose(slopes[:, 0], 5 * t**4)
         self.assertEqual(len(switches), 1)
         self.assertAlmostEqual(root[2], 1.5, places=14)
+
+    def test_two_switches_inside_one_cell(self):
+        def signals(point, ts, ys):
+            return np.column_stack(((ts - 0.2) * (ts - 0.51), np.ones(len(ts)), ts * 0))
+
+        for terminal, expected in ((0.9, [0.2, 0.51]), (0.45, [0.2]), (0.1, [])):
+            with (
+                self.subTest(terminal=terminal),
+                patch("rocket._point.friction_signals", signals),
+            ):
+                switches = []
+                t, y, _, _ = fixed._block(
+                    None,
+                    np.array([0.0, 1.0]),
+                    [0.0],
+                    [marker(terminal**5)],
+                    polynomial,
+                    lambda: None,
+                    switches,
+                )
+                np.testing.assert_allclose(switches, expected, atol=1e-14, rtol=0)
+                knots = sorted(
+                    [0.0, *expected, terminal] + ([0.5] if terminal > 0.5 else [])
+                )
+                np.testing.assert_allclose(t, knots, atol=1e-14)
+                np.testing.assert_allclose(y[:, 0], t**5, atol=1e-14)
 
     def test_low_margin_critical_reynolds_nodes(self):
         from rocket._point import friction_signals

@@ -325,6 +325,40 @@ def load_project(path):
     return without_source_fields(p)
 
 
+# The 2.0 reader accepts extra project fields but strictly checks the keys
+# inside montecarlo. Keep newer options out of that section on disk only.
+_DISPERSION_OPTIONS = ('numerical_preset', 'sampling', 'profile_sigma_m_s', 'profile_length_m')
+
+
+def _restore_options(project):
+    solver = project.get('solver')
+    if isinstance(solver, dict) and solver.get('preset') == 'fixed':
+        solver.pop('preset')
+        if solver['method'] == 'LSODA':
+            solver['method'] = 'fixed-DOP853'
+    if 'montecarlo_options' in project:
+        extra = project.pop('montecarlo_options')
+        config = project['montecarlo']
+        if (not isinstance(extra, dict) or not isinstance(config, dict)
+                or set(extra).difference(_DISPERSION_OPTIONS) or set(extra).intersection(config)):
+            raise ProjectError('散布扩展设置无效或有重复字段')
+        project['montecarlo'] = {**config, **extra}
+
+
+def _project_file(project):
+    stored = without_source_fields(project)
+    solver = stored['solver']
+    if solver['method'] == 'fixed-DOP853':
+        solver.update(method='LSODA', preset='fixed')
+    config = stored['montecarlo']
+    if config:
+        extra = {key: config[key] for key in _DISPERSION_OPTIONS if key in config}
+        if extra:
+            stored['montecarlo_options'] = extra
+            stored['montecarlo'] = {k: v for k, v in config.items() if k not in extra}
+    return stored
+
+
 def without_source_fields(project):
     """Migrate only newly introduced fields; missing original inputs stay errors."""
     updated = dict(project)
@@ -361,6 +395,7 @@ def without_source_fields(project):
         updated['recovery']['main']={**MAIN_DEFAULTS,**main} if isinstance(main,dict) else main
     if isinstance(updated.get('solver'),dict):
         updated['solver']={'method':'RK45' if legacy else 'LSODA','atol':1e-9,**updated['solver']}
+    _restore_options(updated)
     return updated
 
 
@@ -368,5 +403,5 @@ def save_project(p, path):
     validate_project(p)
     target = Path(path)
     temp = target.with_suffix(target.suffix+'.tmp')
-    temp.write_text(json.dumps(without_source_fields(p), ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
+    temp.write_text(json.dumps(_project_file(p), ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
     temp.replace(target)

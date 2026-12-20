@@ -11,6 +11,9 @@ def with_preset(project, name):
         raise ProjectError('未知数值档位')
     rtol, step = PRESETS[name]
     solver = dict(project['solver'], rtol=rtol)
+    # A caller may have passed an undecoded project file.
+    if solver.get('preset') == 'fixed':
+        solver.pop('preset')
     if name == 'fixed':
         solver['method'] = 'fixed-DOP853'
     elif solver['method'] == 'fixed-DOP853':
