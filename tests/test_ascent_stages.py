@@ -41,3 +41,31 @@ def test_bracket_does_not_snap_to_the_next_sample():
     assert y[6] == pytest.approx(9.9965)
     with pytest.raises(ValueError):
         sample(a, b, 0.002)
+
+
+def test_geometry_controls_and_compiled_candidate():
+    from tools.research.ascent_drag import summary
+
+    data = json.loads((ROOT / "drag.json").read_text())
+    scores = summary(data["records"])
+    assert ex.matches(scores, data["scores"])
+    for name, expected in (("frozen", (54, 26)), ("landing_001", (36, 10))):
+        assert (
+            tuple(
+                len(scores[name][variant]["all120"]["outside"])
+                for variant in ("archived", "paired")
+            )
+            == expected
+        )
+    compiled = json.loads((ROOT / "compiled.json").read_text())
+    for (key, z, duration, e, n, mode), r in zip(
+        compiled, data["records"], strict=True
+    ):
+        assert key == r["id"] and mode == "compiled"
+        errors = (
+            z - r["apogee_m"],
+            duration - (r["t_land"] - r["t_dep"]),
+            e - r["east_m"],
+            n - r["north_m"],
+        )
+        assert max(map(abs, errors)) <= (0.0 if key.endswith("_matched") else 5e-6)

@@ -1,0 +1,72 @@
+diff --git a/rocket/aerodynamics.py b/rocket/aerodynamics.py
+index 7d27a71..1edfa15 100644
+--- a/rocket/aerodynamics.py
++++ b/rocket/aerodynamics.py
+@@ -206,3 +206,6 @@ class GeometryDrag(ConstantDrag):
+         fin_wet = count*(root+tip)*span
+-        self.body_friction_ratio = (1+diameter/(2*self.length))*body_wet/self.area
++        if project.get('attitude', {}).get('physics') == 'openrocket23':
++            self.body_friction_ratio = (1+diameter/(4*(self.length+.0001)))*body_wet/self.area
++        else:
++            self.body_friction_ratio = (1+diameter/(2*self.length))*body_wet/self.area
+         self.fin_friction_ratio = (1+2*thickness/mac)*fin_wet/self.area
+diff --git a/rocket/dynamics.py b/rocket/dynamics.py
+index 9aad98d..6b5e726 100644
+--- a/rocket/dynamics.py
++++ b/rocket/dynamics.py
+@@ -45,3 +45,3 @@ class FlightDynamics:
+             if self.compatible:
+-                self.angular=ReferenceLoads(self.aero.components,side)
++                self.angular=ReferenceLoads(self.aero.components,side,geometry=self.aero.mode=='geometry')
+         self.supports_powered=False
+diff --git a/rocket/compatibility.py b/rocket/compatibility.py
+index 78c4ade..823434a 100644
+--- a/rocket/compatibility.py
++++ b/rocket/compatibility.py
+@@ -35,3 +35,4 @@ class ReferenceLoads(AngularLoads):
+     """F, M and N applied together. The same local Mach is used for the tangent."""
+-    def __init__(self, components, lift):
++    def __init__(self, components, lift, *, geometry=False):
++        self.geometry = geometry
+         super().__init__(components, lift.lift_scale, lift.planform_cp_m)
+@@ -45,2 +46,11 @@ class ReferenceLoads(AngularLoads):
+         axial = cd*(1.-2.*u*u*(3.-2.*u))
++        if self.geometry:
++            x = min(a, math.pi-a)
++            if x < math.radians(17):
++                u = x/math.radians(17)
++                factor = 1+.3*u*u*(3-2*u)
++            else:
++                u = (math.pi/2-x)/math.radians(73)
++                factor = 1.3*u**3*(4-3*u)
++            axial = cd*(factor if a <= math.pi/2 else -factor)
+         gate = (self.mach/.05)**2 if self.mach<.05 and a>math.pi/4 else 1.
+diff --git a/rocket/_loads.pxi b/rocket/_loads.pxi
+index c264bad..41cdea9 100644
+--- a/rocket/_loads.pxi
++++ b/rocket/_loads.pxi
+@@ -7,3 +7,4 @@ cdef class Angular:
+     cdef double cap, start
+-    cdef bint compat
++    cdef bint compat, geometry
++    cdef double pi, turn, tail
+     cdef const double[:,:] components
+@@ -14,2 +15,4 @@ cdef class Angular:
+         self.compat=d.compatible
++        self.geometry=self.compat and a.geometry
++        self.pi,self.turn,self.tail=math.pi,math.radians(17.),math.radians(73.)
+         self.base,self.first,self.force,self.center=a.base,a.first,a.force,a.center
+@@ -25,3 +28,13 @@ cdef class Angular:
+         cdef double s=sin(a),c,gate,side,fins,symmetric
++        cdef double x,factor
+         load.axial=cd*(1.-2.*u*u*(3.-2.*u))
++        if self.geometry:
++            x=min(a,self.pi-a)
++            if x<self.turn:
++                u=x/self.turn
++                factor=1.+.3*u*u*(3.-2.*u)
++            else:
++                u=(self.pi/2.-x)/self.tail
++                factor=1.3*pow(u,3.)*(4.-3.*u)
++            load.axial=cd*(factor if a<=self.pi/2. else -factor)
+         if self.compat:
