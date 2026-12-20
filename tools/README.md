@@ -64,6 +64,8 @@ python -m tools.research.dispersion_effects project.json rare.json --config mc.j
 ```sh
 python -m tools.research.review_platforms
 python -m tools.ci.fixed_platform platform.json
+python -m tools.ci.fixed_gust mac-local.json --platform macOS-arm64
+python -m tools.research.frequency_tangent frequency.json
 python -m tools.ci.compatibility compat600.json --workers 4
 python -m tools.verify_diagnostics matrix.json --workers 4
 python -m tools.verify_diagnostics wind.json --wind --workers 4
@@ -76,7 +78,9 @@ python -m tools.research.plot_sampling study.summary.json sampling.png
 python -m tools.research.review_tables
 ```
 
-- `fixed_platform` 默认只读取仓库里的 Apple Silicon 基准。维护者如要在原生 arm64 建立独立副本，给一个不存在的输出路径并加 `--freeze`。仅显式设定 `fixed_mesh=True` 才选择该实验求解器。兼容段混合求解只存在于复核工具中。
+- `fixed_platform` 在本机重跑 120 个冻结项目，默认与仓库里的第二版 Apple Silicon 基准比较。第一版仍供历史重放。原生 arm64 上可用 `--freeze` 指定新的输出路径，已有文件受保护。
+- `fixed_gust` 按[第二版协议](../docs/FIXED_V2_PROTOCOL.md)重跑 300 个阵风构型，共用已冻结的自适应参考。上例适用于 Apple Silicon，Intel Mac 和 Windows x64 要分别选 `macOS-x86_64` 和 `Windows-x64`。产品预设为 `fixed`，只在编译版标准 B 内置模型生效，其他请求回退 LSODA。验证脚本同时检查实际求解器，内部参数 `fixed_mesh=True` 遇到不支持的路径仍会报错。
+- `frequency_tangent` 用 Python 和编译版复核两个已知低速异常，检查接受节点的[邻接间断标记](../docs/FREQUENCY_TANGENT.md)。
 - `verify_diagnostics` 复用同一个 reference，保留落点、事件、各组标志、门槛判断、各诊断量和实际求解路径。多构型报表分开显示标准和兼容，不以兼容模式的落点统计放宽标准模式门槛。原 1,000 对风场和 1,000 个构型使用不同种子。
 - `sampling_curve` 在每个种子中只抽一次 2,048 点，先检查全量再计算前缀。可将 `--shard 0` 至 `--shard 9` 的输出分别命名为 `shard-0.json` 至 `shard-9.json`，然后执行 `python -m tools.research.sampling_curve study.json --merge 分组目录`。独立同分布的区间不适用于单个 Sobol 网格。跨加扰重复的标准误保存在每个统计量的 `replicate_se` 字段中。
 - `review_platforms` 读取两轮原生平台归档，重算原 90 例和扩展 600 例的配对报告。归档一致只说明复算结果相符，报告中的超限项仍然保留。
@@ -91,9 +95,13 @@ python -m tools.benchmark_chart_phases chart.json --preset fast --count 8
 python -m tools.benchmark_chart_phases elapsed.json --preset fast --count 8 --after-preview
 python -m tools.benchmark_dispersion --engine lsoda --workers 4 --trials 1000 --hidden --output run-lsoda
 python -m tools.benchmark_dispersion --engine fixed --workers 4 --trials 1000 --hidden --output run-fixed
+python -m tools.research.gust_timing run-gust-abba --trials 128
+python -m tools.research.gust_timing run-gust-pair --trials 1000 --pair
 ```
 
-旧版图形计时选 `--preset reference`，开发版分别测 `reference` 与 `fast`。立即运行会取消预览计时器，加 `--after-preview` 才等预览执行后提交。时间线使用同机单调时钟，`returned_s` 标记主进程 Future 就绪，`curve_s` 标记完整图像呈现。旧版散布选 `--engine release`。新旧版本均通过真实窗口运行、出图和导出，`--hidden` 把窗口透明度设为零。固定网格只由计时脚本在新建子进程中注入，逐行核对实际路径。报告中的输入指纹用于核对每轮抽样相同。
+旧版图形计时选 `--preset reference`，开发版分别测 `reference` 与 `fast`。立即运行会取消预览计时器，加 `--after-preview` 才等预览执行后提交。时间线使用同机单调时钟，`returned_s` 标记主进程 Future 就绪，`curve_s` 标记完整图像呈现。旧版散布选 `--engine release`。新旧版本均通过真实窗口运行、出图和导出，`--hidden` 把窗口透明度设为零。当前源码的 `--engine fixed` 通过公开的散布预设选择固定网格，旧开发版本缺少该预设时仍可用原无阵风注入方式复算。每轮逐行核对实际路径。单批计时可加 `--gust` 启用 OU 阵风。
+
+`gust_timing` 在同一构型上依次独立启动 LSODA、固定网格、固定网格、LSODA 四次。加 `--pair` 后只执行固定网格和 LSODA 各一次。均采用 4 个工作进程、种子 20261207、伪随机、不提前停止、平均风速 3 m/s 和标准差 1 m/s。阵风标准差为逐例风速的 15%，相关时间 2 s，离散间隔 0.1 s。结果目录的 `timings.json` 包含散点图呈现且报告导出完成时的墙钟、计算时长、实际路径、有效落点数和输入指纹。抽样指纹只覆盖逐例抽样值及阵风种子，是否启用阵风另由项目配置和物理参数指纹核对。仅比较同一批次的两个开发版预设。样本共享且只有两种顺序，环境负载未隔离。两者之间的位置差不能用于判定相对独立高精度参考的误差。
 
 ### 实飞主指标
 

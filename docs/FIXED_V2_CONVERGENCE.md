@@ -39,3 +39,30 @@
 | 304009 | 0.46 | 203 | 6.599 | 0.977 | 1.027 |
 | 304010 | 0.50 | 180 | 3.415 | 2.046 | 2.013 |
 | 304011 | 0.54 | 178 | 20.313 | 5.845 | 5.853 |
+
+12 个新项目在三层网格上，对独立参考的开伞前最大位置差均小于 1 µm。按协议不报位置阶。304000、304001、304003、304004、304006、304009、304011 共 7 例至少有一级误差没有下降，原始序列如上。不能从本组得出统一收敛阶。
+
+最接近限值的是第 304007 例。[事后加密及参考端检查](../validation/development/fixed_v2/reference_check.json)显示，h/8 相对原参考的位置差继续降到 0.264 µm。把参考的相对和绝对容差收紧到 10⁻¹²、10⁻¹⁴，粗网格对 DOP853 和 RK45 的差分别为 0.934、0.929 µm。主要判定仍采用冻结的 10⁻¹⁰ 参考。
+
+## 旧 120 例的最大变化来自近地事件
+
+[第一版](../validation/development/fixed_arm64.json)与[第二版](../validation/development/fixed_v2/arm64.json)逐例比较，最大水平差 0.684931 mm、峰高差 0.137420 mm、事件时差 0.066066 ms。没有超限。为判断变化方向，另将两版对照[相同的独立自适应结果](../validation/development/fixed_v2/adaptive_120.json)。
+
+| 版本 | 水平差 P95 / mm | 水平差最大 / mm | 峰高差最大 / mm | 事件时差最大 / ms |
+|---|---:|---:|---:|---:|
+| 第一版 | 0.020099 | 0.692964 | 0.138980 | 0.066063 |
+| 第二版 | 0.001830 | 0.008037 | 0.001560 | 0.000343 |
+
+[逐事件替换](../validation/development/fixed_v2/endpoint.json)发现，变化最大的两例都使用常数阻力，不涉及摩擦切换。第 35 例是零长导轨。只替换离地 1 µm 事件的定位，水平落点就变化 0.696741 mm，只替换最高点则变化 2.30×10⁻⁷ mm。第 98 例只替换着地定位，变化 0.629624 mm。两例均用幂律风，近地风速对高度非常敏感。改成恒定风剖面、保留各自阵风设置后，两版差异分别降至 0.001416 mm 与约 8×10⁻⁸ mm。该试验支持近地定位对结果有较大影响。各事件的影响不宜线性相加。
+
+## 复算
+
+从项目根目录运行，前四条命令使用当前编译扩展，输出需写到新路径。首条试验同时生成第 100 例和低裕度记录。
+
+```sh
+python -m tools.research.mesh_shooting outputs/v2-study
+python -m tools.research.mesh_endpoint outputs/v2-study/endpoint.json
+python -m tools.research.mesh_endpoint outputs/v2-study/adaptive_120.json --references
+python -m tools.research.mesh_reference_check outputs/v2-study/reference_check.json
+python -m pytest -q tests/test_fixed_shooting.py
+```

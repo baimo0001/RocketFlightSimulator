@@ -69,6 +69,8 @@ python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2
 
 [抽样曲线工作流](../.github/workflows/sampling.yml) 在本分支的曲线脚本变更时按种子划为十组，也可手动运行。每组只传递重复统计量。合并时检查实际求解器、种子唯一性和前缀完整性。该实验包含 409,600 次仿真。完整命令及输出见[工具说明](../tools/README.md)。
 
+[固定网格第二版](FIXED_V2.md)的专项工作流见 [fixed-v2.yml](../.github/workflows/fixed-v2.yml)。使用冻结的同一份自适应解对照三台原生机器，单独校验 120 例第二版基线。旧的兼容固定网格工作流仅保留手动研究入口。每次开发检查离线核验三平台档案和外部对照，保留外部时差失败。
+
 ## 复算开发指标
 
 ```sh

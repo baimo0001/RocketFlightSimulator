@@ -11,7 +11,7 @@ from time import perf_counter, thread_time
 
 
 def _fixed_trial(index, environment):
-    # Executed under spawn, where the coordinator's test override is absent.
+    # Compatibility with developer checkouts predating the public preset.
     from rocket.dispersion import _run_trial
 
     row = _run_trial(index, dict(environment, fixed_mesh=True))
@@ -19,7 +19,7 @@ def _fixed_trial(index, environment):
     return row
 
 
-def benchmark(trials, workers, output, engine="project", hidden=False):
+def benchmark(trials, workers, output, engine="project", hidden=False, *, gust=False):
     import tkinter as tk
 
     if sys.platform == "win32":
@@ -35,12 +35,26 @@ def benchmark(trials, workers, output, engine="project", hidden=False):
     if engine != "project" and Point is None:
         raise RuntimeError("Rebuild each checkout before timing")
     original = dispersion._run_trial
+    presets = {"lsoda": "fast", "fixed": "fixed"}
     if engine == "fixed":
-        dispersion._run_trial = _fixed_trial
+        from rocket.numerics import PRESETS
+
+        if "fixed" not in PRESETS:
+            if gust:
+                raise RuntimeError("Gust comparison requires the public fixed preset")
+            presets["fixed"] = "fast"
     root = tk.Tk()
     if hidden:
         root.attributes("-alpha", 0.0)
-    app = App(root)
+    if gust:
+        from rocket.numerics import with_preset
+        from rocket.project import default_project
+
+        p = with_preset(default_project(), "fast")
+        p["wind"]["gust_enabled"] = True
+        app = App(root, p)
+    else:
+        app = App(root)
     app.schedule_warmup()
     root.geometry("1220x790+20+20")
     # Map the owner first: mapping it after the Toplevel can obscure the
@@ -52,7 +66,7 @@ def benchmark(trials, workers, output, engine="project", hidden=False):
         panel.lift()
     else:
         panel.window.attributes("-alpha", 0.0)
-    extra = {} if engine in ("project", "release") else {"numerical_preset": "fast"}
+    extra = {"numerical_preset": presets[engine]} if engine in presets else {}
     panel._set_config(
         validate_config(
             dict(
@@ -130,8 +144,17 @@ def benchmark(trials, workers, output, engine="project", hidden=False):
                 ):
                     raise RuntimeError(("Incomplete run or wrong solver", paths))
                 payload = json.dumps([r["inputs"] for r in rows], sort_keys=True, allow_nan=False)
+                wind = result["project"]["wind"]
+                if gust and (not wind["gust_enabled"] or wind["gust_fraction"] <= 0):
+                    raise RuntimeError("Requested gusts are inactive")
                 summary = dict(
                     engine=engine,
+                    preset=result["config"].get("numerical_preset"),
+                    wind=wind,
+                    sampling=result["config"].get("sampling"),
+                    auto_stop=result["config"].get("auto_stop"),
+                    wind_speed_mean_m_s=result["config"]["wind_speed_mean_m_s"],
+                    wind_speed_std_m_s=result["config"]["wind_speed_std_m_s"],
                     paths=paths,
                     input_sha256=hashlib.sha256(payload.encode()).hexdigest(),
                     solver=result["project"]["solver"],
@@ -180,6 +203,8 @@ def benchmark(trials, workers, output, engine="project", hidden=False):
         root.after(10, poll)
 
     root.after(10, poll)
+    if engine == "fixed" and presets["fixed"] == "fast":
+        dispersion._run_trial = _fixed_trial
     try:
         root.mainloop()
     finally:
@@ -202,5 +227,6 @@ if __name__ == "__main__":
         "--engine", choices=("project", "release", "fixed", "lsoda"), default="project"
     )
     parser.add_argument("--hidden", action="store_true")
+    parser.add_argument("--gust", action="store_true", help="Enable the project's OU gust model")
     args = parser.parse_args()
-    benchmark(args.trials, args.workers, args.output, args.engine, args.hidden)
+    benchmark(args.trials, args.workers, args.output, args.engine, args.hidden, gust=args.gust)
