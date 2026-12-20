@@ -65,6 +65,14 @@
 
 使用 `eaec77d` 的原版读取器复现两项拒绝。第一项是 `fixed-DOP853` 方法名，第二项是旧版散布设置拒绝 `numerical_preset`、`sampling`、`profile_sigma_m_s`、`profile_length_m`。新文件用 LSODA 加固定预设标记，并把这四个字段单独存入 `montecarlo_options`。旧版忽略扩展，不能复现新抽样方法。固定网格、带完整散布选项的固定网格、快速、参考和自定义 Radau 五种文件均能由原版打开并另存，再由新版恢复原配置。检查限原版项目读写函数，不保证在旧图形界面修改后仍保留所有扩展。
 
+## 软件对照和回归
+
+[OpenRocket 复核](GUST_EXTERNAL.md)记录了相对旧步进的解释尺度、统一外部初值后的追加对照，以及两次 `-Xint` 执行的差异。0.05 s 判定未通过。这里的误差只用于软件间对照。
+
+GitHub 上此前两次未取到的 Linux 日志均能核实。[3fccef9](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50575894121/job/156058116890) 为 316 项通过、16 项跳过，[a27240c](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50576679422/job/156060529133) 为 348 项通过、16 项跳过。[本轮 b86fb56](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50604190774/job/156145689743) 为 358 项通过、16 项跳过。本机相同测试集计数一致。另测 52 项 GUI 用例和 16 个工程算例，通过。
+
+[完整数值矩阵](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50604190802)的 5 个作业均通过。后续[9 组千次阵风计时](GUST_TIMING.md)的全程重试丢弃求值占 7.99%。结合上述结果，范围建议写入[2.1.0 更新说明草案](releases/v2.1.0-draft.md)。
+
 ## 重算
 
 使用 Python 3.12、项目依赖和编译扩展。前四条读归档。第五条从本地 Git 对象读取 v2.0.0 源码。其余命令会另行运行数值实验，每条都需要新的输出路径。重跑风场须能检出 a27240c，并能在临时目录编译 Cython 扩展。

@@ -67,3 +67,46 @@ def test_block_interval():
     assert gust_cpu.interval(range(1, 10))["median"] == 5
     with pytest.raises(ValueError):
         gust_cpu.interval([1, float("nan")])
+
+
+def test_interpreter_remains_nonrepeatable():
+    from tools.research.or_interpreter import analyze
+
+    rows = read(DATA / "xint.json.gz")
+    report = analyze(rows)
+    assert report["cases"] == 120 and report["changed_xy"] == 55
+    assert report["above_mm"] == 25
+    assert report["changed_state"] == report["changed_log_sha256"] == 103
+    assert report["RECOVERY_DEVICE_DEPLOYMENT"] == 0
+    assert report["GROUND_HIT"] == 102 and report["changed_xy_same_state"] == 0
+    assert report["max_m"] == pytest.approx(0.78838587)
+    rows["repeat_2"]["runtime"]["jdk"] = "mixed mode"
+    with pytest.raises(ValueError):
+        analyze(rows)
+
+
+def test_worker_accounting_and_paired_bootstrap():
+    import json
+    from tools.ci.fixed_gust import ROOT
+
+    rows = read(DATA / "cpu.json.gz")
+    old = json.loads((ROOT / "gust_pair_1000.json").read_bytes())["rows"][0]
+    assert all(rows[0][k] == old[k] for k in ("input_sha256", "physical_sha256"))
+    result = gust_cpu.analyze(rows)
+    assert result["high_start"] == []
+    assert result["high_any"] == [5, 12, 14, 31, 32]
+    assert result["cpu_s"]["median"] == pytest.approx(7.49304448)
+    assert result["cpu_s"]["ci95"] == pytest.approx([7.16635611, 8.00012275])
+    assert result[gust_cpu.WALL]["median"] == pytest.approx(6.75963990)
+    assert result["lsoda"]["discarded_fraction"] == pytest.approx(0.079857098)
+    assert result["lsoda"]["nfev"]["discarded_boost"] == 1811507
+    assert result["fixed"]["nfev"]["discarded"] == 0
+    with pytest.raises(ValueError):
+        gust_cpu.analyze(rows[:-1])
+    changed = deepcopy(rows)
+    changed[0]["cpu_s"] += 1
+    with pytest.raises(ValueError):
+        gust_cpu.analyze(changed)
+    rows[2]["nfev"]["discarded_boost"] += 1
+    with pytest.raises(ValueError):
+        gust_cpu.analyze(rows)

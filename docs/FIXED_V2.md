@@ -39,7 +39,7 @@ python app.py --preset fixed --monte-carlo 1000 --seed 20261207 --workers 4 --ex
 ## 原判定及其他对照
 
 - [事件定位与摩擦节点](FIXED_V2_CONVERGENCE.md)说明第 100 例的消融结果、12 例低裕度组和旧 120 例的变化。第 100 例的四个变体在 h/4 对参考相差约 4.9 nm。新组的 7 个非单调序列仍保留，另见[参考容差与离地首格复核](REVIEW_21.md)。
-- [带阵风的全流程计时](GUST_TIMING.md)中千次快速 LSODA 用时 91.806 s，两次固定网格分别为 42.715 和 12.482 s。两次固定网格落点逐一相同。负载差异较大，未据此确定稳定加速倍数。
+- [带阵风的全流程计时](GUST_TIMING.md)中千次快速 LSODA 用时 91.806 s，两次固定网格分别为 42.715 和 12.482 s。两次固定网格落点逐一相同。负载差异较大，未据此确定稳定加速倍数。后续 9 组 ABBA 的 CPU 加速中位数为 7.49 倍，全流程为 6.76 倍。
 - [分支解析求导](FREQUENCY_TANGENT.md)消除了第 224 和 473 例的数值尖峰。兼容模式仍走自适应路径。[兼容模式回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50575894052)复用原 600 个项目，三对平台最大水平差 0.03571 mm、终止时间差 0.002276 ms，1,800 对均未超 1 mm 或 1 ms。
 - [OpenRocket 23.09 复核](GUST_EXTERNAL.md)的完整轨迹水平差通过原门槛。伞降时长仍未通过，部署后同状态回放也超限。此结果限制对兼容性的解释。没有新增实飞验证。
 - 前两轮兼容网格的三个原生取数作业都成功。[第一轮](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50573614371/job/156051632052)在汇总时失败，[第二轮](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50573725075/job/156052719632)汇总通过。[历史限制和负面结果](MESH_FOLLOWUP.md)保留。复核 [486a3b7 的 Linux 回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50574258778/job/156052956495)和[本次内核的 Linux 回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50575894121/job/156058116890)，两次均为 316 项通过、16 项跳过。该计数尚未包含后续新增的专项测试。

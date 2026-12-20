@@ -70,6 +70,19 @@
 
 复算时使用 `python -m tools.research.descent_scale`。增加 `--run --output outputs/new-descent.json.gz` 可从头重跑。
 
+## 禁用 JIT 的两批复跑
+
+使用同一 OpenRocket 23.09 JAR、冻结的 Java 助手、同一批 120 个输入，另做[两批独立解释执行](../validation/development/review21/xint.json.gz)。两批都通过 `JAVA_TOOL_OPTIONS=-Xint` 启动，Zulu 25.0.4.1 的版本输出均为 `interpreted mode`。每批 10 个独立 JVM，每个处理 12 行，最多同时 4 个。检查 JAR、输入属性散列和逐项匹配结果，统计采用相同的导出坐标口径。
+
+| 两次运行之间 | 坐标不同 | 最大水平差 / m | 最大着地时差 / s |
+|---|---:|---:|---:|
+| 上轮常规 JVM | 49/120 | 1.08693 | 0.01528 |
+| 本轮两次 `-Xint` | 55/120 | 0.78839 | 0.01528 |
+
+解释模式下水平差 P95 为 0.37453 m，25 对超过 1 mm，最大值出现在 `prospective_40_matched`。120 对部署事件时刻完全相同。103 对首次部署状态不同，部署状态 CSV 的 SHA-256 也有 103 对不同。55 对坐标变化全部出现在这 103 对中。102 对着地时刻不同。关闭 JIT 后仍有差异，无法将差异唯一归因于即时编译或某个数学库函数。两批最大值的差别也不足以证明某种执行方式更稳定。继续保留原存档作为主对照，不收紧门槛。
+
+归档包含每次的输入指纹、运行环境、事件、参考值、部署状态及其日志指纹。复核归档用 `python -m tools.research.or_interpreter`，从头复跑用 `python -m tools.research.or_interpreter --jar "$OR_JAR" --output outputs/new-xint.json.gz`。
+
 ## 复算
 
 [汇总与门槛](../validation/development/gust_external/report.json) · [逐例结果、两批外部事件和回放起点](../validation/development/gust_external/measurements.json.gz) · [复算程序](../tools/research/gust_external.py)
