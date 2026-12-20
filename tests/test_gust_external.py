@@ -56,6 +56,10 @@ class GustExternal(unittest.TestCase):
         self.assertEqual(row["descent_abs_s"], 0.0)
         row.update(id="edge", descent_abs_s=0.05)
         self.assertFalse(review.score([row], self.report["limits"])["checks"]["duration"])
+        limit = self.report["matched_p95_limit_s"]
+        self.assertTrue(review.matched_passes(0.05, limit))
+        self.assertFalse(review.matched_passes(np.nextafter(0.05, np.inf), limit))
+        self.assertFalse(review.matched_passes(float("nan"), limit))
 
     def test_segmented_adaptive_control_restarts_at_wind_knots(self):
         def rhs(t, y):

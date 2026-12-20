@@ -96,7 +96,7 @@ def analyze(rows):
             < abs(r["old_t_land"] - r["dop853_tight"][2])
             for r in raw["local"]
         ),
-        failed=bool(replay >= report["matched_p95_limit_s"]),
+        failed=not ex.matched_passes(replay, report["matched_p95_limit_s"]),
     )
 
 

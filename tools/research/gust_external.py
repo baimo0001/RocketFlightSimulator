@@ -292,6 +292,11 @@ def score(rows, limits):
     return dict(result, checks=checks)
 
 
+def matched_passes(p95_s, limit_s):
+    """The archived post-hoc P95 gate is inclusive. The full-flight limit is strict."""
+    return bool(p95_s <= limit_s)
+
+
 def compare(cases, local, name, criteria, post_limit):
     rows, old_clock, matched, ref_d, ref_t = [], [], [], [], []
     for (e, old, refs), r in zip(cases, local, strict=True):
@@ -326,7 +331,7 @@ def compare(cases, local, name, criteria, post_limit):
         post_hoc_matched=dict(
             p95_s=p95,
             max_s=max(matched),
-            passed=p95 <= post_limit,
+            passed=matched_passes(p95, post_limit),
             outside=sum(t >= post_limit for t in matched),
         ),
         reference_drift=dict(
