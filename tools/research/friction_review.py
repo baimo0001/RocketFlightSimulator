@@ -49,14 +49,14 @@ def run(output, workers):
     save(output, meta, records)
 
 
-def native():
+def native(
+    folder=DATA / "native",
+    run_id=50604190785,
+    commit="b86fb56689e04ef4b2db49a3bdcddafee89837c6",
+):
     """Require the same observations as v2 on each of the three hosts."""
-    folder = DATA / "native"
     info = json.loads((folder / "manifest.json").read_bytes())
-    if (
-        info["run_id"] != 50604190785
-        or info["commit"] != "b86fb56689e04ef4b2db49a3bdcddafee89837c6"
-    ):
+    if info["run_id"] != run_id or info["commit"] != commit:
         raise ValueError("Unexpected fixed-grid build")
     if len(info["jobs"]) != 4 or any(
         r["conclusion"] != "success" for r in info["jobs"]

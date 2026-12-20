@@ -83,6 +83,12 @@
 
 归档包含每次的输入指纹、运行环境、事件、参考值、部署状态及其日志指纹。复核归档用 `python -m tools.research.or_interpreter`，从头复跑用 `python -m tools.research.or_interpreter --jar "$OR_JAR" --output outputs/new-xint.json.gz`。
 
+## 后续的降落步长与 JVM 对照
+
+[缩步实验、全部 120 行及分组结果](REVIEW_NEXT.md#只改变-openrocket-的降落步长)保留了首次改公共步长同时影响翻滚的 600 次计算。随后仅限制伞降子类，六档共 720 次。上限从 0.5 s 缩至 0.001 s 后，同状态新步进对 OpenRocket 的时差 P95 从 0.09165 s 降至 0.00994 s。整程伞降时差 P95 仍为 0.14017 s，36 例达到或超过 0.05 s。其中 31 例没有翻滚事件。原版验收结果不变。
+
+[同一 JVM 与每次新开 JVM 的对照](REVIEW_NEXT.md#jvm-内重复与重新启动)选用三行原始输入，每种组合运行五次。先前解释执行水平差最大的一行在常规和解释模式、同一与独立 JVM 中均出现多个落点。另两行在各自组合内的落点均一致，不能据此把原因归到 JIT、共享状态或环境中的某一项。
+
 ## 复算
 
 [汇总与门槛](../validation/development/gust_external/report.json) · [逐例结果、两批外部事件和回放起点](../validation/development/gust_external/measurements.json.gz) · [复算程序](../tools/research/gust_external.py)

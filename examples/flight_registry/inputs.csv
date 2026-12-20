@@ -1,0 +1,1 @@
+record_id,project_sha256,wind_sha256,launch_mass_kg,burnout_mass_kg,cg_m,inertia_kg_m2,rail_length_m,rail_tilt_deg,rail_azimuth_deg,altitude_m,temperature_k,pressure_pa,measurement_uncertainty,source,permission

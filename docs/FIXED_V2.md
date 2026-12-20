@@ -18,6 +18,8 @@ python app.py --preset fixed --monte-carlo 1000 --seed 20261207 --workers 4 --ex
 - `fixed` 采用与 fast 相同的姿态上限 0.02 s。固定积分不按相对容差调步。回退时使用预设的相对容差 10⁻⁵。单独选择积分器时保留自定义步长与容差。项目保存实际请求，改选快速或参考档可退出固定网格。
 - 单次查看导出 JSON 中的 `flight`，散布查看逐次 JSON 或 CSV。`solver_id` 为实际求解器，`calc_path` 为求值后端，`fixed_fallback` 表示主动选择后未能使用。`state_dependent` 专指该固定网格依赖状态，包括事件重启。其他积分器的 false 不能解释为步长不依赖状态。`period_caps` 是周期上限预缩次数，`period_retries` 是重试次数，`friction_nodes` 仅计接受段中的摩擦切换节点。
 
+散布默认执行[每 100 次抽 1 次的半步自检](MONTE_CARLO.md#固定网格半步自检)。实际配对、失败和回退分别计数。下文的历史计时在加入自检前完成。
+
 保存文件时，固定网格写作 `solver.method = "LSODA"` 和 `solver.preset = "fixed"`。新版读取后恢复 `fixed-DOP853`，也能打开此前开发版直接保存的积分器名。2.0.0 使用 LSODA 和文件中原有的容差。新版散布的四个扩展选项存放在同级 `montecarlo_options`。旧版忽略这些选项，沿用旧版抽样和项目积分设置，不支持 Sobol、独立散布档位及高度相关风扰动。需要复现这些选项时请用新版。单次导出中的 `project.json` 可重载，`result.json` 仍记录求解时配置和实际路径。
 
 ## 预先登记和实测

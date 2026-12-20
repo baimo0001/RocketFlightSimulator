@@ -1,0 +1,55 @@
+{
+  "run_id": 50635222878,
+  "commit": "b3ffe3011adcc278591de52b00de3a2ab199db5b",
+  "jobs": [
+    {
+      "id": 156242832088,
+      "name": "Check 120 frozen and 300 gust flights on Windows-x64",
+      "conclusion": "success",
+      "product_checks": "success"
+    },
+    {
+      "id": 156242832282,
+      "name": "Check 120 frozen and 300 gust flights on macOS-x86_64",
+      "conclusion": "success",
+      "product_checks": "success"
+    },
+    {
+      "id": 156242832316,
+      "name": "Check 120 frozen and 300 gust flights on macOS-arm64",
+      "conclusion": "success",
+      "product_checks": "success"
+    },
+    {
+      "id": 156243501539,
+      "name": "compare",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17370135883,
+      "name": "grid-macOS-x86_64",
+      "digest": "sha256:710a100dfd1af7b41bd3fe16f75d45131c4c84c8674efc184cd0496e13f98204",
+      "size_in_bytes": 86442
+    },
+    {
+      "id": 17369518737,
+      "name": "grid-report",
+      "digest": "sha256:e205c9a7b1a7070d0299ed72c064d4dc65792a68523491b1f206d28ae9000ede",
+      "size_in_bytes": 803
+    },
+    {
+      "id": 17369153784,
+      "name": "grid-Windows-x64",
+      "digest": "sha256:5b5ca1c00d67c09a7ebdbea4fe45a9c0ee024702caf71922714b23d34a8a0df5",
+      "size_in_bytes": 86908
+    },
+    {
+      "id": 17368914431,
+      "name": "grid-macOS-arm64",
+      "digest": "sha256:508c0c382dec429007c0e77621a90056e4a3bc1bdeeb14c18cc0f720af461abc",
+      "size_in_bytes": 84802
+    }
+  ]
+}

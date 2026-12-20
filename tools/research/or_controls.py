@@ -267,6 +267,7 @@ def jvm_summary(data):
 
 def times(values):
     values = np.abs(values)
+    ex.check(np.all(np.isfinite(values)), "Non-finite descent time")
     return dict(
         p95_s=float(np.percentile(values, 95)),
         max_s=float(max(values)),
@@ -280,6 +281,7 @@ def cap_summary(batches, landing=False):
     caps = LANDING_CAPS if landing else CAPS
     ex.check(set(batches) == set(caps), "Incomplete cap set")
     out = {}
+    prior = None
     for cap in caps:
         batch = batches[cap]
         verify_run(batch, entries)
@@ -320,6 +322,23 @@ def cap_summary(batches, landing=False):
         for name in ("new", "old", "tight"):
             row[name] = times([r[name] - r["or_land"] for r in replay])
         row["new_tight"] = times([r["new"] - r["tight"] for r in replay])
+        # Post hoc. Subtract the signed matched error row by row, before taking
+        # absolute values. OR's landing time cancels exactly in this expression.
+        row["entry_residual"] = times(
+            [
+                (a["t_land"] - a["t_dep"])
+                - (m["new"] - r["events"]["RECOVERY_DEVICE_DEPLOYMENT"])
+                for a, m, r in zip(local, replay, batch["rows"], strict=True)
+            ]
+        )
+        if prior is not None:
+            row["or_change_from_previous"] = times(
+                [
+                    b["events"]["GROUND_HIT"] - a["events"]["GROUND_HIT"]
+                    for a, b in zip(prior, batch["rows"], strict=True)
+                ]
+            )
+        prior = batch["rows"]
         for metric, keys in (
             ("entry_time_s", ("time_s",)),
             ("entry_m", ex.replay.FIELDS[:3]),
