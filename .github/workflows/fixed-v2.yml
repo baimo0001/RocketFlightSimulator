@@ -9,6 +9,14 @@ on:
       - 'validation/development/fixed_v2/arm64.json'
       - 'validation/development/fixed_v2/adaptive.json'
       - 'rocket/fixed.py'
+      - 'rocket/_providers.pxi'
+      - 'rocket/wind.py'
+      - 'rocket/models.py'
+      - 'rocket/model_sensitivity.py'
+      - 'rocket/grid_check.py'
+      - 'rocket/spatial.py'
+      - 'rocket/dispersion*.py'
+      - 'tests/test_product_controls.py'
 
 permissions:
   contents: read
@@ -53,6 +61,9 @@ jobs:
       - run: python tools/build_native.py build_ext --inplace
       - run: python -m tools.ci.fixed_platform frozen-${{ matrix.platform }}.json
       - run: python -m tools.ci.fixed_gust ${{ matrix.platform }}.json --platform ${{ matrix.platform }}
+        if: ${{ !cancelled() }}
+      - name: Exercise the short-rail comparison and the fixed-grid half-step check
+        run: python -m unittest discover -s tests -p test_product_controls.py -v
         if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
