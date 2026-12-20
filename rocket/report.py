@@ -180,6 +180,8 @@ def summary_text(result, include_overview=True):
     lines.insert(1,'物理模型 · '+LABELS.get(f.get('physics','standard'),'未知'))
     if f.get('attitude_mode')=='B':
         lines.insert(2,'B 档采用无滚转五自由度模型，未评估尾翼偏角和滚转耦合。')
+    if s.get('frequency_adjacent_discontinuity'):
+        lines.insert(3, '固有角频率诊断 · 邻接间断。低速攻角接近 45° 时取两侧单侧极限中的较大值。')
     std=result['project']['body'].get('drag_scale_std')
     if std is not None or result.get('calibration'):
         lines.insert(2,f'传入散布的条件 σ_k = {std:.5g}' if std and std>0 else 'σ_k 不可用，当前没有可传播的标定不确定度')

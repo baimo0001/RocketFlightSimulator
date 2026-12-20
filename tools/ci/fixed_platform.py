@@ -12,6 +12,7 @@ from tools.rules_dataset import digest
 from tools.verify_fixed import fixed_project
 
 BASELINE = Path("validation/development/fixed_arm64.json")
+LIVE_BASELINE = BASELINE.parent / "fixed_v2/arm64.json"
 COUNT = 120
 
 
@@ -84,8 +85,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--freeze", action="store_true")
+    from tools.ci.fixed_gust import PROTOCOL
     args = parser.parse_args()
+    print("Frozen protocol", PROTOCOL, flush=True)
     data = dict(
+        protocol=PROTOCOL,
         system=platform.system(),
         arch=platform.machine(),
         python=platform.python_version(),
@@ -98,7 +102,7 @@ if __name__ == "__main__":
         with args.output.open("x") as out:
             json.dump(data, out, indent=2, allow_nan=False)
     else:
-        frozen = json.loads(BASELINE.read_text())
+        frozen = json.loads(LIVE_BASELINE.read_text())
         if (frozen["system"], frozen["arch"]) != ("Darwin", "arm64"):
             raise ValueError("Wrong reference platform")
         diff = compare(frozen["rows"], data["rows"])

@@ -50,3 +50,22 @@ class ReferenceLoads(AngularLoads):
         moment = (self.symmetric_first*s-symmetric*cg
                   + fins*(self.fin_x-cg) + side*(self.center-cg))
         return axial, symmetric+fins+side, moment
+
+    def adjacent_discontinuity(self,a):
+        """The previous centred difference would straddle the low-speed gate."""
+        return self.mach < .05 and abs(a-math.pi/4) <= 1.e-6
+
+    def pitch_slope(self,a,cg):
+        # Freeze the gate on each branch. At the jump compare one-sided
+        # stiffness magnitudes at pi/4, retaining the sign of the larger one.
+        arm=self.symmetric_first-self.symmetric*cg
+        side=self.force*(self.center-cg)
+        if self.adjacent_discontinuity(a):
+            body=arm*math.cos(math.pi/4)
+            left=body+side
+            right=body+side*(self.mach/.05)**2
+            return right if abs(right)>abs(left) else left
+        gate=(self.mach/.05)**2 if self.mach<.05 and a>math.pi/4 else 1.
+        fin=self.fin*(self.fin_x-cg) if a<=math.radians(20.) else 0.
+        c=math.cos(a)
+        return arm*c+fin+side*gate*(2.*abs(math.sin(a))*c)

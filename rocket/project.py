@@ -308,7 +308,7 @@ def _validate_attitude(p,b):
 def _validate_solver(p,positive):
     positive('solver', 'output_step_s', 'max_step_s', 'rtol', 'max_time_s')
     q = p['solver']
-    if q['method'] not in ('RK45','DOP853','LSODA','Radau') or not 1e-12 <= q['atol'] <= 1e-3:
+    if q['method'] not in ('RK45','DOP853','LSODA','Radau','fixed-DOP853') or not 1e-12 <= q['atol'] <= 1e-3:
         raise ProjectError('积分方法或绝对容差无效')
     if q['max_time_s']/q['output_step_s'] > 300000 or q['max_time_s']/q['max_step_s'] > 1000000:
         raise ProjectError('solver：采样/步长过密，请减少仿真时间或增大步长')

@@ -89,7 +89,8 @@ cdef class Point:
         cdef double chute=0.,factor,normal,axial,cn,pitch,ax,ay,az
         cdef double nx=b*pz-c*py,ny=c*px-a*pz,nz=a*py-b*px
         cdef double rate,cap,coefficient,torque,mx,my,mz,dx,dy,dz,lx,ly,lz,lever=self.nozzle-cg
-        cdef double damping=0.,frequency=0.,stiffness,drag,qa=q*self.area
+        cdef double damping=0.,frequency=0.,stiffness,qa=q*self.area
+        cdef bint adjacent=False
         cdef Loads load
         ratio=None
         if self.deployments:
@@ -105,12 +106,11 @@ cdef class Point:
                 damping=qa/v*self.angular.damping_sum(cg)*self.damp
             if not self.compat:damping+=self.jet*flow*pow(lever,two)
             if summary:
-                stiffness=(qa*self.angular.load(alpha+1.e-6,0.,cg,mach).pitch
-                           -qa*self.angular.load(alpha-1.e-6,0.,cg,mach).pitch)/(2.e-6)
+                adjacent=self.angular.adjacent_discontinuity(alpha,mach)
+                stiffness=qa*self.angular.pitch_slope(alpha,cg,mach,adjacent)
                 frequency=sqrt(fabs(stiffness)/inertia)
                 if stiffness>0. and not self.ref:
-                    drag=(damping*1.e-6-(-damping*1.e-6))/(2.e-6)
-                    ratio=drag/(2.*inertia*frequency)
+                    ratio=damping/(2.*inertia*frequency)
             else:
                 load=self.angular.load(alpha,cd,cg,mach)
                 cn,pitch=load.cn,load.pitch
@@ -142,7 +142,8 @@ cdef class Point:
         if self.drag.geometry:
             coeff=AeroCoefficients(cd,coeff.normal_gradient,coeff.cp_m)
         return dict(mass=MassState(m,cg,inertia,flow),coefficients=coeff,speed=v,alpha=alpha,q=q,mach=mach,
-                    cda=chute,natural_frequency=frequency,damping_ratio=ratio)
+                    cda=chute,natural_frequency=frequency,damping_ratio=ratio,
+                    frequency_adjacent_discontinuity=adjacent)
 
     # Experimental fixed mesh. The caller bounds the mesh and checks the
     # accepted natural period. Nodes/derivatives also define the dense output.
@@ -193,3 +194,5 @@ cdef class Point:
                 values[i+1,j]=values[i,j]+h*tmp[j]
         self.derivative(ts[count-1],&values[count-1,0],&f[count-1,0],guided)
         return out,deriv
+
+include "_friction.pxi"

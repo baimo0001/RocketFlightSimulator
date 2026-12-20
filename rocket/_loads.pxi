@@ -37,6 +37,25 @@ cdef class Angular:
             load.pitch=(self.first-self.base*cg)*s*c+self.force*(self.center-cg)*s*fabs(s)
         return load
 
+    cdef bint adjacent_discontinuity(self,double a,double mach) noexcept:
+        return self.compat and mach<.05 and fabs(a-0.7853981633974483)<=1.e-6
+
+    cdef double pitch_slope(self,double a,double cg,double mach,bint adjacent) noexcept:
+        # Mirror AngularLoads.pitch_slope and ReferenceLoads.pitch_slope.
+        cdef double c=cos(a),s=sin(a),gate,fin,arm,body,left,right
+        cdef double side=self.force*(self.center-cg)
+        if not self.compat:
+            return (self.first-self.base*cg)*(c*c-s*s)+side*(2.*fabs(s)*c)
+        arm=self.sym_first-self.symmetric*cg
+        if adjacent:
+            body=arm*cos(0.7853981633974483)
+            left=body+side
+            right=body+side*pow(mach/.05,two)
+            return right if fabs(right)>fabs(left) else left
+        gate=pow(mach/.05,two) if mach<.05 and a>0.7853981633974483 else 1.
+        fin=self.fin*(self.fin_x-cg) if a<=self.cap else 0.
+        return arm*c+fin+side*gate*(2.*fabs(s)*c)
+
     cdef double damping_sum(self,double cg) except *:
         # CPython 3.12 uses compensated summation for float inputs.
         cdef double total=0.,correction=0.,item,tmp

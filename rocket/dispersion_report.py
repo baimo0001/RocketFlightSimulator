@@ -72,7 +72,8 @@ _TRIAL_COLUMNS = (
     'profile_limit_m','damping_height_pct','damping_distance_m','damping_limit_m',
     'alpha_over_5_all_duration_s','lateral_impulse_proxy_all_pa_s',
     'model_flags','launch_flags','scope_flags','error_flags',
-    'calc_path','solver_id','period_caps','period_retries',
+    'calc_path','solver_id','period_caps','period_retries','state_dependent','fixed_fallback',
+    'friction_nodes','frequency_adjacent_discontinuity',
 )
 _COLOR = "#087f8c"
 _ACCENT = "#b27626"

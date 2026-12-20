@@ -37,7 +37,7 @@ def _packaged_plot_cache():
 def main():
     _packaged_plot_cache()
     parser = argparse.ArgumentParser(prog=APP_NAME, description=f'{APP_NAME} · 模型火箭设计与仿真')
-    parser.add_argument('--preset', choices=('project','fast','reference'), help='设置相对容差与 B 档姿态步长')
+    parser.add_argument('--preset', choices=('project','fast','reference','fixed'), help='fixed 仅用于编译标准 B，其他配置回退 LSODA')
     parser.add_argument('--project', type=Path, help='载入 JSON 项目')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check-card', type=Path, metavar='JSON', help='离线校验 T0/T1/T2 数据卡')

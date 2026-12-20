@@ -63,12 +63,15 @@ cdef class Drag:
         return max(0., (2.*cube-3.*u*u+1.)*self.sine+(cube-2.*u*u+u)*(1.3-1.)*self.slope
                    +(-2.*cube+3.*u*u)*self.sonic_end+(cube-u*u)*(1.3-1.)*self.end_slope)
 
+    cdef inline double smooth_cf(self,double density,double v,double temp):
+        cdef double viscosity=1.716e-5*pow(temp/273.15,1.5)*(273.15+110.4)/(temp+110.4)
+        cdef double re=density*v*self.length/viscosity
+        return 1./pow(1.5*log(max(re,1.e4))-5.6,two)
+
     cdef double total(self,double m,double density,double v,double temp,bint powered) except *:
-        cdef double viscosity,re,smooth,cf,sup,u,friction,wave,base,leading,fins
+        cdef double smooth,cf,sup,u,friction,wave,base,leading,fins
         if not self.geometry: return self.cd
-        viscosity=1.716e-5*pow(temp/273.15,1.5)*(273.15+110.4)/(temp+110.4)
-        re=density*v*self.length/viscosity
-        smooth=1./pow(1.5*log(max(re,1.e4))-5.6,two)
+        smooth=self.smooth_cf(density,v,temp)
         cf=max(smooth,self.rough)*(1.-.1*m*m)
         if m>.8:
             sup=max(smooth/pow(1.+.15*m*m,.58),self.rough/(1.+.18*m*m))

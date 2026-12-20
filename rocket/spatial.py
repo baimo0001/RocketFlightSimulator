@@ -5,7 +5,8 @@ from .model_sensitivity import product_flight
 def simulate_spatial(project, motor, environment, cancel=None, models=None):
     compare = (project.get('montecarlo') or {}).get('compare_models',False)
     result = product_flight(project,motor,environment,cancel,models,compare,retain_samples=False)
-    return {**{key: result[key] for key in ('calc_path','solver_id','period_retries','period_caps')},
+    return {**{key: result[key] for key in ('calc_path','solver_id','period_retries','period_caps',
+            'state_dependent','fixed_fallback','friction_nodes')},
             'status': result['status'], 'valid_subsonic': result['valid_subsonic'],
             'east_m': result['east_m'], 'north_m': result['north_m'], 'warnings': result['warnings'],
             'statically_stable':result['statically_stable'], 'assessment':result['assessment'],

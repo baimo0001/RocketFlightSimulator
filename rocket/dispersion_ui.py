@@ -37,7 +37,7 @@ LOCATION_FIELDS = (
     ('latitude_deg', '发射点纬度（°）', float),
     ('longitude_deg', '发射点经度（°）', float),
 )
-ADVANCED_FIELDS=(('numerical_preset','数值档位（project 沿用项目）',str),
+ADVANCED_FIELDS=(('numerical_preset','数值档位（fixed 仅编译标准 B）',str),
     ('sampling','采样（sobol 次数须为 2 的幂）',str),
     ('profile_sigma_m_s','高度相关风扰动 σ / (m/s)',float),
     ('profile_length_m','风速相关长度 / m',float),
@@ -373,7 +373,7 @@ class DispersionWindow:
             caption=ttk.Label(parent, text=label)
             if key in ('numerical_preset','sampling'):
                 entry = ttk.Combobox(parent, textvariable=self.variables[key], width=16,
-                                     values=('project','reference','fast') if key=='numerical_preset' else ('random','sobol'), state='readonly')
+                                     values=('project','reference','fast','fixed') if key=='numerical_preset' else ('random','sobol'), state='readonly')
             else:
                 entry = ttk.Entry(parent, textvariable=self.variables[key], width=16)
             ui.form_row(parent,caption,entry)

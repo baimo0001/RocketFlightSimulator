@@ -6,7 +6,7 @@ from .project import ProjectError
 def integrate_flight(project, motor, environment=None, cancel=None, **options):
     # The frozen kernel also checks the cancel token in its RHS. Several
     # scipy/f2py builds abort the entire process if this raises inside LSODA.
-    if cancel is None or project['solver']['method'] != 'LSODA':
+    if cancel is None or project['solver']['method'] not in ('LSODA','fixed-DOP853'):
         return kernel.integrate_flight(project,motor,environment,cancel=cancel,**options)
     if cancel.is_set():
         raise ProjectError('计算已取消')

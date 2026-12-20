@@ -733,12 +733,19 @@ class App:
         buttons = ttk.Frame(group)
         def choose(name):
             rtol, step = PRESETS[name]
+            choices = self.fields['solver.method'][1]
+            if name == 'fixed':
+                self.variables['solver.method'].set(choices['fixed-DOP853'])
+            elif self.variables['solver.method'].get() == choices['fixed-DOP853']:
+                self.variables['solver.method'].set(choices['LSODA'])
             self.variables['solver.rtol'].set(str(rtol))
             self.variables['attitude.max_step_s'].set(str(step))
-        for key, label in [('reference', '参考'), ('fast', '快速')]:
+        for key, label in [('reference', '参考'), ('fast', '快速'), ('fixed', '固定网格')]:
             ttk.Button(buttons, text=label, command=lambda name=key: choose(name)).pack(side='left')
-        ui.form_row(group, ttk.Label(group, text='套用相对容差和 B 档步长'), buttons)
-        self._field(group,'solver.method','积分器',choices={'LSODA':'LSODA · 自动刚性切换','DOP853':'DOP853 · 高阶显式','Radau':'Radau · 隐式','RK45':'RK45 · 旧项目兼容'})
+        ui.form_row(group, ttk.Label(group, text='数值档位'), buttons)
+        self._field(group,'solver.method','积分器',choices={'LSODA':'LSODA · 自动刚性切换','DOP853':'DOP853 · 高阶显式','Radau':'Radau · 隐式','RK45':'RK45 · 旧项目兼容','fixed-DOP853':'固定网格 · DOP853'})
+        ttk.Label(inner, text='固定网格仅支持编译版标准 B 内置模型，其他配置回退 LSODA。', wraplength=470,
+                  style='Subtitle.TLabel').pack(anchor='w')
         for path, label in [('output_step_s','曲线输出间隔 / s'), ('max_step_s','积分最大步长 / s'),
                             ('rtol','积分相对容差'), ('max_time_s','最大仿真时间 / s')]:
             self._field(group, 'solver.'+path, label)

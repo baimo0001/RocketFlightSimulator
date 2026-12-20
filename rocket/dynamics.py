@@ -178,6 +178,8 @@ class FlightDynamics:
         return dict(air=air,speed=speed,q=q,mach=mach,reynolds=reynolds,coefficients=coeff,mass=mass,
             thrust=thrust,pressure=pressure,remaining=remaining,cda=chute,alpha=alpha,axis=(ae,an,au),
             omega=(we,wn,wu),derivative=derivative,drag_vertical=fu,natural_frequency=natural,
+            frequency_adjacent_discontinuity=(self.compatible and not deployed and not on_rail
+                                              and self.angular.adjacent_discontinuity(alpha)),
             damping_ratio=None if self.reference_damping else rotation.damping_ratio,rotation=rotation,rail_acceleration=rail_acceleration,
             signed_axial=signed_axial,cn=cn,normal_force_n=q*self.area*cn,
             pitch_moment_nm=q*self.area*pitch)

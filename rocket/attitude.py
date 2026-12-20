@@ -55,18 +55,24 @@ class AngularLoads:
                 pitch+=(self.first-self.fin*self.fin_x-(self.base-self.fin)*cg)*s*(1.-c)
         return axial,cn,pitch
 
+    def pitch_slope(self,a,cg):
+        """Partial derivative of pitch/(q S) at fixed Mach and mass."""
+        s,c=math.sin(a),math.cos(a)
+        sc_slope=c*c-s*s
+        slope=((self.first-self.base*cg)*sc_slope
+               +self.moment*(self.center-cg)*(2.*abs(s)*c))
+        if self.variant=='fin_cap':
+            cap=math.radians(20.)
+            fin_slope=1. if a<=cap else -1. if math.pi-a<=cap else 0.
+            slope+=self.fin*(fin_slope-sc_slope)*(self.fin_x-cg)
+        elif self.variant=='nose_sine':
+            arm=self.first-self.fin*self.fin_x-(self.base-self.fin)*cg
+            slope+=arm*(c-sc_slope)
+        return slope
+
     def tangent(self,a,cg,q_area,inertia,damping):
-        # Partial derivatives of the current planar moment at fixed q, Mach
-        # and mass. Relative pitch error is positive in the restoring direction.
-        h=1.e-6
-        # Differentiate the two additive terms separately to avoid loss of
-        # rate precision when the static torque dominates the perturbation.
-        def static_torque(angle):
-            return q_area*self.load(angle,0.,cg)[2]
-        def rate_torque(rate):
-            return -damping*rate
-        stiffness=(static_torque(a+h)-static_torque(a-h))/(2*h)
-        drag=(rate_torque(-h)-rate_torque(h))/(2*h)
+        # Damping is linear in angular velocity wherever a ratio is reported.
+        stiffness=q_area*self.pitch_slope(a,cg)
         freq=math.sqrt(abs(stiffness)/inertia)
-        ratio=drag/(2*inertia*freq) if stiffness>0 else None
-        return RotationParameters(stiffness,drag,freq,ratio)
+        ratio=damping/(2*inertia*freq) if stiffness>0 else None
+        return RotationParameters(stiffness,damping,freq,ratio)

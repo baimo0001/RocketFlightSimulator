@@ -61,10 +61,14 @@ def integrate_flight(
             raise ProjectError("1.6 模型只提供原版飞行结果，稠密观测拟合需切换到标准模型。")
         from .legacy16.kernel import integrate_flight as original
 
+        fallback = p["solver"]["method"] == "fixed-DOP853"
+        if fallback:
+            p["solver"] = dict(p["solver"], method="LSODA")
         result = original(
             p, motor, env, cancel, models, retain_samples, ascent_only, initial_state, stop_at_rail_exit
         )
         result.update(physics=physics, calc_path="python", period_retries=None, period_caps=None,
+                      state_dependent=False, fixed_fallback=fallback, friction_nodes=0,
                       solver_id=p["solver"]["method"] if result["nfev"] else "none")
         result["warnings"].insert(0, "1.6 模型仅供旧项目复现，保留旧事件处理及其局限。")
         return result
@@ -131,9 +135,22 @@ class _Flight:
         self.solvers = {}
         self.used_compiled = False
         self.period_caps = self.period_retries = 0
-        self.fixed = self.env.get("fixed_mesh", False)
-        if self.fixed and (not self.fast or self.physics != "standard"):
-            raise ProjectError("固定网格实验仅适用于已编译的标准 B 档内置模型")
+        self.friction_nodes = 0
+        # The public preset falls back. Explicit research runs must never silently
+        # substitute a different solver when the compiled backend is unavailable.
+        requested = self.q["method"] == "fixed-DOP853"
+        strict = self.env.get("fixed_mesh", False)
+        self.fixed = False
+        if (requested or strict) and self.fast and self.physics == "standard":
+            from . import _point
+
+            self.fixed = hasattr(_point, "friction_signals")
+        if strict and not self.fixed:
+            raise ProjectError("固定网格实验仅适用于当前编译版的标准 B 档内置模型")
+        self.fixed_fallback = requested and not self.fixed
+        if self.fixed_fallback:
+            self.q = dict(self.q, method="LSODA")
+            self.warnings.append("固定网格仅支持当前编译版标准 B 内置模型，本次回退 LSODA。")
         self.start = self.dynamics.evaluate(0.0, self.state, True, True)
         self.chutes = (
             self.models.recovery.chutes
@@ -505,6 +522,7 @@ class _Flight:
                 retries += 1
                 self.period_retries += 1
                 continue
+            self.friction_nodes += len(getattr(sol, "friction_nodes_s", ()))
             self.diag.max_frequency = frequency
             if rotational:
                 self.diag.max_period_fraction = max(
@@ -699,6 +717,7 @@ class _Flight:
             max_alpha_dynamic_pressure_pa=self.diag.alpha_q,
             max_dynamic_pressure_pa=self.diag.max_q,
             max_natural_frequency_rad_s=self.diag.max_frequency,
+            frequency_adjacent_discontinuity=self.diag.frequency_adjacent_discontinuity,
             minimum_static_margin_cal=self.diag.minimum_margin,
             minimum_damping_ratio=self.diag.minimum_damping
             if math.isfinite(self.diag.minimum_damping)
@@ -844,6 +863,10 @@ class _Flight:
             solver_id="+".join(self.solvers) or "none",
             period_retries=self.period_retries,
             period_caps=self.period_caps,
+            # Even without period caps, event restarts depend on the state.
+            state_dependent="fixed-DOP853" in self.solvers,
+            fixed_fallback=self.fixed_fallback,
+            friction_nodes=self.friction_nodes,
             status=FlightStatus(status).value,
             valid_subsonic=bool(self.diag.peak_mach < 0.8 and not self.out_of_range),
             statically_stable=stable,
@@ -876,6 +899,7 @@ class _Diagnostics:
         self.peak_speed = self.peak_mach = self.opening_load = self.max_alpha = 0.0
         self.alpha_time = self.alpha_q = None
         self.max_frequency = self.max_period_fraction = self.max_q = self.max_alpha_all = 0.0
+        self.frequency_adjacent_discontinuity = False
         self.minimum_damping = math.inf
         self.alpha_duration = self.impulse_proxy = self.alpha_duration_all = self.impulse_proxy_all = 0.0
         self.over10 = self.over20 = self.exposure = 0.0
@@ -921,6 +945,9 @@ class _Diagnostics:
         if not self.deployments:
             self.minimum_margin = min(self.minimum_margin, min(margins))
         if rotational:
+            self.frequency_adjacent_discontinuity |= any(
+                d.get("frequency_adjacent_discontinuity", False) for d in details
+            )
             self.minimum_damping = min(
                 self.minimum_damping,
                 min(

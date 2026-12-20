@@ -10,6 +10,7 @@ EXTRA = (
     "rocket/_providers.pxi",
     "rocket/_loads.pxi",
     "rocket/_drag.pxi",
+    "rocket/_friction.pxi",
     "rocket/fixed.py",
     "rocket/numerics.py",
     "tools/build_native.py",
