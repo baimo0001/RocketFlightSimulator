@@ -65,6 +65,11 @@ jobs:
       - name: Exercise the short-rail comparison and the fixed-grid half-step check
         run: python -m unittest discover -s tests -p test_product_controls.py -v
         if: ${{ !cancelled() }}
+      - name: Verify short-rail reporting and LSODA fallback with the accelerator disabled
+        env:
+          NEBULA_PURE_PYTHON: '1'
+        run: python -m unittest discover -s tests -p test_product_controls.py -v
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

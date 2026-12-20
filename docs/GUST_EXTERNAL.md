@@ -89,6 +89,8 @@
 
 [同一 JVM 与每次新开 JVM 的对照](REVIEW_NEXT.md#jvm-内重复与重新启动)选用三行原始输入，每种组合运行五次。先前解释执行水平差最大的一行在常规和解释模式、同一与独立 JVM 中均出现多个落点。另两行在各自组合内的落点均一致，不能据此把原因归到 JIT、共享状态或环境中的某一项。
 
+随后[在 OpenRocket 的伞降子类复用首条轨迹的步长](REVIEW_NEXT.md#在-openrocket-内直接复用候选步长)。第 40 号匹配常数阻力工况在两种 JVM 模式下均由米级分散变为五次导出坐标相同。初始末位差异仍在。试验支持步长反馈放大差异，最初的差异来源仍未查明。
+
 ## 复算
 
 [汇总与门槛](../validation/development/gust_external/report.json) · [逐例结果、两批外部事件和回放起点](../validation/development/gust_external/measurements.json.gz) · [复算程序](../tools/research/gust_external.py)

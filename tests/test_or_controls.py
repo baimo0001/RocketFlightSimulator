@@ -14,7 +14,9 @@ def read(name):
 
 
 class OpenRocketControls(unittest.TestCase):
-    def test_shared_cap_changes_entry_while_landing_cap_does_not_move_it_materially(self):
+    def test_shared_cap_changes_entry_while_landing_cap_does_not_move_it_materially(
+        self,
+    ):
         shared, landing = read("caps"), read("landing")
         self.assertEqual(tuple(shared), controls.CAPS)
         self.assertEqual(tuple(landing), controls.LANDING_CAPS)
@@ -31,6 +33,15 @@ class OpenRocketControls(unittest.TestCase):
         self.assertEqual(tightest["new"]["outside"], 0)
         self.assertEqual(tightest["full"]["outside"], 36)
         self.assertEqual(tightest["without_tumble"]["full"]["outside"], 31)
+        self.assertLess(tightest["without_tumble"]["entry_lag"]["max_s"], 0.001)
+        self.assertEqual(tightest["without_tumble"]["remaining"]["outside"], 30)
+        self.assertEqual(
+            sum(
+                tightest[k]["entry_residual"]["outside"]
+                for k in ("tumble", "without_tumble")
+            ),
+            tightest["entry_residual"]["outside"],
+        )
         self.assertLess(tightest["or_change_from_previous"]["max_s"], 0.001)
         self.assertEqual(controls.times([-0.05, 0.05, 0.049])["outside"], 2)
 

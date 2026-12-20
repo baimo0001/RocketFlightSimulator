@@ -28,7 +28,7 @@
 | 整程伞降时差 | 相对同一原存档，P95 为 **0.15762 s**，最大 **0.27495 s**，仅 66/120 严格小于 0.05 s。未通过。 |
 | 同状态回放 | 原存档部署后首个记录状态起算，P95 为 **0.08790 s**，20/120 达到或超过 0.05 s。未通过事后回放标准。 |
 
-[原始外部对照](GUST_EXTERNAL.md)始终作为验收依据。下面的试验针对已见工况。CI 通过表示能重现相应数据和判定，包括历史失败。
+[原始外部对照](GUST_EXTERNAL.md)始终作为验收依据。[完整数值矩阵](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50635222888)沿用原有判据。与 v2.0.0 历史混合表比较的[既有失败](GUST_DESCENT.md)仍保留，不能据此承诺逐行复现旧版。下面的试验针对已见工况。CI 通过表示能重现相应数据和判定，包括历史失败。
 
 ## 只改变 OpenRocket 的降落步长
 
@@ -53,7 +53,9 @@
 
 **事后分解。** 逐例用有符号的整程时差减去有符号的同状态时差，再对差值取绝对值。OpenRocket 着地时刻在相减时消去，留下“本程序整程伞降时长”减“从 OpenRocket 部署事件到首次记录的时间加本程序从该状态回放的剩余时间”。这项差值在六档中 P95 均为 **0.135154 s**，最大均为 **0.234260 s**，每档 36 例达到或超过 0.05 s。不能用两列 P95 直接相减得到此量。
 
-因此，参考端步长确实影响同状态比较。要解释剩余差异，仍须分别核对两端进入伞降时的状态、时刻以及部署至首个记录点的处理。证据不足以认定模型等价或替换原参考。
+还可以将该差值拆成两段。第一段比较从部署事件到积分入口的等待时间。第二段在两种入口下都用本程序新步进，比较剩余伞降时长。对最细档的 112 个无翻滚案例，第一段最大只差 **0.000987 s**。第二段的 P95 为 **0.123282 s**，有 30 例差值达到或超过 0.05 s。8 个翻滚案例中，7 例第一段已相差至少 0.05 s。分段计算保留正负号，两段可能相互抵消，不能把超限例数相加。
+
+因此，参考端步长确实影响同状态比较。下一步应先核对无翻滚案例的部署高度、速度与进入伞降的时刻，另查翻滚后的事件与记录间隔。证据不足以认定模型等价或替换原参考。
 
 ## JVM 内重复与重新启动
 
@@ -67,6 +69,36 @@
 | `-Xint` | 每次新 JVM | 4 | 4 | 0.60623 | 0.01797 |
 
 另外两行 `prospective_26_geometry` 和 `prospective_01_matched` 在各自每格内有 2 种和 3 种部署状态，导出落点均只有一种，着地时间最大差不超过 3.2×10⁻¹³ s。重复同一行已能观察到变化，无须先处理其他行或开启 JIT。新 JVM 也有差异，尚不能区分进程内状态、初始化、随机量或环境的作用。三行均为指定样本，不能用它们估算总体发生率。
+
+## 入口微小差异怎样传到落点
+
+先用[同批 60 条已记录入口](../validation/development/controls/spread.json)在本程序做事后回放。每格保留五次各自的完整部署状态。运行旧步进，再用第一条旧轨迹的步进时刻重算每个入口的受力和着地根，最后用当前步进独立复算。每格首条轨迹的原步进和复用步长结果须完全一致。下表列第 40 号匹配常数阻力工况的最大两两距离，单位均为 m。
+
+| 条件 | 部署位置 | 旧步进落点 | 复用首条步长的落点 | 新步进落点 |
+|---|---:|---:|---:|---:|
+| 常规，同一 JVM | 4.89×10⁻¹³ | 0.9393 | 4.26×10⁻¹³ | 3.06×10⁻¹³ |
+| 常规，每次新 JVM | 7.78×10⁻¹³ | 1.4680 | 7.29×10⁻¹³ | 4.76×10⁻¹³ |
+| 解释，同一 JVM | 3.70×10⁻¹³ | 1.5411 | 5.71×10⁻¹³ | 4.56×10⁻¹³ |
+| 解释，每次新 JVM | 4.08×10⁻¹³ | 1.2843 | 4.56×10⁻¹³ | 6.83×10⁻¹³ |
+
+另外两行的三种计算方法在全部格内的最大水平差均低于 10⁻¹² m。本程序旧步进受末位变化影响，换平台重新运行未必能重现相同的米数。
+
+### 在 OpenRocket 内直接复用候选步长
+
+上述事后回放只操作本程序。为检验外部程序是否也有相同的放大过程，先[登记追加对照](https://github.com/baimo0001/RocketFlightSimulator/commit/5b2be38049c874ee36bf70c141bc31b8cde4c8e3)，再用[单独的记录与复用代码](../tools/research/or_feedback.py)重编译上文同一个 Java 类。上限保留 0.5 s。三个编号、常规和解释执行各一个独立 JVM，每个 JVM 依次从头跑十份同一输入。第 1、3、5、7、9 次正常选步，第 2、4、6、8、10 次只复用第 1 次的候选步长。所有时刻的状态、受力和最终着地根均单独计算。
+
+[逐步记录](../validation/development/controls/feedback.json.gz)保存这 60 次新运行的每步起点时刻、自主建议步长和着地修正前实际采用的步长。以下为第 40 号匹配常数阻力工况，每组五次的最大两两差。落点为 Java 辅助程序的导出精度，0 表示导出的坐标相同。
+
+| JVM | 选步 | 部署位置差 / m | 部署速度差 / (m/s) | 落点差 / m | 着地时差 / s |
+|---|---|---:|---:|---:|---:|
+| 常规 | 自主 | 6.85×10⁻¹³ | 1.60×10⁻¹³ | 0.65254 | 0.01630 |
+| 常规 | 复用 | 5.09×10⁻¹³ | 1.13×10⁻¹³ | 0 | 4.26×10⁻¹⁴ |
+| 解释 | 自主 | 7.38×10⁻¹³ | 1.26×10⁻¹³ | 1.31346 | 0.00822 |
+| 解释 | 复用 | 3.83×10⁻¹³ | 1.07×10⁻¹³ | 0 | 5.68×10⁻¹⁴ |
+
+自主选步时，将五次计算的同序候选步长取最大减最小。第 2 步首次出现差异，常规和解释执行分别为 3.24×10⁻¹⁶ s、1.65×10⁻¹⁶ s。第 142 步两者首次超过 1 ms，分别为 4.872 ms 和 1.076 ms。此时首条轨迹的仿真时刻约为 22.82 s，远早于着地。代码输出的 index 从零开始。
+
+第 1 号和第 26 号工况在两种执行模式下，各组内导出的坐标均一致，自主选步时均未出现大于 1 ms 的步长差。第 40 号工况在复用步长后，初始微小差异依然存在，米级落点差消失。这支持伞降步长反馈放大末位差异的解释。两组交替运行，各自重算上升段，无法保证入口完全相同。试验没有定位最初产生浮点差异的指令，也不能说明整个 120 例的差异都由同一个原因产生。
 
 ## 独立实飞单列
 
@@ -90,8 +122,9 @@ Python 3.12，仓库根目录。以下命令只读存档、复核指纹和计算
 python -m tools.research.or_controls caps
 python -m tools.research.or_controls landing
 python -m tools.research.or_controls jvm
+python -m tools.research.or_feedback
 python -m tools.research.gust_external --archive validation/development/controls/external
-python -m pytest -q tests/test_or_controls.py tests/test_controls_archive.py
+python -m pytest -q tests/test_or_controls.py tests/test_controls_archive.py tests/test_or_feedback.py
 ```
 
 本机重跑使用编译扩展。千次计时需要 Tk，五种文件回环需要 v2.0.0 的 Git 对象。Java 复测须准备相同指纹的 JAR，缩步另需上文链接的 AbstractEulerStepper.java 源文件。每次选择新目录或新文件。原版 JAR、上游源码与编译类均未打入应用。
@@ -107,4 +140,6 @@ python -m tools.research.gust_external --output outputs/new-development
 python -m tools.research.or_controls caps --jar "$OR_JAR" --source "$OR_SOURCE" --output outputs/new-caps.json.gz
 python -m tools.research.or_controls landing --jar "$OR_JAR" --source "$OR_SOURCE" --output outputs/new-landing.json.gz
 python -m tools.research.or_controls jvm --jar "$OR_JAR" --output outputs/new-jvm.json.gz
+python -m tools.research.deployment_spread
+python -m tools.research.or_feedback --jar "$OR_JAR" --source "$OR_SOURCE" --output outputs/new-feedback.json.gz
 ```

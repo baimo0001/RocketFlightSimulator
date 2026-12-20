@@ -2,6 +2,7 @@
 
 import csv
 from copy import deepcopy
+import os
 from pathlib import Path
 import tempfile
 import threading
@@ -22,6 +23,10 @@ from rocket.notice_rates import by_angle, channels, flags
 from rocket.numerics import with_preset
 from rocket.project import default_project, ProjectError
 from rocket.wind import ProfileWind
+
+
+def native_enabled():
+    return Point is not None and os.environ.get("NEBULA_PURE_PYTHON") != "1"
 
 
 def flight(x=0.0, h=0.0, t=0.0):
@@ -116,7 +121,6 @@ class NearGround(unittest.TestCase):
         self.assertNotIn("near_ground_distance_m", a)
         self.assertIn("未取得可比较的落点", "".join(summary_lines(a)))
 
-    @unittest.skipUnless(Point, "optional extension")
     def test_background_comparison_preserves_35_and_matches_the_ramp_archive(self):
         from rocket.desktop_jobs import FlightWorkers
         from rocket.pipeline import run_project
@@ -134,6 +138,17 @@ class NearGround(unittest.TestCase):
             workers.close()
         self.assertEqual(set(pairs), {"profile", "damping", "near_ground"})
         xy = [f["east_m"], f["north_m"]]
+        if not native_enabled():
+            self.assertTrue(f["fixed_fallback"])
+            self.assertEqual((f["calc_path"], f["solver_id"]), ("python", "LSODA"))
+            fast = run_project(with_preset(p, "fast"))["flight"]
+            self.assertEqual(xy, [fast["east_m"], fast["north_m"]])
+            other = fast["assessment"]["risk"]["pairs"]["near_ground"]
+            self.assertGreater(other["distance_m"], 0)
+            self.assertEqual(pairs["near_ground"], other)
+            return
+        self.assertFalse(f["fixed_fallback"])
+        self.assertEqual((f["calc_path"], f["solver_id"]), ("compiled", grid.METHOD))
         self.assertLess(math.dist(xy, run_at(baseline, 0.0, "fixed")["xy"]), 1e-6)
         self.assertAlmostEqual(
             pairs["near_ground"]["distance_m"],
@@ -232,7 +247,6 @@ class HalfStep(unittest.TestCase):
         self.assertEqual(checks["compared"], 0)
         self.assertIsNone(checks["max_horizontal_mm"])
 
-    @unittest.skipUnless(Point, "optional extension")
     def test_real_trial_export_and_stream_match(self):
         from rocket.dispersion_report import export_dispersion
         from rocket.dispersion_ui import _summary
@@ -252,7 +266,15 @@ class HalfStep(unittest.TestCase):
         stats = report["summary"]
         self.assertEqual(stats["near_ground"]["assessed"], 2)
         self.assertGreater(stats["near_ground"]["median_m"], 0.0)
-        self.assertEqual(stats["grid_check"]["compared"], 1)
+        expected = 1 if native_enabled() else 0
+        checks = stats["grid_check"]
+        self.assertEqual(checks["sampled"], 1)
+        self.assertEqual(checks["compared"], expected)
+        if not native_enabled():
+            self.assertEqual(checks["status"], "unassessed")
+            self.assertEqual(checks["fallback_trials"], 2)
+            self.assertEqual(len(checks["fallback_indices"]), 1)
+            self.assertIsNone(checks["max_horizontal_mm"])
         stream = []
         streamed = run_dispersion(p, dict(c, workers=2), trial_sink=stream.append)
         self.assertEqual(streamed["summary"]["grid_check"], stats["grid_check"])
@@ -264,5 +286,7 @@ class HalfStep(unittest.TestCase):
                 self.assertIn("近地风剖面", text)
             with (Path(folder) / "trials.csv").open(encoding="utf-8-sig") as src:
                 rows = list(csv.DictReader(src))
-            self.assertEqual(sum(bool(r["grid_check_horizontal_mm"]) for r in rows), 1)
+            self.assertEqual(
+                sum(bool(r["grid_check_horizontal_mm"]) for r in rows), expected
+            )
             self.assertTrue(all(float(r["near_ground_distance_m"]) > 0.0 for r in rows))

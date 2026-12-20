@@ -352,9 +352,24 @@ def cap_summary(batches, landing=False):
             subset = [
                 i for i, r in enumerate(base) if ("TUMBLE" in r["events"]) == tumble
             ]
+            # Split the residual on each row into the event-to-entry lag
+            # difference and the remaining descent under the same app clock.
+            lag, remaining = [], []
+            for i in subset:
+                a, r, m = local[i], batch["rows"][i], replay[i]
+                lag.append(
+                    (a["entry"][0] - a["t_dep"])
+                    - (m["start_s"] - r["events"]["RECOVERY_DEVICE_DEPLOYMENT"])
+                )
+                remaining.append(
+                    (a["t_land"] - a["entry"][0]) - (m["new"] - m["start_s"])
+                )
             row[label] = dict(
                 count=len(subset),
                 full=times([errors[i]["descent_abs_s"] for i in subset]),
+                entry_lag=times(lag),
+                remaining=times(remaining),
+                entry_residual=times([a + b for a, b in zip(lag, remaining, strict=True)]),
                 matched=times(
                     [replay[i]["new"] - replay[i]["or_land"] for i in subset]
                 ),
