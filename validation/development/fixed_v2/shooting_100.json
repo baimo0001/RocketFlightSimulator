@@ -1,0 +1,969 @@
+{
+  "protocol": "1075f3c830536f1b459c44d8972f628128ed2ef3",
+  "system": "Darwin",
+  "arch": "arm64",
+  "python": "3.12.11",
+  "numpy": "1.26.4",
+  "scipy": "1.14.1",
+  "commit": "3fccef97c9e09abbc5eeb8792e2d4001360790a7",
+  "run": null,
+  "source_sha256": {
+    "mesh_shooting.py": "98da58dfd28163dbe0342a3f9e510a78b31bf6cb1a6121ac6bcd8f64b76c18f1",
+    "fixed.py": "e6fb49f5fceda62d5a47d3b4bf8c6c3c06d21741ad4a76e6ce195d479f28e56b",
+    "kernel.py": "0ed55624ab8c88dde82df83e65ec97c0c8a5c5440a946e45bc743001d61e006e",
+    "_friction.pxi": "ed98f995e87981e0609e65ca2eb2a294c70fc42ca40ca35d9c90b7c55d890c76",
+    "_point.pyx": "d178feadeaaa6139bb8fcb2f3ba5b55f861c72136fced9786efe1ff3f97f263b",
+    "_drag.pxi": "4141d67516c354863bcd74b0a0299f1ae193fd6ca4d2c8d957e5366b15c6c110"
+  },
+  "rows": [
+    {
+      "index": 100,
+      "project_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+      "body_hash": "26a5b28694a8c7124ac41be24bee57dd342125f6546836b12511a072da477670",
+      "env": {
+        "cg_shift_m": 0.07569032689549583
+      },
+      "target_margin_cal": 0.1,
+      "gust": false,
+      "hermite": {
+        "sample_count": 190,
+        "first_s": 0.35620911442409686,
+        "last_s": 7.3492091144240925,
+        "h_vs_half": {
+          "position_m": 1.759792332756897e-08,
+          "velocity_m_s": 3.220760929949568e-08,
+          "axis": 1.7766452072362257e-10,
+          "omega_rad_s": 2.3664699264650952e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 7.170930516053886e-13,
+          "burnout_s": 0.0,
+          "apogee_s": 4.053872793008395e-09,
+          "deployment_s": 4.053872793008395e-09,
+          "landing_s": 3.17943715799629e-09
+        },
+        "half_vs_quarter": {
+          "position_m": 2.3477148510351e-08,
+          "velocity_m_s": 3.276438823522227e-08,
+          "axis": 2.302969013175169e-10,
+          "omega_rad_s": 9.723780826437878e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 2.7922109069322687e-14,
+          "burnout_s": 0.0,
+          "apogee_s": 3.099766665570769e-09,
+          "deployment_s": 3.099766665570769e-09,
+          "landing_s": 4.8568864485787344e-09
+        },
+        "against_adaptive": [
+          {
+            "position_m": 4.37407975540929e-08,
+            "velocity_m_s": 6.371685761456982e-08,
+            "axis": 3.836254851664123e-10,
+            "omega_rad_s": 2.5428497677865935e-09,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.327332688205729e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 7.0186318978926465e-09,
+            "deployment_s": 7.0186318978926465e-09,
+            "landing_s": 8.580435917338036e-09
+          },
+          {
+            "position_m": 2.6159879144142467e-08,
+            "velocity_m_s": 3.1516237756662475e-08,
+            "axis": 2.05965026758751e-10,
+            "omega_rad_s": 9.226264692063983e-10,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2556233830451902e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 2.9647591048842514e-09,
+            "deployment_s": 2.9647591048842514e-09,
+            "landing_s": 5.400998759341746e-09
+          },
+          {
+            "position_m": 4.930964664642364e-09,
+            "velocity_m_s": 1.7706116484091307e-09,
+            "axis": 2.4382027967943583e-11,
+            "omega_rad_s": 4.9751928908086196e-11,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2528311721382579e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.3500756068651754e-10,
+            "deployment_s": 1.3500756068651754e-10,
+            "landing_s": 5.441123107630119e-10
+          }
+        ],
+        "position_check": {
+          "below_floor": true,
+          "nondecreasing_levels": []
+        },
+        "observed_order": {
+          "position_m": -0.41585200084122426,
+          "velocity_m_s": -0.024727017908192647,
+          "axis": -0.3743393929667805,
+          "omega_rad_s": 1.283147307591509,
+          "ignition_s": null,
+          "liftoff_s": null,
+          "rail_exit_s": null,
+          "burnout_s": null,
+          "apogee_s": 0.3871411980500885,
+          "deployment_s": 0.3871411980500885,
+          "landing_s": -0.6112603632617961
+        },
+        "exploratory_legacy_order": true,
+        "flights": [
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 45849,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 1,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442409685,
+              1.5,
+              6.850707360546599,
+              7.350707360546599,
+              53.507707513661195
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 91665,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 2,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442337975,
+              1.5,
+              6.8507073646004715,
+              7.3507073646004715,
+              53.50770751684063
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 183345,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 4,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442335183,
+              1.5,
+              6.850707367700238,
+              7.350707367700238,
+              53.50770752169752
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 28590,
+            "state_dependent": false,
+            "friction_nodes": 0,
+            "refine": 0,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144108235,
+              1.5,
+              6.850707367565231,
+              7.350707367565231,
+              53.50770752224163
+            ]
+          }
+        ],
+        "inserted_nodes": []
+      },
+      "shooting_only": {
+        "sample_count": 190,
+        "first_s": 0.3562091144236978,
+        "last_s": 7.349209114423694,
+        "h_vs_half": {
+          "position_m": 2.6578981754201047e-09,
+          "velocity_m_s": 2.5207534984420682e-08,
+          "axis": 1.0167100382086354e-10,
+          "omega_rad_s": 2.3664565100874575e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 3.1835645231126364e-13,
+          "burnout_s": 0.0,
+          "apogee_s": 5.596323404688519e-11,
+          "deployment_s": 5.596323404688519e-11,
+          "landing_s": 9.452847393731645e-10
+        },
+        "half_vs_quarter": {
+          "position_m": 1.1142933707279038e-08,
+          "velocity_m_s": 8.014653505720693e-09,
+          "axis": 8.07738734483799e-11,
+          "omega_rad_s": 2.832846474486497e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 2.7700064464397656e-14,
+          "burnout_s": 0.0,
+          "apogee_s": 6.105320693450267e-10,
+          "deployment_s": 6.105320693450267e-10,
+          "landing_s": 2.339085369840177e-09
+        },
+        "against_adaptive": [
+          {
+            "position_m": 1.156734429132834e-08,
+            "velocity_m_s": 2.3730772179334384e-08,
+            "axis": 1.0237192562356347e-10,
+            "omega_rad_s": 2.542836558305273e-09,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2874257215855778e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 5.314770845643579e-10,
+            "deployment_s": 5.314770845643579e-10,
+            "landing_s": 1.938026628067746e-09
+          },
+          {
+            "position_m": 1.3848402873660505e-08,
+            "velocity_m_s": 6.763932542132423e-09,
+            "axis": 5.645571932934911e-11,
+            "omega_rad_s": 2.3353004949652627e-10,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2555900763544514e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 4.755138505174727e-10,
+            "deployment_s": 4.755138505174727e-10,
+            "landing_s": 2.8833113674409105e-09
+          },
+          {
+            "position_m": 4.931078187410694e-09,
+            "velocity_m_s": 1.7706035276961104e-09,
+            "axis": 2.4382683407725733e-11,
+            "omega_rad_s": 4.975496143280779e-11,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2528200699080116e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.3501821882755394e-10,
+            "deployment_s": 1.3501821882755394e-10,
+            "landing_s": 5.442259976007335e-10
+          }
+        ],
+        "position_check": {
+          "below_floor": true,
+          "nondecreasing_levels": []
+        },
+        "observed_order": {
+          "position_m": -2.067771374013883,
+          "velocity_m_s": 1.653142990232562,
+          "axis": 0.33194765727682574,
+          "omega_rad_s": 3.0624040865778666,
+          "ignition_s": null,
+          "liftoff_s": null,
+          "rail_exit_s": null,
+          "burnout_s": null,
+          "apogee_s": -3.4475158358657527,
+          "deployment_s": -3.4475158358657527,
+          "landing_s": -1.3071236472562326
+        },
+        "exploratory_legacy_order": true,
+        "flights": [
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 46082,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 1,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144236978,
+              1.5,
+              6.8507073670337535,
+              7.3507073670337535,
+              53.507707520303605
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 91873,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 2,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144233794,
+              1.5,
+              6.850707367089717,
+              7.350707367089717,
+              53.50770751935832
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 183540,
+            "state_dependent": true,
+            "friction_nodes": 0,
+            "refine": 4,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144233517,
+              1.5,
+              6.850707367700249,
+              7.350707367700249,
+              53.507707521697405
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 28590,
+            "state_dependent": false,
+            "friction_nodes": 0,
+            "refine": 0,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144108235,
+              1.5,
+              6.850707367565231,
+              7.350707367565231,
+              53.50770752224163
+            ]
+          }
+        ],
+        "inserted_nodes": []
+      },
+      "shooting_and_friction": {
+        "sample_count": 190,
+        "first_s": 0.35620911442339276,
+        "last_s": 7.349209114423388,
+        "h_vs_half": {
+          "position_m": 3.6554288201078195e-09,
+          "velocity_m_s": 2.575146300466187e-08,
+          "axis": 1.0166297657118579e-10,
+          "omega_rad_s": 2.3664456025448146e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 1.6170398353665405e-13,
+          "burnout_s": 0.0,
+          "apogee_s": 2.788880237858393e-13,
+          "deployment_s": 2.788880237858393e-13,
+          "landing_s": 1.1467093941064377e-09
+        },
+        "half_vs_quarter": {
+          "position_m": 9.16945180898847e-10,
+          "velocity_m_s": 3.1524363457830117e-09,
+          "axis": 1.0087263357938271e-11,
+          "omega_rad_s": 1.665018741601347e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 5.029310301551959e-14,
+          "burnout_s": 0.0,
+          "apogee_s": 8.171241461241152e-14,
+          "deployment_s": 8.171241461241152e-14,
+          "landing_s": 2.870947923838685e-10
+        },
+        "against_adaptive": [
+          {
+            "position_m": 4.9246525156712414e-09,
+            "velocity_m_s": 3.033330997920287e-08,
+            "axis": 1.0235608263469709e-10,
+            "omega_rad_s": 2.5428152394362057e-09,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2569223439840016e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.4495160627348014e-10,
+            "deployment_s": 1.4495160627348014e-10,
+            "landing_s": 3.5502978334989166e-10
+          },
+          {
+            "position_m": 4.893643998985422e-09,
+            "velocity_m_s": 4.582933133693137e-09,
+            "axis": 1.5970864414280225e-11,
+            "omega_rad_s": 1.7636967039200537e-10,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2407519456303362e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.4523049429726598e-10,
+            "deployment_s": 1.4523049429726598e-10,
+            "landing_s": 7.91679610756546e-10
+          },
+          {
+            "position_m": 4.9027106413631315e-09,
+            "velocity_m_s": 1.7606941864552237e-09,
+            "axis": 2.5502789766484335e-11,
+            "omega_rad_s": 5.3502469890972077e-11,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2457812559318882e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.4514878188265357e-10,
+            "deployment_s": 1.4514878188265357e-10,
+            "landing_s": 5.045848183726775e-10
+          }
+        ],
+        "position_check": {
+          "below_floor": true,
+          "nondecreasing_levels": []
+        },
+        "observed_order": {
+          "position_m": 1.99513326863054,
+          "velocity_m_s": 3.030115252757487,
+          "axis": 3.333187642792691,
+          "omega_rad_s": 3.8291114376384825,
+          "ignition_s": null,
+          "liftoff_s": null,
+          "rail_exit_s": null,
+          "burnout_s": null,
+          "apogee_s": null,
+          "deployment_s": null,
+          "landing_s": 1.997900754511987
+        },
+        "exploratory_legacy_order": true,
+        "flights": [
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 48527,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 1,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442339274,
+              1.5,
+              6.850707367710182,
+              7.350707367710182,
+              53.50770752259666
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 96539,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 2,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442323104,
+              1.5,
+              6.850707367710461,
+              7.350707367710461,
+              53.50770752144995
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 192467,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 4,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442328133,
+              1.5,
+              6.850707367710379,
+              7.350707367710379,
+              53.507707521737046
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 28590,
+            "state_dependent": false,
+            "friction_nodes": 0,
+            "refine": 0,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144108235,
+              1.5,
+              6.850707367565231,
+              7.350707367565231,
+              53.50770752224163
+            ]
+          }
+        ],
+        "inserted_nodes": [
+          {
+            "refine": 1,
+            "phase": "rail",
+            "time_s": 0.19266932627785846,
+            "mach": 0.034222948252890656,
+            "reynolds": 677649.0543327633
+          },
+          {
+            "refine": 1,
+            "phase": "coast",
+            "time_s": 5.665216238232798,
+            "mach": 0.03491746299732116,
+            "reynolds": 677649.054332764
+          },
+          {
+            "refine": 2,
+            "phase": "rail",
+            "time_s": 0.19266932627768985,
+            "mach": 0.03422294825289066,
+            "reynolds": 677649.0543327634
+          },
+          {
+            "refine": 2,
+            "phase": "coast",
+            "time_s": 5.665216238233075,
+            "mach": 0.03491746299732123,
+            "reynolds": 677649.0543327633
+          },
+          {
+            "refine": 4,
+            "phase": "rail",
+            "time_s": 0.19266932627774208,
+            "mach": 0.03422294825289068,
+            "reynolds": 677649.0543327635
+          },
+          {
+            "refine": 4,
+            "phase": "coast",
+            "time_s": 5.665216238232995,
+            "mach": 0.034917462997321194,
+            "reynolds": 677649.0543327637
+          }
+        ]
+      },
+      "friction_only": {
+        "sample_count": 190,
+        "first_s": 0.35620911442379194,
+        "last_s": 7.349209114423788,
+        "h_vs_half": {
+          "position_m": 1.6597926772952025e-08,
+          "velocity_m_s": 3.166403812350635e-08,
+          "axis": 1.71410974124063e-10,
+          "omega_rad_s": 2.3664586697598535e-09,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 5.604960939820103e-13,
+          "burnout_s": 0.0,
+          "apogee_s": 3.998190223342135e-09,
+          "deployment_s": 3.998190223342135e-09,
+          "landing_s": 2.9778348675790767e-09
+        },
+        "half_vs_quarter": {
+          "position_m": 1.3268163045388033e-08,
+          "velocity_m_s": 2.6795188528073403e-08,
+          "axis": 1.5960786149409122e-10,
+          "omega_rad_s": 7.458062909514715e-10,
+          "ignition_s": 0.0,
+          "liftoff_s": 0.0,
+          "rail_exit_s": 5.012656956182582e-14,
+          "burnout_s": 0.0,
+          "apogee_s": 2.4891511074542905e-09,
+          "deployment_s": 2.4891511074542905e-09,
+          "landing_s": 2.804910081977141e-09
+        },
+        "against_adaptive": [
+          {
+            "position_m": 3.2328292339386505e-08,
+            "velocity_m_s": 5.710900831683603e-08,
+            "axis": 3.055617527764029e-10,
+            "omega_rad_s": 2.542828097070137e-09,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2968404128343991e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 6.342204983411648e-09,
+            "deployment_s": 6.342204983411648e-09,
+            "landing_s": 6.287322662501538e-09
+          },
+          {
+            "position_m": 1.573869647146684e-08,
+            "velocity_m_s": 2.5450098060319643e-08,
+            "axis": 1.3415634675327337e-10,
+            "omega_rad_s": 6.923077925478142e-10,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.240790803436198e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 2.3440147600695127e-09,
+            "deployment_s": 2.3440147600695127e-09,
+            "landing_s": 3.309487794922461e-09
+          },
+          {
+            "position_m": 4.902739065057302e-09,
+            "velocity_m_s": 1.7607083984389474e-09,
+            "axis": 2.550192321858856e-11,
+            "omega_rad_s": 5.349879478551309e-11,
+            "ignition_s": 0.0,
+            "liftoff_s": 0.0,
+            "rail_exit_s": 1.2458034603923807e-11,
+            "burnout_s": 0.0,
+            "apogee_s": 1.4513634738477776e-10,
+            "deployment_s": 1.4513634738477776e-10,
+            "landing_s": 5.045777129453199e-10
+          }
+        ],
+        "position_check": {
+          "below_floor": true,
+          "nondecreasing_levels": []
+        },
+        "observed_order": {
+          "position_m": 0.32303440166706926,
+          "velocity_m_s": 0.2408712877716081,
+          "axis": 0.10292776372088368,
+          "omega_rad_s": 1.665856854049292,
+          "ignition_s": null,
+          "liftoff_s": null,
+          "rail_exit_s": null,
+          "burnout_s": null,
+          "apogee_s": 0.6836932995096293,
+          "deployment_s": 0.6836932995096293,
+          "landing_s": 0.08630923056193054
+        },
+        "exploratory_legacy_order": true,
+        "flights": [
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 48321,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 1,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144237919,
+              1.5,
+              6.850707361223026,
+              7.350707361223026,
+              53.50770751595431
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 96294,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 2,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442323143,
+              1.5,
+              6.850707365221216,
+              7.350707365221216,
+              53.50770751893214
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "fixed-DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 192368,
+            "state_dependent": true,
+            "friction_nodes": 2,
+            "refine": 4,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.33920911442328155,
+              1.5,
+              6.850707367710367,
+              7.350707367710367,
+              53.50770752173705
+            ]
+          },
+          {
+            "status": "landed",
+            "calc_path": "compiled",
+            "solver_id": "DOP853",
+            "period_caps": 0,
+            "period_retries": 0,
+            "nfev": 28590,
+            "state_dependent": false,
+            "friction_nodes": 0,
+            "refine": 0,
+            "solver_hash": "cc254440954d3df4d935370f974847f714e90f3d150c35f6ca1e3cf4b9eea0dc",
+            "events": [
+              "ignition",
+              "liftoff",
+              "rail_exit",
+              "burnout",
+              "apogee",
+              "deployment",
+              "landing"
+            ],
+            "times_s": [
+              0.0,
+              0.005525487870403544,
+              0.3392091144108235,
+              1.5,
+              6.850707367565231,
+              7.350707367565231,
+              53.50770752224163
+            ]
+          }
+        ],
+        "inserted_nodes": [
+          {
+            "refine": 1,
+            "phase": "rail",
+            "time_s": 0.19266932627825573,
+            "mach": 0.034222948252890704,
+            "reynolds": 677649.0543327642
+          },
+          {
+            "refine": 1,
+            "phase": "coast",
+            "time_s": 5.66521623823217,
+            "mach": 0.03491746299732082,
+            "reynolds": 677649.0543327631
+          },
+          {
+            "refine": 2,
+            "phase": "rail",
+            "time_s": 0.1926693262776905,
+            "mach": 0.034222948252890704,
+            "reynolds": 677649.0543327641
+          },
+          {
+            "refine": 2,
+            "phase": "coast",
+            "time_s": 5.665216238233075,
+            "mach": 0.03491746299732123,
+            "reynolds": 677649.0543327633
+          },
+          {
+            "refine": 4,
+            "phase": "rail",
+            "time_s": 0.192669326277742,
+            "mach": 0.034222948252890635,
+            "reynolds": 677649.0543327628
+          },
+          {
+            "refine": 4,
+            "phase": "coast",
+            "time_s": 5.665216238232995,
+            "mach": 0.034917462997321194,
+            "reynolds": 677649.0543327637
+          }
+        ]
+      }
+    }
+  ],
+  "rows_sha256": "564cad439117097131de8b892af7553fc760bf3401d21ee2d5a6f9e5baef32ed"
+}
