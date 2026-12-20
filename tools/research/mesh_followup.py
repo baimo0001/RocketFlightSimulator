@@ -9,6 +9,10 @@ from pathlib import Path
 import platform
 from statistics import median
 from time import perf_counter
+from unittest.mock import patch
+
+import numpy as np
+from rocket import fixed
 
 from rocket.kernel import _Flight
 from rocket.motor import build_motor
@@ -20,6 +24,7 @@ from tools.verify_diagnostics import compare, snapshot
 from tools.verify_mesh import project as original
 
 INDICES = list(range(140, 220))
+EXTENDED = list(range(140, 280))
 METHODS = ("reference", "original", "candidate")
 LIMITS = {"boost": 0.000125, "coast": 0.00025, "delay": 0.00025}
 SYSTEMS = {
@@ -30,7 +35,7 @@ SYSTEMS = {
 
 
 def project(index):
-    if index not in INDICES:
+    if index not in EXTENDED:
         raise ValueError("Outside the declared cohort")
     p = fixture(202000 + index, "matrix")
     p["solver"].update(max_time_s=180.0, method="DOP853", rtol=1e-10, atol=1e-12)
@@ -41,6 +46,21 @@ def project(index):
     if index < 160 and p != original(index)[1]:
         raise ValueError("Changed historical project")
     return p
+
+
+def crossing_cells(times, details):
+    """Return the left edge of each cell intersecting the discontinuous low-Mach gate."""
+    above = np.array([item["alpha"] > math.pi / 4 for item in details])
+    low = np.array([item["mach"] < 0.05 for item in details])
+    return times[:-1][(above[:-1] != above[1:]) & (low[:-1] | low[1:])]
+
+
+def subdivide(times, starts):
+    mask = np.isin(times[:-1], starts)
+    if not mask.any():
+        return times
+    extra = np.linspace(times[:-1][mask], times[1:][mask], 256, endpoint=False, axis=1)
+    return np.sort(np.concatenate((times, extra[:, 1:].ravel())))
 
 
 class Trial(_Flight):
@@ -54,6 +74,26 @@ class Trial(_Flight):
         sol = super().integrate(
             rhs, target, phase, on_rail, functions, names, step, rtol, atol
         )
+        if self.policy == "candidate" and self.boundary and phase in LIMITS:
+            details = [
+                self.fast(t, y, True) for t, y in zip(sol.t, sol.y.T, strict=True)
+            ]
+            cells = crossing_cells(sol.t, details)
+            if cells.size:
+                self.crossings.extend(cells.tolist())
+                original_mesh = fixed.mesh
+
+                def aligned(*args):
+                    return subdivide(original_mesh(*args), cells)
+
+                # Process-local research instrumentation. Only the re-integrated segment
+                # is passed to event handling, midpoint diagnostics and the period guard.
+                with patch.object(fixed, "mesh", aligned):
+                    final = super().integrate(
+                        rhs, target, phase, on_rail, functions, names, step, rtol, atol
+                    )
+                self.extra_calls += sol.nfev
+                sol = final
         if phase in LIMITS:
             maximum = max(
                 (float(b - a) for a, b in zip(sol.t[:-1], sol.t[1:], strict=True)),
@@ -63,7 +103,7 @@ class Trial(_Flight):
         return sol
 
 
-def simulate(p, motor, policy):
+def simulate(p, motor, policy, boundary=False):
     if policy not in METHODS:
         raise ValueError(policy)
     start = perf_counter()
@@ -73,10 +113,16 @@ def simulate(p, motor, policy):
     run.fixed = policy != "reference"
     run.policy = policy
     run.maxima = {}
+    run.boundary = boundary and policy == "candidate"
+    run.crossings = []
+    run.extra_calls = 0
     status = run.advance(False)
     f = snapshot(run.result(status, None))
     f.update(
         policy=policy,
+        boundary=run.boundary,
+        crossing_starts_s=run.crossings,
+        provisional_nfev=run.extra_calls,
         seconds=perf_counter() - start,
         nfev=run.nfev,
         max_steps_s=run.maxima,
@@ -84,7 +130,7 @@ def simulate(p, motor, policy):
     return f
 
 
-def measure(index):
+def measure(index, boundary=False):
     p = project(index)
     m = build_motor(p)
     row = dict(
@@ -96,14 +142,15 @@ def measure(index):
     )
     start = index % 3
     for policy in METHODS[start:] + METHODS[:start]:
-        row[policy] = simulate(p, m, policy)
+        row[policy] = simulate(p, m, policy, boundary)
     return row
 
 
-def validate(rows):
-    if [r["index"] for r in rows] != INDICES or len(
+def validate(rows, boundary=False):
+    expected_indices = EXTENDED if boundary else INDICES
+    if [r["index"] for r in rows] != expected_indices or len(
         {r["body_hash"] for r in rows}
-    ) != 80:
+    ) != len(expected_indices):
         raise ValueError("Missing or duplicate case")
     for r in rows:
         p = project(r["index"])
@@ -116,6 +163,8 @@ def validate(rows):
             raise ValueError("Project drift")
         for method in METHODS:
             f = r[method]
+            if f.get("boundary", False) != (boundary and method == "candidate"):
+                raise ValueError("Wrong experimental grid")
             expected = (
                 "DOP853" if method == "reference" else "fixed-DOP853"
             ) + "+descent23"
@@ -177,24 +226,30 @@ def group(rows, method):
         caps=sum(r[method]["period_caps"] > 0 for r in rows),
         retries=stats["period_retry_flights"],
         median_s=median(r[method]["seconds"] for r in rows),
-        median_nfev=median(r[method]["nfev"] for r in rows),
+        median_nfev=median(
+            r[method]["nfev"] + r[method].get("provisional_nfev", 0) for r in rows
+        ),
+        boundary_flights=sum(bool(r[method].get("crossing_starts_s")) for r in rows),
         deltas=diffs,
     )
 
 
 def groups(rows, method):
-    return {
+    result = {
         "original_20": group(rows[:20], method),
-        "additional_60": group(rows[20:], method),
+        "additional_60": group(rows[20:80], method),
     }
+    if len(rows) > 80:
+        result["second_60"] = group(rows[80:], method)
+    return result
 
 
-def analyze(rows):
-    validate(rows)
+def analyze(rows, boundary=False):
+    validate(rows, boundary)
     return {k: groups(rows, k) for k in METHODS[1:]}
 
 
-def collect(folder):
+def collect(folder, boundary=False):
     sources, reports, pairs = {}, {}, {}
     for name in PLATFORMS:
         data = json.loads((folder / (name + ".json")).read_bytes())
@@ -202,7 +257,7 @@ def collect(folder):
             raise ValueError(name)
         rows = data["rows"]
         sources[name] = rows
-        reports[name] = analyze(rows)
+        reports[name] = analyze(rows, boundary)
     for a, b in combinations(PLATFORMS, 2):
         rows = [
             dict(index=x["index"], reference=x["candidate"], candidate=y["candidate"])
@@ -230,16 +285,18 @@ if __name__ == "__main__":
     cli.add_argument("output", type=Path)
     cli.add_argument("--workers", type=int, default=3)
     cli.add_argument("--collect", type=Path)
+    cli.add_argument("--boundary", action="store_true")
     args = cli.parse_args()
     if args.collect:
-        data = collect(args.collect)
+        data = collect(args.collect, args.boundary)
         print("Candidate violations", data["failures"])
     else:
         with ProcessPoolExecutor(args.workers) as pool:
-            rows = list(pool.map(measure, INDICES))
+            indices = EXTENDED if args.boundary else INDICES
+            rows = list(pool.map(measure, indices, [args.boundary] * len(indices)))
         data = dict(system=platform.system(), arch=platform.machine(), rows=rows)
         args.output.write_text(json.dumps(data, allow_nan=False))
-        for name, stats in analyze(rows).items():
+        for name, stats in analyze(rows, args.boundary).items():
             print(name, compact(stats))
     args.output.write_text(json.dumps(data, allow_nan=False))
     if args.collect and data["failures"]:
