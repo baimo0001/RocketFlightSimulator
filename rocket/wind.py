@@ -30,9 +30,11 @@ class ProfileWind:
     """
     def __init__(self, east_m_s=0., north_m_s=0., reference_height_m=10.,
                  shear_exponent=.14, table=(), gust_sigma_m_s=0.,
-                 gust_tau_s=2., seed=12345, duration_s=180., gust_step_s=.1):
+                 gust_tau_s=2., seed=12345, duration_s=180., gust_step_s=.1, *,
+                 ramp_height_m=0.):
         self.east, self.north = float(east_m_s), float(north_m_s)
         self.reference_height, self.exponent = reference_height_m, shear_exponent
+        self.ramp_height_m = ramp_height_m
         self.table = tuple(tuple(map(float, row)) for row in table)
         self.heights = tuple(row[0] for row in self.table)
         self.step = gust_step_s
@@ -64,6 +66,9 @@ class ProfileWind:
                 east, north = low[1]+u*(high[1]-low[1]), low[2]+u*(high[2]-low[2])
         else:
             factor = (height/self.reference_height)**self.exponent if height or self.exponent else 1.
+            # Only the paired near-ground diagnostic changes the mean profile.
+            if height < self.ramp_height_m and self.exponent > 0:
+                factor = (self.ramp_height_m/self.reference_height)**self.exponent * (height/self.ramp_height_m)
             east, north = self.east*factor, self.north*factor
         if self.gusts:
             index = max(0., min(time_s/self.step, len(self.gusts)-1.00000001))

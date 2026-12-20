@@ -17,15 +17,18 @@ cdef inline Py_ssize_t interval(const double[:, :] rows, double x):
     return lo-1
 
 
+NEAR_GROUND_WIND = True
+
 cdef class Wind:
     cdef const double[:, :] table, gusts
-    cdef double east, north, reference, exponent, step
+    cdef double east, north, reference, exponent, step, ramp
 
     def __init__(self, wind):
         if hasattr(wind, 'gusts'):
             self.east, self.north = wind.east, wind.north
             self.reference, self.exponent = wind.reference_height, wind.exponent
             self.step = wind.step
+            self.ramp = wind.ramp_height_m
             self.table = np.asarray(wind.table, dtype=float).reshape(-1,3)
             self.gusts = np.asarray(wind.gusts, dtype=float).reshape(-1,2)
         else:
@@ -40,6 +43,8 @@ cdef class Wind:
         h=max(0.,h)
         if last < 0:
             u = pow(h/self.reference,self.exponent) if self.exponent else 1.
+            if h<self.ramp and self.exponent>0.:
+                u=pow(self.ramp/self.reference,self.exponent)*(h/self.ramp)
             east[0],north[0] = self.east*u,self.north*u
         else:
             i=interval(self.table,h)

@@ -84,10 +84,14 @@ class FlightWorkers:
         return self.pool.submit(_preview,project,epoch), self.pool.submit(_primary,project,epoch)
 
     def comparison(self, project, flight):
+        from .model_sensitivity import short_rail_power
         nominal = {k:flight[k] for k in ('status','summary','east_m','north_m')}
         epoch = self.epoch.value
+        names = ['profile', 'damping']
+        if short_rail_power(project, {}):
+            names.append('near_ground')
         return Comparison([self.pool.submit(_compare, project, nominal, epoch, name)
-                           for name in ('profile', 'damping')])
+                           for name in names])
 
     def close(self):
         self.cancel()

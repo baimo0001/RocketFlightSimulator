@@ -187,6 +187,23 @@ def smoke(archive):
             assert len(list(output.glob('dispersion_*.png'))) == 3
             runs.append(result['trials'])
         assert runs[0] == runs[1], 'Seed replay changed with frozen process count'
+        from rocket.project import default_project, save_project
+        short = default_project()
+        short['launch']['rail_length_m'] = 0.
+        short['wind'].update(mode='power', speed_m_s=3., gust_enabled=True)
+        project_path = Path(scratch) / '短导轨.json'
+        save_project(short, project_path)
+        checked = Path(scratch) / '近地风与半步自检'
+        subprocess.run([str(executable), '--project', str(project_path), '--preset', 'fixed',
+                        '--monte-carlo', '2', '--seed', '37', '--workers', '2',
+                        '--mc-config', str(config), '--export', str(checked)],
+                       cwd=scratch, check=True, timeout=120)
+        summary = json.loads((checked/'result.json').read_bytes())['summary']
+        assert summary['grid_check']['compared'] == 1 and summary['grid_check']['status'] == 'ok', summary
+        assert summary['near_ground']['assessed'] == 2 and summary['near_ground']['median_m'] > 0
+        html = (checked/'report.html').read_text(encoding='utf-8')
+        assert '固定网格 h/2 自检' in html and '近地风剖面' in html
+        print(f'{archive.name}: fixed-grid self-check and short-rail comparison passed', flush=True)
         config.write_text(json.dumps(dict(damping_uncertainty=True, attitude_mode='B')), encoding='utf-8')
         mixed = Path(scratch) / '气动阻尼混合'
         subprocess.run([str(executable), '--monte-carlo', '12', '--seed', '77', '--workers', '2',

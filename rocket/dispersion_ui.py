@@ -107,9 +107,11 @@ def _summary(result):
         f"有效落地 {counts['valid_landings']}  ·  数值失败 {counts['failed']}  ·  "
         f"未落地 {counts['non_landed']}  ·  超出有效模型 {counts['invalid_model']}",
         f"有效落地试验中未开伞 {counts['no_deployment']}",
-        '',
-        '有效样本落点统计（条件统计）',
     ]
+    if stats.get('grid_check'):
+        from .grid_check import message
+        lines.extend(['', message(stats['grid_check'])])
+    lines.extend(['', '有效样本落点统计（条件统计）'])
     if config.get('sampling')=='sobol':
         lines.append('加扰 Sobol 样本存在依赖，仅报告描述性统计，不提供独立抽样区间。')
     if center := stats['center']:
@@ -136,10 +138,12 @@ def _summary(result):
     else:
         lines.append('没有开伞且有效落地的试验。')
     rates=stats.get('model_notice_rates')
-    if rates and any(rates[0][k]['assessed'] for k in ('profile_height','profile_position','damping_height','damping_position')):
-        from .notice_rates import CHANNELS, display
+    from .notice_rates import channels, display, wind_message
+    if stats.get('near_ground'):
+        lines.extend(['', wind_message(stats['near_ground'])])
+    if rates and any(rates[0][k]['assessed'] for k in channels(rates)):
         lines.extend(['','模型敏感度提示出现率（分母为该项已评估数）'])
-        lines.extend(f"{label}  {display(rates[0][k])}" for k,label in CHANNELS.items())
+        lines.extend(f"{label}  {display(rates[0][k])}" for k,label in channels(rates).items())
         lines.extend(f"离轨攻角 {r['band']}  任一提示 {display(r['any'])}" for r in rates[1:])
     else:
         lines.extend(['', '模型敏感度提示出现率未评估'])

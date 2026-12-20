@@ -330,12 +330,16 @@ def _initialize_worker(project, motor, stable, cancel, models_factory=None):
 
 def _run_trial(index, environment):
     from .spatial import simulate_spatial
+    from .grid_check import METHOD, selected
 
+    check_grid = (_worker_project['solver']['method']==METHOD and
+                  selected(_worker_project['montecarlo'],index))
     try:
         from .dispersion_profile import profile_trial
         project, inputs = profile_trial(_worker_project, environment, index)
         models = _worker_models_factory(project,inputs) if _worker_models_factory else None
-        flight = simulate_spatial(project, _worker_motor, inputs, _worker_cancel,models=models)
+        flight = simulate_spatial(project, _worker_motor, inputs, _worker_cancel,models=models,
+                                  check_grid=check_grid)
         assessment=flight['assessment']
         return dict(index=index, inputs=environment, valid=bool(flight['status'] == 'landed'
                     and assessment['model_valid']),error=None,model_flags=assessment['model_flags'],
@@ -353,6 +357,8 @@ def _run_trial(index, environment):
                     max_alpha_deg=None,max_rotation_step_period_fraction=None,error=str(error),warnings=[],model_flags=['calculation_failed'])
         for key in METRICS:
             row.setdefault(key, None)
+        if check_grid:
+            row['grid_check'] = dict(status='incomplete',reason='primary_failed')
         return row
 
 
@@ -371,10 +377,6 @@ class _StreamRows:
         self.errors+=int(bool(row.get('error')))
         self.landed+=int(row['status']=='landed')
 
-    def extend(self,rows):
-        for row in rows:
-            self.append(row)
-
 
 def run_dispersion(project, config=None, cancel=None, progress=None, models_factory=None, *, trial_sink=None):
     """Run on a coordinator thread or from CLI; the callback never runs in Tk.
@@ -383,6 +385,7 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
     precomputed deterministic motor once and integrates independent full flights.
     """
     from .dispersion_stats import summarize_trials
+    from .grid_check import METHOD, GridChecks
 
     started = perf_counter()
     validate_project(project)
@@ -404,7 +407,14 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
     p['montecarlo']=copy.deepcopy(c)
     validate_project(p)
     workers = min(c['trials'], c['workers'] or min(4, max(1, (os.cpu_count() or 2)-1)))
+    grid = GridChecks() if p['solver']['method']==METHOD else None
     rows = [] if trial_sink is None else _StreamRows(trial_sink)
+
+    def accept(row):
+        if grid is not None:
+            grid.add(row)
+        rows.append(row)
+
     buffer={};convergence=[];converged=False
     cancelled = lambda: cancel is not None and cancel.is_set()
     if progress is not None:
@@ -448,7 +458,7 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
                         pending.pop(future)
                         result=future.result();buffer[result['index']]=result
                     while len(rows)+1 in buffer and not cancelled():
-                        rows.append(buffer.pop(len(rows)+1))
+                        accept(buffer.pop(len(rows)+1))
                         if progress is not None:
                             progress(len(rows), c['trials'])
                         if c['auto_stop'] and checkpoint(len(rows),c):
@@ -480,19 +490,21 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
                         remaining.append(future.result())
                     except Exception:
                         continue  # Shared stop event interrupted this trial.
-                rows.extend(sorted(remaining, key=lambda r:r['index']))
+                for row in sorted(remaining, key=lambda r:r['index']):
+                    accept(row)
                 if progress is not None and len(rows) != before:
                     progress(len(rows), c['trials'])
+    diagnostics = {'grid_check':grid.summary()} if grid is not None else {}
     if trial_sink is not None:
         summary=dict(requested=c['trials'],completed=len(rows),landed=rows.landed,
-                     errors=rows.errors,seed=c['seed'],streamed=True)
+                     errors=rows.errors,seed=c['seed'],streamed=True,**diagnostics)
         return dict(version=__version__,project=p,config=c,summary=summary,requested=c['trials'],
                     completed=len(rows),cancelled=bool(cancelled()),workers=workers,
                     stop_reason='cancelled' if cancelled() else 'maximum_trials',elapsed_s=perf_counter()-started)
     rows.sort(key=lambda row: row['index'])
     return dict(version=__version__, created_at=datetime.now().astimezone().isoformat(),
                 project=p, config=c, model=MODEL_DESCRIPTION, trials=rows,
-                summary=summarize_trials(rows, c), requested=c['trials'], completed=len(rows),
+                summary={**summarize_trials(rows, c), **diagnostics}, requested=c['trials'], completed=len(rows),
                 cancelled=bool(cancelled()),converged=bool(converged),convergence=convergence,
                 stop_reason='cancelled' if cancelled() else 'ellipse_converged' if converged else 'maximum_trials',
                 elapsed_s=perf_counter()-started, workers=workers)

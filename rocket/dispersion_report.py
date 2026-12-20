@@ -15,7 +15,7 @@ import numpy as np
 
 from .dispersion_stats import valid_landings, numerical_landings, summarize_trials
 from .report import _figure_class
-from .notice_rates import CHANNELS, table_rows, csv_rows, from_landings
+from .notice_rates import channels, table_rows, csv_rows, from_landings, wind_message
 
 
 PLOT_TITLES = {
@@ -70,10 +70,12 @@ _TRIAL_COLUMNS = (
     'free_minimum_static_margin_cal','max_q_static_margin_cal','burnout_static_margin_cal',
     'error_risk','calibration_state','model_sensitivity','profile_height_pct','profile_distance_m',
     'profile_limit_m','damping_height_pct','damping_distance_m','damping_limit_m',
+    'near_ground_height_pct','near_ground_distance_m','near_ground_limit_m',
     'alpha_over_5_all_duration_s','lateral_impulse_proxy_all_pa_s',
     'model_flags','launch_flags','scope_flags','error_flags',
     'calc_path','solver_id','period_caps','period_retries','state_dependent','fixed_fallback',
     'friction_nodes','frequency_adjacent_discontinuity',
+    'grid_check_status','grid_check_reason','grid_check_horizontal_mm','grid_check_apogee_mm','grid_check_event_ms',
 )
 _COLOR = "#087f8c"
 _ACCENT = "#b27626"
@@ -249,13 +251,14 @@ def _notice_rates(result):
 
 def _notices_html(result):
     rates=_notice_rates(result)
-    if not any(rates[0][k]['assessed'] for k in CHANNELS):
+    labels=channels(rates)
+    if not any(rates[0][k]['assessed'] for k in labels):
         return '<p>模型敏感度出现率未评估。需开启逐次比较并取得完整的配对结果。</p>'
     return ('<h3>按离轨攻角分组的模型敏感度提示</h3>'
             '<p>单元格为提示数 / 该项已评估数（出现率）。按主计算的离轨攻角分组，'
             '区间含下限。模式比较标准与兼容计算，阻尼比较当前模式的两种气动阻尼。'
             '任一提示每次最多计一次。未评估不计入分母。出现率不代表实飞超差概率。</p>'
-            '<div style="overflow-x:auto">'+_table(('离轨攻角','数值落地',*CHANNELS.values()),
+            '<div style="overflow-x:auto">'+_table(('离轨攻角','数值落地',*labels.values()),
                                                   table_rows(rates))+'</div>')
 
 
@@ -273,6 +276,13 @@ def _summary_html(result):
     from .compatibility import LABELS
     model=result.get('project',{}).get('attitude',{}).get('physics','standard')
     output+='<p>物理模型 · '+LABELS.get(model,'未知')+'</p>'
+    if summary.get('grid_check'):
+        from .grid_check import message
+        check=summary['grid_check']
+        style=' class="selection"' if check['status'] in ('warning','incomplete') else ''
+        output+=f'<p{style}>'+html.escape(message(check))+'</p>'
+    if summary.get('near_ground'):
+        output+='<p>'+html.escape(wind_message(summary['near_ground']))+'</p>'
     if result['config'].get('sampling')=='sobol':
         output+='<p>加扰 Sobol 样本存在依赖，椭圆和风险区比例仅供描述，不使用独立抽样覆盖保证。</p>'
     contour=summary.get('radial_contour')
@@ -638,6 +648,7 @@ def export_dispersion(result, directory):
         writer.writerow(_TRIAL_COLUMNS + _INPUT_COLUMNS)
         for row in result["trials"]:
             fields={**(row.get('assessment') or {}),**row}
+            fields.update({'grid_check_'+k:v for k,v in row.get('grid_check',{}).items()})
             values = [fields.get(key) for key in _TRIAL_COLUMNS] + [row["inputs"].get(key) for key in _INPUT_COLUMNS]
             writer.writerow([_csv_cell(value) for value in values])
 

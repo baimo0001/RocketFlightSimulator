@@ -2,6 +2,7 @@
   "python": "3.12",
   "protocol": "b761935033e6ea76d6717ba6fbbebd8b0d4d0a96f1cdc3f4918d0e073087a492",
   "changed": [
+    "rocket/models.py",
     "rocket/kernel.py",
     "rocket/attitude.py",
     "rocket/project.py",
@@ -10,10 +11,11 @@
     "rocket/_point.pyx",
     "rocket/compatibility.py",
     "rocket/recovery23.py",
+    "rocket/wind.py",
     "tools/OpenRocketReference.java"
   ],
   "files": {
-    "rocket/models.py": "a95d649d73e49bef742b4bc0ae3e7e0832a183607272f5d87385a2027f162a2e",
+    "rocket/models.py": "aaca0ff27f1ced032d76f7a95ff763b20405665a3e3c4d06425e7e18230f3be9",
     "rocket/aerodynamics.py": "3726f7a6fe8e261aa5aec8505e4abf385b0d8050f3e230759e3ad89273d8d98c",
     "rocket/atmosphere.py": "e7db32102239201739c88ba4442958cd67de75c7781434ac6b5e13ba7ce8aa85",
     "rocket/geometry.py": "8e1a0da48cec6eacc3268dfddd852b9249dfdd36d5ef90808ab71120a82ff193",
@@ -31,7 +33,7 @@
     "rocket/recovery.py": "d32c316fe78161e20c8c9cab74dd911a9813d89ea60544d74deb9a817ef58309",
     "rocket/environment.py": "c08425e4fc885a6a0b699bf4183a62644df9dd2ed4018d4d1d23454b7252e0bc",
     "rocket/recovery23.py": "27fcdf058be108646d467938cf3263c0be359d3fcac853910309f1beaab616d5",
-    "rocket/wind.py": "fe643923e5983941eab4e7c3441ed24c682b0e859af0cd592ce5094ef2e8dd69",
+    "rocket/wind.py": "0119b8910c002052f0152776a8cb4e0abb6a8eaee43acfb6488e2b8b89b1ee04",
     "rocket/risk.py": "8b4da943af633b51070315f88be28a16eb00deb0f521e80463ad3131ba79f4b5",
     "rocket/diagnostic_features.py": "363dc7e2aaa3eb48c0dd1a91c20ebd7b5b155231a61cd09dc463a7bf271c49da",
     "tools/v2_validation.py": "b47c9da7b337debfb768266b10cec95b31a82cb6b78e53b3ed10c1989f8469a9",
@@ -40,7 +42,7 @@
     "tools/OpenRocketReference.java": "3ea50552fddb3745e35255ca4fc7815ab05afbeb3150956b2ed1a7f57887fb32",
     "tools/validate_configuration_matrix.py": "1eb10d00930006eecdd3291ad4d63100078a2ed819ab5b67239ab77b622e4bd4",
     "tools/v2_freeze.py": "85e1c4b48214d369ed5da26b40ec4996abf0117ca6a09aa11115024b8dae87d0",
-    "rocket/_providers.pxi": "b503bc41603084887e2419bdd3713d6872a4f91a6400441030c54d4e0fb9ec2c",
+    "rocket/_providers.pxi": "f43f1c5018c00ceb95a5c709f7e9c2a6fb1ae87c323888f115caea3013535a25",
     "rocket/_loads.pxi": "dc761bc02c47dddd3fc856a9df13cd1effa3871d995d7f743a30dca1d610adcc",
     "rocket/_drag.pxi": "4141d67516c354863bcd74b0a0299f1ae193fd6ca4d2c8d957e5366b15c6c110",
     "rocket/_friction.pxi": "ed98f995e87981e0609e65ca2eb2a294c70fc42ca40ca35d9c90b7c55d890c76",

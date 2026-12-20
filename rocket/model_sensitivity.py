@@ -6,7 +6,10 @@ from .cancellable import integrate_flight
 
 LOG = logging.getLogger(__name__)
 PROFILES = {'standard':'linear', 'openrocket23':'reference'}
-LABELS = {'profile':'标准与兼容模式', 'damping':'线性与参考气动阻尼'}
+RAIL_LIMIT_M = .5
+RAMP_M = .3
+LABELS = {'profile':'标准与兼容模式', 'damping':'线性与参考气动阻尼',
+          'near_ground':'近地风剖面（幂律与最低 0.3 m 线性斜坡）'}
 REASONS = {'disabled':'未启用逐次比较', 'unsupported':'仅支持内置标准或兼容 B 档',
            'incomplete':'没有完整的配对结果', 'pending':'正在比较模型',
            'failed':'比较未完成，保留原始结果'}
@@ -34,6 +37,27 @@ def pair(a, b):
 def applicable(p, f, custom=False):
     return (not custom and p['attitude']['mode']=='B' and p['attitude']['physics'] in PROFILES
             and not p['body'].get('crossflow_enabled') and f['status']=='landed')
+
+
+def short_rail_power(p, env):
+    return (p['launch']['rail_length_m'] < RAIL_LIMIT_M and p['wind']['mode']=='power'
+            and env.get('wind_shear_exponent',p['wind']['shear_exponent'])>0)
+
+
+def near_ground_pair(p, motor, env, nominal, cancel):
+    """Change only the mean wind near the ground, preserving even a sampled damping override."""
+    from .accelerator import Point
+    if Point is not None:
+        from . import _point
+        if not getattr(_point, 'NEAR_GROUND_WIND', False):
+            LOG.warning('Rebuild the accelerator for the near-ground comparison')
+            return None
+    values = dict(env, skip_risk=True, mean_wind_ramp_m=RAMP_M)
+    other = integrate_flight(p, motor, values, cancel=cancel, retain_samples=False)
+    data = pair(nominal, other)
+    if data is not None:
+        data['ramp_height_m'] = RAMP_M
+    return data
 
 
 def evaluate(p, motor, env, nominal, cancel=None, *, comparison=None):
@@ -65,6 +89,14 @@ def evaluate(p, motor, env, nominal, cancel=None, *, comparison=None):
         pairs['profile'] = pair(get('standard','linear'),get('openrocket23','reference'))
     if comparison in (None, 'damping'):
         pairs['damping'] = pair(get(physics,'linear'),get(physics,'reference'))
+    if comparison in (None, 'near_ground') and short_rail_power(p,env):
+        try:
+            pairs['near_ground'] = near_ground_pair(p, motor, env, nominal, cancel)
+        except Exception:
+            if cancel is not None and cancel.is_set():
+                raise
+            LOG.exception('Near-ground wind comparison failed')
+            pairs['near_ground'] = None
     return pairs
 
 
@@ -85,6 +117,8 @@ def annotate(flight, pairs=None, reason=None):
     flags = []
     for key, label in LABELS.items():
         data = pairs.get(key)
+        for k in ('height_pct','distance_m','limit_m'):
+            a.pop(key+'_'+k, None)
         if data is None:
             continue
         for k in ('height_pct','distance_m','limit_m'):
@@ -98,7 +132,8 @@ def annotate(flight, pairs=None, reason=None):
                 message=label,exclusion_enabled=False))
             if data[flag]:
                 flags.append(name)
-    complete = all(pairs.get(k) is not None for k in LABELS)
+    complete = (pairs.get('profile') is not None and pairs.get('damping') is not None
+                and ('near_ground' not in pairs or pairs['near_ground'] is not None))
     state = 'high' if flags else 'low' if complete else 'unassessed'
     info = dict(kind='model_sensitivity',version=1,state=state,pairs=pairs,
                 reason=None if complete else (reason or 'incomplete'),outputs={})
@@ -123,9 +158,11 @@ def summary_lines(assessment):
         lines.append(REASONS[info['reason']])
     for k,label in LABELS.items():
         z = info['pairs'].get(k)
+        if k=='near_ground' and k in info['pairs'] and z is None:
+            lines.append(label+' · 未取得可比较的落点')
         if z:
             warning = '提示' if z['height_warning'] or z['position_warning'] else '未触发'
-            base = '标准' if k=='profile' else '线性阻尼'
+            base = {'profile':'标准','damping':'线性阻尼','near_ground':'原幂律'}[k]
             radius = z.get('reference_radius_m')
             percent = (f"占{base}落点距发射点距离的 {100*z['distance_m']/radius:.3g}%"
                        if radius is not None and radius>=1.e-6 else "基准距离接近零，仅显示米数")

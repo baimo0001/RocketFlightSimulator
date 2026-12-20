@@ -66,7 +66,8 @@ def build_models(project, environment=None):
         wind_model=ProfileWind(east,north,wind['reference_height_m'],
             env.get('wind_shear_exponent',wind['shear_exponent']) if wind['mode']=='power' else 0.,
             table,sigma,wind['gust_tau_s'],
-            int(env.get('gust_seed',wind['seed'])),project['solver']['max_time_s'],wind['gust_step_s'])
+            int(env.get('gust_seed',wind['seed'])),project['solver']['max_time_s'],wind['gust_step_s'],
+            ramp_height_m=env.get('mean_wind_ramp_m',0.))
     recovery=dict(project['recovery']);recovery['main']=dict(recovery['main'])
     recovery['delay_s']=max(0.,recovery['delay_s']+env.get('deployment_delay_offset_s',0.))
     for config in (recovery,recovery['main']):config['area_m2']*=env.get('parachute_factor',1.)

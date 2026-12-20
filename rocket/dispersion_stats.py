@@ -237,7 +237,7 @@ def summarize_trials(rows, config):
     all_landed = numerical_landings(rows)
     all_points = np.array([(r['east_m'], r['north_m']) for r in all_landed], dtype=float).reshape(-1, 2)
     from .validity import summarize_diagnostics
-    from .notice_rates import from_landings
+    from .notice_rates import from_landings, wind_summary
     def count_by(key,states):
         return {state:sum((r.get('assessment') or {}).get(key,'unassessed')==state for r in all_landed)
                 for state in states}
@@ -254,6 +254,7 @@ def summarize_trials(rows, config):
             bootstrap=config.get('sampling','random')=='random' and not config.get('auto_stop',False)),
         'damping_groups':damping,
         'model_notice_rates':from_landings(all_landed),
+        **wind_summary(all_landed),
         'layers':dict(numerical=len(all_landed),in_scope=len(landed),
                       error_risk=count_by('error_risk',('low','high','unassessed')),
                       calibration=count_by('calibration_state',('inside','outside','unassessed'))),
