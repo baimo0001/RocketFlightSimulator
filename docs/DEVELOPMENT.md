@@ -55,6 +55,9 @@ python -m tools.ci.source_baseline
 python tools/build_native.py build_ext --inplace
 python -m tools.research.review_platforms
 python -m tools.research.review_tables
+python -m tools.research.gust_review
+python -m tools.research.mesh_review
+python -m pytest -q tests/test_mesh_followup.py
 python -m pytest -q tests/test_flight_protocol.py
 python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceleration.py tests/test_kernel_review.py tests/test_sampling_curve.py tests/test_model_sensitivity.py tests/test_flight_card_schema.py tests/test_sampling.py tests/test_research.py tests/test_development_checks.py
 python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2

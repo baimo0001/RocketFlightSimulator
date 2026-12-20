@@ -1,0 +1,52 @@
+{
+  "files": {
+    "Windows-x64/standard": "c833aa6b50b9261c6d197bd61faa32b3aeb4be7650e4991568b720eac1c1bf5c",
+    "Windows-x64/invariants": "d521abe76d6e0e9d31280b9d8982490d6545c83f53dcbacda347f4091bc31924",
+    "macOS-arm64/standard": "cf65492fc455e787f6df25a35ca00ba8f50caae7296746efed9246b15bce9ec4",
+    "macOS-arm64/invariants": "39afb60957ca9097ab97a1043df4b9df0a6d358e61e5e257a85e35b501b920d8",
+    "macOS-x86_64/standard": "d8b41efb3cb8abea2669e31d7be84c0c04fd8cb3e8484eff934c7a92bbc62e02",
+    "macOS-x86_64/invariants": "86e7843d0ab23f58f4c530164a33dba01e4156e657a2156cf68746cef0664dd8"
+  },
+  "pairs": {
+    "Windows-x64/macOS-arm64": {
+      "standard": {
+        "horizontal_m": 3.041217805568282e-05,
+        "apogee_m": 3.5595260783338745e-06,
+        "time_s": 9.390460533609257e-07
+      },
+      "compatibility": {
+        "p99_m": 4.932396155704915e-06,
+        "max_m": 8.901623247467456e-06,
+        "p99_s": 4.0890767380119534e-07,
+        "max_s": 5.478486642118696e-07
+      }
+    },
+    "Windows-x64/macOS-x86_64": {
+      "standard": {
+        "horizontal_m": 3.128939515179178e-05,
+        "apogee_m": 4.123351288853883e-06,
+        "time_s": 8.034274401325092e-07
+      },
+      "compatibility": {
+        "p99_m": 5.2234505943445935e-06,
+        "max_m": 8.692647473507534e-06,
+        "p99_s": 3.401879264686157e-07,
+        "max_s": 5.504217313045956e-07
+      }
+    },
+    "macOS-arm64/macOS-x86_64": {
+      "standard": {
+        "horizontal_m": 2.900309626431917e-05,
+        "apogee_m": 2.784281548429135e-06,
+        "time_s": 5.90525544907905e-07
+      },
+      "compatibility": {
+        "p99_m": 4.555678691823548e-06,
+        "max_m": 5.399182975096431e-06,
+        "p99_s": 3.148897692994978e-07,
+        "max_s": 3.958675804938139e-07
+      }
+    }
+  },
+  "retrospective_exceedances": []
+}

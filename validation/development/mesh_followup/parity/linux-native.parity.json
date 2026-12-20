@@ -1,0 +1,13 @@
+{
+  "n": 1000,
+  "exact_rows": 1000,
+  "max_abs": {
+    "apogee_m": 0.0,
+    "time_s": 0.0,
+    "east_m": 0.0,
+    "north_m": 0.0
+  },
+  "exact": true,
+  "within_tolerance": true,
+  "violations": []
+}

@@ -2,6 +2,8 @@
 
 2026 年 12 月 20 日 · [内核修复 5ea296f](https://github.com/baimo0001/RocketFlightSimulator/commit/5ea296f70a20ea02b8af1e383100b8bb6be6c5fc) · [修复前两轮超限记录](KERNEL_REVIEW.md) · [数值规则](REVIEW_PROTOCOL.md)
 
+**后续完整矩阵**　全部 5 个作业通过，终值和原始文件见[固定网格复核](MESH_FOLLOWUP.md)。下文保留独立专项的原值。
+
 ## 原因与修复
 
 问题出在兼容模式最后一段伞降的自适应步长反馈。上升和充气段的微小平台差异能改变这个阶段的入口。即使强制三个平台使用同一份入口，受力求值的末位变化仍可能改变步长。两个来源都能触发同一个放大机制。
