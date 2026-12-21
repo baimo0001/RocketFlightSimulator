@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from importlib.metadata import distribution
+import os
 import posixpath
 import re
 import shutil
@@ -26,13 +27,13 @@ MANUALS = {
     "docs/V2_MODELS.md",
     "docs/VALIDITY.md",
     "docs/releases/v2.0.0.md",
-    "docs/releases/v3.0.0-draft.md",
+    "docs/releases/v3.0.0.md",
     "docs/V3_REVIEW.md",
     "docs/V3_PROTOCOL.md",
     "docs/FLIGHT_PREREGISTRATION.md",
 }
-BRANCH = "kernel-performance-and-validation" if ".dev" in __version__ else "main"
-ONLINE = f"https://github.com/baimo0001/RocketFlightSimulator/blob/{BRANCH}/"
+REF = os.getenv("GITHUB_SHA") or ("kernel-performance-and-validation" if ".dev" in __version__ else "v" + __version__)
+ONLINE = f"https://github.com/baimo0001/RocketFlightSimulator/blob/{REF}/"
 
 
 def rendered(name):

@@ -84,7 +84,7 @@ def _percent(value):
     return '—' if value is None else f'{value:.1%}'
 
 
-from .error_warnings import EXPERIMENTAL_NOTICE
+from .error_warnings import EXPERIMENTAL_NOTICE, compatibility_notice
 
 
 def _summary(result):
@@ -108,6 +108,8 @@ def _summary(result):
         f"未落地 {counts['non_landed']}  ·  超出有效模型 {counts['invalid_model']}",
         f"有效落地试验中未开伞 {counts['no_deployment']}",
     ]
+    if notice := compatibility_notice(result['project']):
+        lines.insert(1, notice)
     for key in ('grid_check', 'reference_check'):
         if stats.get(key):
             from .grid_check import message

@@ -14,6 +14,19 @@ from rocket.gui import App
 
 
 class GuiTests(unittest.TestCase):
+    def test_compatibility_time_warning_is_specific_and_visible_in_results(self):
+        from rocket.error_warnings import compatibility_notice
+        project = default_project()
+        self.assertFalse(compatibility_notice(project))
+        project['attitude'].update(mode='B', physics='openrocket23')
+        project['wind'].update(speed_m_s=3., gust_enabled=True)
+        self.app.load_into_form(project)
+        self.app.apply_result(run_project(project))
+        notice = self.app.result_text.get('1.0', '1.end')
+        self.assertEqual(notice, compatibility_notice(project))
+        self.assertIn('54 组相差至少 0.05 s', notice)
+        self.assertIn('diagnostic_warning', self.app.result_text.tag_names('1.0'))
+
     def test_backend_waits_for_map_and_schedules_once(self):
         with patch.object(self.app,'warm_plot_backend') as warm:
             self.app.schedule_warmup()

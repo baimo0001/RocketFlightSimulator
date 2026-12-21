@@ -126,6 +126,23 @@ def collect(folder):
     )
 
 
+def release_failures(result):
+    """Keep the historical checks and enforce 1 mm / 1 ms on all 600 endpoints."""
+    failures = []
+    for a, b in combinations(PLATFORMS, 2):
+        name = a + "/" + b
+        pair = result["pairs"][name]
+        for cohort, count in (("all_600", 600), ("new_510", 510)):
+            group = pair[cohort]
+            if not group["within_candidate"]:
+                failures.append([name, cohort, "reference_ratio"])
+            for metric in ("horizontal_m", "time_s"):
+                data = group[metric]
+                if data["n"] != count or not 0 <= data["maximum"] <= 0.001:
+                    failures.append([name, cohort, metric])
+    return failures
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -134,9 +151,12 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.collect:
         result = collect(args.collect)
+        result["release_failures"] = release_failures(result)
         print("PLATFORM_REPORT", json.dumps(result, allow_nan=False))
     else:
         with ProcessPoolExecutor(args.workers) as pool:
             rows = list(pool.map(capture, INDICES))
         result = dict(system=platform.system(), arch=platform.machine(), rows=rows)
     args.output.write_text(json.dumps(result, indent=2, allow_nan=False))
+    if args.collect and result["release_failures"]:
+        raise SystemExit("Compatibility release limits exceeded")

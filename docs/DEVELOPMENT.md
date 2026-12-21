@@ -123,6 +123,8 @@ bash build_macos.sh
 
 ## 发布版本
 
-先更新 `rocket/__init__.py` 的版本号和 `docs/releases/vX.Y.Z.md`，合并到主分支后，在 GitHub Actions 的 **Desktop release → Run workflow** 选择 `main` 并填写对应 `release_tag`（如 `v1.6.0`）。留空时只构建。正式发布会在三个原生平台完成全部回归、数值矩阵和解压启动检查，再创建指向本次主分支提交的版本标签与 GitHub Release，上传三个安装包、源码和 SHA-256 清单。版本不匹配或已有标签指向其他提交时拒绝发布。也保留直接推送版本标签触发的发布方式。
+按[3.0 发布标准](V3_RELEASE_CRITERIA.md)逐项填写[验收单](releases/v3.0.0-readiness.md)。推送到 `qualify-*` 验收分支，或在普通分支手动运行 Desktop release 并留空 `release_tag`，均只预演。工作流包含三平台固定网格专项、兼容时差退化检查、千次双重抽查和旧版读取验证。单独核对开发检查和交付范围后再决定是否发布。
+
+获准发布后，确认已更新 `rocket/__init__.py` 的版本号和 `docs/releases/vX.Y.Z.md`，合并到主分支后，在 GitHub Actions 的 **Desktop release → Run workflow** 选择 `main` 并填写对应 `release_tag`（如 `v1.6.0`）。留空时只构建。正式发布会在三个原生平台完成全部回归、数值矩阵和解压启动检查，再创建指向本次主分支提交的版本标签与 GitHub Release，上传三个安装包、源码和 SHA-256 清单。版本不匹配或已有标签指向其他提交时拒绝发布。也保留直接推送版本标签触发的发布方式。
 
 也可以在合并后创建指向当前main提交的`release/vX.Y.Z`分支请求发布。发布任务校验分支名、源码版本及main提交完全一致，再创建标签和Release；其他`release/**`分支只构建。此入口与手动发布共用全部原生测试和打包检查。

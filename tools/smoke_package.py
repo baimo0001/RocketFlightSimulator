@@ -100,6 +100,28 @@ def smoke(archive):
             assert '<svg' in saved_curve[:1024] and '高度 / m' in saved_curve
             print(f'{archive.name} / {name}: GUI, four charts and aerodynamic report passed', flush=True)
 
+        # Exercise all three input formats with the extracted program's reader and writer.
+        from rocket.project import load_project
+        for schema_id, source in enumerate((examples/'内弹道演示.json',
+                                            examples/'end_to_end/project_A.json',
+                                            examples/'半椭圆双伞.json'), 1):
+            original = source.read_bytes()
+            assert json.loads(original)['schema_version'] == schema_id
+            expected_project = load_project(source)
+            flights = []
+            current = source
+            for pass_id in (1, 2):
+                target = Path(scratch) / f'格式{schema_id}-第{pass_id}次'
+                subprocess.run([str(executable), '--project', str(current), '--run', '--export', str(target)],
+                               cwd=scratch, check=True, timeout=120)
+                current = target/'project.json'
+                payload = json.loads((target/'result.json').read_bytes())
+                assert payload['project'] == load_project(current) == expected_project
+                assert payload['version'] == expected_version
+                flights.append(payload['flight'])
+            assert original == source.read_bytes() and flights[0] == flights[1]
+            print(f'{archive.name}: schema {schema_id} migration and full replay passed', flush=True)
+
         # A synthetic trace from the packaged geometry run exercises the new
         # CSV/filter/root-finding imports, project persistence and report path.
         calibration=Path(scratch)/'标定报告'
@@ -127,7 +149,10 @@ def smoke(archive):
             assert replay['project']['flight_calibration'] == project['flight_calibration']
             assert 'calibration' not in replay
             if profile == 'openrocket23':
-                assert '回收计时开始' in (target/'report.html').read_text(encoding='utf-8')
+                from rocket.error_warnings import compatibility_notice
+                html = (target/'report.html').read_text(encoding='utf-8')
+                notice = compatibility_notice(project)
+                assert notice and notice in html and '回收计时开始' in html
                 assert replay['flight']['assessment']['model_sensitivity'] in ('high','low')
         print(f'{archive.name}: stored calibration retained in both replay profiles', flush=True)
 
@@ -232,6 +257,8 @@ def smoke(archive):
                        cwd=scratch, check=True, timeout=120)
         assert not (gui/'error.txt').exists(), (gui/'error.txt').read_text(encoding='utf-8')
         state = json.loads((gui/'smoke.json').read_text(encoding='utf-8'))
+        assert 0 < state['cancelled_rows'] < 500 and state['seed'] == 321, state
+        print(f"{archive.name}: cancelled after {state['cancelled_rows']} completed trials, reran successfully", flush=True)
         assert state['ok'] and state['workers'] == 2 and state['completed'] == 6, state
         assert state['version'] == expected_version, state.get('version')
         assert state['plots'] == ['dispersion_scatter', 'dispersion_deployment', 'dispersion_sensitivity'], state

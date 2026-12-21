@@ -1,5 +1,6 @@
 """Run each GUI test in its own process; Tk interpreters have global state."""
 
+import argparse
 import subprocess
 import sys
 import unittest
@@ -14,6 +15,9 @@ def cases(suite):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--gui-only', action='store_true', help='Run after the complete non-GUI pytest suite')
+    args = parser.parse_args()
     found = unittest.defaultTestLoader.discover('tests')
     core = unittest.TestSuite()
     gui = []
@@ -22,7 +26,9 @@ def main():
             gui.append(test.id())
         else:
             core.addTest(test)
-    success = unittest.TextTestRunner(verbosity=2).run(core).wasSuccessful()
+    if not gui:
+        raise RuntimeError("No desktop tests found")
+    success = args.gui_only or unittest.TextTestRunner(verbosity=2).run(core).wasSuccessful()
     for test_id in gui:
         print(test_id, flush=True)
         try:
@@ -31,6 +37,7 @@ def main():
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             success = False
             print(f'Failed or timed out: {test_id}', file=sys.stderr, flush=True)
+    print(f"Isolated GUI tests: {len(gui)}, suite successful: {success}", flush=True)
     return not success
 
 

@@ -26,4 +26,6 @@ CSV 需要 `time_s,thrust_n` 两列，可附 `remaining_propellant_kg`。首个�
 | `flight.csv`、`motor.csv`、`events.csv` | 飞行、发动机和事件时序 |
 | `flight.png`、`motor.png`、`stability.png` | 导出图表 |
 
-项目格式仍为 `schema_version: 1`。新版可打开旧版项目，旧的发动机与结构来源备注会在读取时忽略。项目名称和一般备注仍可编辑。
+项目可读取 schema 1、2、3，另存为 schema 3。旧的发动机与结构来源备注会在读取时忽略。项目名称和一般备注仍可编辑。打开旧项目会沿用原求解参数。要与 2.0 报告复核，请保留原文件和软件版本。
+
+3.0 新建项目默认用快速 LSODA。固定网格仅对编译版内置标准 B 生效，其他输入会回退 LSODA。兼容模式的带阵风伞降时间与 OpenRocket 23.09 有已知差异，详见[3.0.0 版本说明](releases/v3.0.0.md)。

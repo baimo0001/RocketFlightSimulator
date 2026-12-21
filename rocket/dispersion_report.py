@@ -6,7 +6,7 @@ import html
 import json
 from math import asin, atan2, cos, degrees, hypot, log10, radians, sin, tau
 from pathlib import Path
-from .error_warnings import EXPERIMENTAL_NOTICE
+from .error_warnings import EXPERIMENTAL_NOTICE, compatibility_notice
 from . import APP_NAME
 import re
 from xml.etree import ElementTree
@@ -277,6 +277,8 @@ def _summary_html(result):
     from .compatibility import LABELS
     model=result.get('project',{}).get('attitude',{}).get('physics','standard')
     output+='<p>物理模型 · '+LABELS.get(model,'未知')+'</p>'
+    if notice := compatibility_notice(result.get('project', {})):
+        output += '<p class="selection">' + html.escape(notice) + '</p>'
     for key in ('grid_check', 'reference_check'):
         if not summary.get(key):
             continue

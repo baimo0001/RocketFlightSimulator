@@ -236,6 +236,10 @@ class HalfStep(unittest.TestCase):
         self.assertIn("未完成比较", grid.message(result))
 
     def test_fallback_cannot_claim_fixed_self_check(self):
+        from rocket.dispersion_report import _summary_html
+        from rocket.dispersion_ui import _summary
+        from rocket.error_warnings import compatibility_notice
+
         p = default_project()
         p["attitude"]["physics"] = "openrocket23"
         report = run_dispersion(
@@ -246,6 +250,10 @@ class HalfStep(unittest.TestCase):
         self.assertEqual(checks["fallback_trials"], 1)
         self.assertEqual(checks["compared"], 0)
         self.assertIsNone(checks["max_horizontal_mm"])
+        notice = compatibility_notice(p)
+        self.assertTrue(notice)
+        self.assertIn(notice, _summary(report))
+        self.assertIn(notice, _summary_html(report))
 
     def test_real_trial_export_and_stream_match(self):
         from rocket.dispersion_report import export_dispersion

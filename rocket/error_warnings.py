@@ -37,6 +37,14 @@ EXPERIMENTAL_NOTICE = ('模型敏感度提示仅描述同一输入下的模型�
                        '最高点差超过 5%，或二维位置差同时超过 5 米和对照距离的 10% 时提示。')
 
 
+def compatibility_notice(project):
+    """Describe the frozen comparison, without assigning its error to this flight."""
+    if project.get('attitude', {}).get('physics') == 'openrocket23':
+        return ('兼容模式 · 提示 · 带阵风时，开伞至落地的时长可能与 OpenRocket 23.09 不同。'
+                '在 120 组对照中，有 54 组相差至少 0.05 s。')
+    return ''
+
+
 def score(model,features):
     node=model['tree']
     while 'feature' in node:

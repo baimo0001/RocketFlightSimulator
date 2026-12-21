@@ -1,5 +1,6 @@
 name: Standard B fixed grid v2
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: ['kernel-performance-and-validation']

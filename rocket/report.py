@@ -174,7 +174,7 @@ def summary_text(result, include_overview=True):
         lines.extend([f"环向 / 轴向应力：{st['hoop_stress_pa']/1e6:.3g} / {st['axial_stress_pa']/1e6:.3g} MPa",
                       f"连接件应力：{st['bolt_stress_pa']/1e6:.3g} MPa"])
     lines.extend(['', '模型提示：']+a['notes']+result['warnings'])
-    from .error_warnings import EXPERIMENTAL_NOTICE
+    from .error_warnings import EXPERIMENTAL_NOTICE, compatibility_notice
     from .compatibility import LABELS
     lines.insert(1,EXPERIMENTAL_NOTICE)
     lines.insert(1,'物理模型 · '+LABELS.get(f.get('physics','standard'),'未知'))
@@ -206,6 +206,8 @@ def summary_text(result, include_overview=True):
     if f.get('assessment'):
         from .validity import flight_lines
         lines = flight_lines(s, f['assessment'])+['']+lines
+    if notice := compatibility_notice(result['project']):
+        lines.insert(0, notice)
     return '\n'.join(lines)
 
 
