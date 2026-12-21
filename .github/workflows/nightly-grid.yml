@@ -1,0 +1,125 @@
+name: Fixed grid daily 1000
+on:
+  schedule:
+    - cron: '37 19 * * *'
+  workflow_dispatch:
+  push:
+    branches: ['kernel-performance-and-validation']
+    paths:
+      - '.github/workflows/nightly-grid.yml'
+      - 'tools/ci/nightly_grid.py'
+      - 'tools/ci/fixed_gust.py'
+      - 'tests/test_nightly_grid.py'
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  VECLIB_MAXIMUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  PYTHONIOENCODING: 'utf-8'
+
+jobs:
+  freeze:
+    name: Freeze 1000 adaptive DOP853 references
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -m tools.ci.nightly_grid freeze daily
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: daily-reference
+          path: daily/reference.json
+          if-no-files-found: error
+
+  capture:
+    needs: freeze
+    name: Compare 1000 fixed-grid flights on ${{ matrix.platform }}
+    timeout-minutes: 45
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: Windows-x64, os: windows-2025, arch: x64 }
+          - { platform: macOS-arm64, os: macos-15, arch: arm64 }
+          - { platform: macOS-x86_64, os: macos-15-intel, arch: x64 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: daily-reference
+          path: daily
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
+      - run: python tools/build_native.py build_ext --inplace
+      - run: python -m tools.ci.nightly_grid candidate daily --platform ${{ matrix.platform }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: daily-${{ matrix.platform }}
+          path: daily/${{ matrix.platform }}*.json
+          if-no-files-found: error
+
+  compare:
+    needs: capture
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: daily-*
+          path: daily
+          merge-multiple: true
+      - run: python -m pip install -r requirements.txt
+      - run: python -m tools.ci.nightly_grid compare daily
+      - name: Count consecutive scheduled nights, pending success of this run
+        if: github.event_name == 'schedule' && github.run_attempt == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p history/current
+          cp daily/night.json history/current/
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly-grid.yml/runs?event=schedule&per_page=20" \
+            --jq '.workflow_runs[] | select(.conclusion == "success" and .run_attempt == 1 and (.created_at | fromdateiso8601) > (now - 14*86400)) | .id' > prior.txt
+          while read -r run; do
+            gh run download "$run" --name nightly-report --dir "history/$run"
+          done < prior.txt
+          day=$(jq -r .day daily/night.json)
+          python -m tools.ci.nightly_grid streak history --day "$day" | tee daily/streak.json
+          echo '### Scheduled series if this run succeeds' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' daily/streak.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: nightly-report
+          path: |
+            daily/night.json
+            daily/streak.json
+          if-no-files-found: error
