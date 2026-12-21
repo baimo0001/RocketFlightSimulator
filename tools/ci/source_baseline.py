@@ -12,6 +12,7 @@ EXTRA = (
     "rocket/_drag.pxi",
     "rocket/_friction.pxi",
     "rocket/fixed.py",
+    "rocket/grid_check.py",
     "rocket/numerics.py",
     "tools/build_native.py",
     "tools/v2_invariants.py",

@@ -34,6 +34,14 @@ class Qualification(unittest.TestCase):
                 row = timed_trial(index, inputs[index - 1])
                 self.assertEqual(row["reference_check"]["status"], "ok")
                 self.assertEqual(row["period_retries"], 0)
+                self.assertEqual(row["work"]["retries"], row["work"]["check_retries"])
+                # Replay the former tolerance as a positive retry control. With
+                # the tight 2 ms cap these rows need no natural-period retry.
+                with patch(
+                    "rocket.grid_check.tight_lsoda",
+                    lambda p: with_preset(p, "reference"),
+                ):
+                    row = timed_trial(index, inputs[index - 1])
                 self.assertGreater(row["work"]["check_retries"], 0)
                 self.assertEqual(row["work"]["retries"], row["work"]["check_retries"])
 

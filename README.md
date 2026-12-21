@@ -2,20 +2,22 @@
 
 一款中文桌面应用，提供 Windows 和 macOS 版，用于单级模型火箭的初步设计和飞行仿真。你可以在一个项目中编辑箭体与质量分布，输入发动机数据，检查结构与静稳定性，并查看从离轨到开伞、落地的计算结果。
 
-**[下载已发布的 2.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v2.0.0)** · [3.0.0 版本说明](docs/releases/v3.0.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
+**[下载 3.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.0.0)** · [3.0.0 版本说明](docs/releases/v3.0.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
 
-## 3.0.0 候选版
+## 3.0.0 批量计算与自检
 
-本分支用于三平台发布前验收，尚未发布 3.0.0。软件内版本号为 `3.0.0`。详见[发布标准](docs/V3_RELEASE_CRITERIA.md)、[验收单](docs/releases/v3.0.0-readiness.md)和[已知差异](docs/V3_REVIEW.md)。
+3.0.0 为批量散布提供固定网格加速，增加两种数值抽查，并对 Windows x64、Mac Apple Silicon 和 Mac Intel 做相同输入的重复与配对检查。详见[发布标准](docs/V3_RELEASE_CRITERIA.md)和[已知差异](docs/V3_REVIEW.md)。
 
 | 改动 | 怎么使用 |
 |---|---|
 | 默认快速 LSODA | 新建标准 B 项目采用相对容差 1e−5、姿态步长上限 0.02 s。旧项目沿用保存参数。对临界工况可选参考档复算。 |
-| 固定网格 | 单次仿真或散布中主动选择 `fixed`。仅编译版的内置标准 B 支持。查看导出的 `solver_id`、`calc_path` 与 `fixed_fallback` 确认实际路径。 |
-| [两种散布自检](docs/MONTE_CARLO.md#固定网格半步自检) | 每 100 次抽 1 次半步复算。每个完整的 500 次区块另抽 1 次参考档 LSODA。主落点保留，超限和回退单列。 |
+| 固定网格 | 单次仿真或散布中主动选择 `fixed`。仅编译版的内置标准 B 支持。开伞后阻力变化过快或出现非有限状态时，丢弃整条固定网格轨迹，改用 LSODA 从点火重算。查看导出的 `solver_id`、`calc_path` 与 `fixed_fallback` 确认实际路径。 |
+| [两种散布自检](docs/MONTE_CARLO.md#固定网格半步自检) | 每 100 次抽 1 次半步复算。每个完整的 500 次区块另抽 1 次，用更严格的 LSODA 设置复算。主落点保留，超限和回退单列。 |
 | 短导轨近地风对照 | 正指数幂律风且导轨短于 0.5 m 时，模型敏感度显示改变最低 0.3 m 风剖面引起的水平位移。 |
 
 **兼容模式的伞降时间有已知差异。** 3.0 把兼容模式下的伞降步进与阵风采样点对齐。原版 OpenRocket 23.09 的 120 组对照中，二维落点相对差 P95 为 1.008%，最大 1.686%。54 组伞降时长差达到或超过 0.05 s，同状态回放时差 P95 为 0.08790 s。两项时间要求均未通过。结果页和散布报告已标注这项限制。详见[原版复核](docs/GUST_EXTERNAL.md)。
+
+**误差指标的适用范围。** 快速档与参考档的落点差 P99 小于 5 mm 是两组指定回归数据的验收线。其他构型可能超出该值，常规参考档也有数值误差。
 
 **落点精度未经实飞验证。** [固定网格对照](docs/FIXED_V2.md)及跨平台结果只衡量软件数值差异。实飞工作见[数据卡](docs/FLIGHT_CARD.md)与[独立登记方案](examples/flight_registry/README.md)。以下为 2.0 的历史数据。
 

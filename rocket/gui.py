@@ -744,7 +744,7 @@ class App:
             ttk.Button(buttons, text=label, command=lambda name=key: choose(name)).pack(side='left')
         ui.form_row(group, ttk.Label(group, text='数值档位'), buttons)
         self._field(group,'solver.method','积分器',choices={'LSODA':'LSODA · 自动刚性切换','DOP853':'DOP853 · 高阶显式','Radau':'Radau · 隐式','RK45':'RK45 · 旧项目兼容','fixed-DOP853':'固定网格 · DOP853'})
-        ttk.Label(inner, text='固定网格仅支持编译版标准 B 内置模型，其他配置回退 LSODA。', wraplength=470,
+        ttk.Label(inner, text='固定网格仅支持编译版标准 B 内置模型。配置不支持、开伞后阻力变化过快或出现非有限状态时，整次回退 LSODA。', wraplength=470,
                   style='Subtitle.TLabel').pack(anchor='w')
         for path, label in [('output_step_s','曲线输出间隔 / s'), ('max_step_s','积分最大步长 / s'),
                             ('rtol','积分相对容差'), ('max_time_s','最大仿真时间 / s')]:

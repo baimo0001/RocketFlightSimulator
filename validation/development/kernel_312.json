@@ -19,7 +19,7 @@
     "rocket/aerodynamics.py": "3726f7a6fe8e261aa5aec8505e4abf385b0d8050f3e230759e3ad89273d8d98c",
     "rocket/atmosphere.py": "e7db32102239201739c88ba4442958cd67de75c7781434ac6b5e13ba7ce8aa85",
     "rocket/geometry.py": "8e1a0da48cec6eacc3268dfddd852b9249dfdd36d5ef90808ab71120a82ff193",
-    "rocket/kernel.py": "0ed55624ab8c88dde82df83e65ec97c0c8a5c5440a946e45bc743001d61e006e",
+    "rocket/kernel.py": "79a52c5ae8e265e22cae22a50c89dfd9788174ef5daa65d8891832866a820c9e",
     "rocket/mass.py": "83cab52eb260b8d591b87d190cf3c4e3bdb92c8af8ccd2f97469f233c34afc96",
     "rocket/attitude.py": "1b20c292d651c39e7a111415b8079a8d2c483d97714f9a4cc0c9b37c7f5975b4",
     "rocket/motor.py": "a34820c3f2f63e05d3fec150b01205ee0d8c19bc55c741d1aaae6b25705a9f04",
@@ -46,8 +46,9 @@
     "rocket/_loads.pxi": "dc761bc02c47dddd3fc856a9df13cd1effa3871d995d7f743a30dca1d610adcc",
     "rocket/_drag.pxi": "4141d67516c354863bcd74b0a0299f1ae193fd6ca4d2c8d957e5366b15c6c110",
     "rocket/_friction.pxi": "ed98f995e87981e0609e65ca2eb2a294c70fc42ca40ca35d9c90b7c55d890c76",
-    "rocket/fixed.py": "2297d50fd0db6214f5e9f52d25adeed87bf9b950c327f86287d8bef7487a17b6",
-    "rocket/numerics.py": "2f3a13886a0049feb32ea170640443be260a396ce7ef4a0a10ee2b19fe41a3a9",
+    "rocket/fixed.py": "3267208e71ca0580541f5d0ac3c5f65ae312865db40a7301f5dfb905deebdf88",
+    "rocket/grid_check.py": "954d3cd4fbf36977f1292adbc8fac591249fa1e1800718487983e9ad7bfce4e5",
+    "rocket/numerics.py": "7e752abf9b19a64e0af4dc71af311d41a2e4a381b48732159a78f5e935a3e8ce",
     "tools/build_native.py": "a339990b8c089c82e98bd43fac8bcf9a0fc059d143ccf1ffe6be3120aab984c8",
     "tools/v2_invariants.py": "bbb49dc89dff87a8f1e83438653023e44e11c04b10097ccbd5e9584074e11381"
   }

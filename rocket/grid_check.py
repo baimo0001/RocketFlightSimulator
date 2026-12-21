@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from .model_sensitivity import product_flight
-from .numerics import with_preset
+from .numerics import AUDIT_LSODA, tight_lsoda
 
 BLOCK = 100
 REFERENCE_BLOCK = 500
@@ -93,7 +93,7 @@ def check_trial(project, motor, env, nominal, cancel, *, reference=False):
         return dict(status="incomplete", reason="primary_" + nominal["status"])
     try:
         if reference:
-            project = with_preset(project, "reference")
+            project = tight_lsoda(project)
             env = {
                 k: v for k, v in env.items() if k not in ("fixed_mesh", "mesh_refine")
             }
@@ -156,7 +156,7 @@ class GridChecks:
             status=state,
             block_size=REFERENCE_BLOCK if self.reference else BLOCK,
             **(
-                {"solver": "LSODA", "preset": "reference"}
+                {"solver": "LSODA", "preset": "tight", "settings": dict(AUDIT_LSODA)}
                 if self.reference
                 else {"refine": 2}
             ),

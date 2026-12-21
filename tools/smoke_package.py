@@ -214,6 +214,19 @@ def smoke(archive):
             runs.append(result['trials'])
         assert runs[0] == runs[1], 'Seed replay changed with frozen process count'
         from rocket.project import default_project, save_project
+        from tools.ci.recovery_grid import regression
+        light = Path(scratch) / '瞬时开伞.json'
+        save_project(regression(.5), light)
+        replay_dir = Path(scratch) / '整次回退'
+        subprocess.run([str(executable), '--project', str(light), '--preset', 'fixed',
+                        '--run', '--export', str(replay_dir)], cwd=scratch, check=True, timeout=120)
+        recovered = json.loads((replay_dir/'result.json').read_bytes())['flight']
+        assert recovered['status'] == 'landed' and recovered['fixed_fallback']
+        assert recovered['solver_id'] == 'LSODA' and not recovered['state_dependent']
+        assert abs(recovered['summary']['apogee_m'] - 31.22611126) < .001
+        assert abs(recovered['summary']['flight_time_s'] - 22.67593550) <= .001
+        assert '整次回退 LSODA' in (replay_dir/'report.html').read_text(encoding='utf-8')
+        print(f'{archive.name}: instantaneous deployment replay and visible LSODA fallback passed',flush=True)
         short = default_project()
         short['launch']['rail_length_m'] = 0.
         short['wind'].update(mode='power', speed_m_s=3., gust_enabled=True)
@@ -235,6 +248,8 @@ def smoke(archive):
         subprocess.run([str(executable), '--preset', 'fixed', '--monte-carlo', '500', '--seed', '37',
                         '--workers', '2', '--export', str(audit)], cwd=scratch,check=True,timeout=240)
         report = json.loads((audit/'result.json').read_bytes())
+        assert report['summary']['reference_check']['settings']['rtol'] == 1e-11
+        assert report['summary']['reference_check']['settings']['max_step_s'] == .002
         assert report['summary']['reference_check']['compared'] == 1
         assert report['summary']['grid_check']['compared'] == 5
         with (audit/'trials.csv').open(encoding='utf-8-sig', newline='') as stream:

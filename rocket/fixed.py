@@ -17,6 +17,26 @@ from .project import ProjectError
 TABLEAU = tuple(np.ascontiguousarray(x) for x in (DOP853.A, DOP853.B, DOP853.C))
 
 
+class UnsafeFixedStep(ProjectError):
+    """Discard this entire trajectory before retrying with an adaptive solver."""
+
+
+def check_recovery_step(point, time, state, step, full_cda):
+    if not full_cda:
+        return
+    # Use the same compiled wind, atmosphere and sampled mass as the RHS.
+    # 2q / |v_rel| = rho * |v_rel|. Opening is a segment boundary, so the
+    # set of triggered devices stays constant even while their area ramps.
+    info = point.point(time, state, True)
+    speed = info["speed"]
+    mass = info["mass"].mass_kg
+    if not (math.isfinite(speed) and math.isfinite(mass) and mass > 0):
+        raise UnsafeFixedStep("固定网格开伞状态无效")
+    rate = 2 * info["q"] * full_cda / (mass * speed) if speed else 0.0
+    if not 0 <= step * rate <= 1:
+        raise UnsafeFixedStep("开伞后阻力变化过快，固定网格步长超限")
+
+
 def mesh(start, end, step, gust_step):
     """Split exactly at gust knots and keep a fixed subdivision in each cell."""
     if gust_step is None:
@@ -180,6 +200,7 @@ def solve(
     check_cancel,
     *,
     refine=1,
+    full_cda=0.0,
 ):
     if type(refine) is not int or refine not in (1, 2, 4, 8):
         raise ProjectError("固定网格细分倍数应为 1、2、4 或 8")
@@ -195,13 +216,18 @@ def solve(
     def advance(nodes, initial):
         nonlocal calls
         calls += 12 * (len(nodes) - 1) + 1
-        return point.steps(nodes, np.ascontiguousarray(initial), guided, *TABLEAU)
+        values, slopes = point.steps(nodes, np.ascontiguousarray(initial), guided, *TABLEAU)
+        # Check even shooting probes before interpolation or event detection.
+        if not (np.isfinite(values).all() and np.isfinite(slopes).all()):
+            raise UnsafeFixedStep("固定步长积分产生非有限状态")
+        return values, slopes
 
     while start < end:
         check_cancel()
         target = min(end, start + 128 * step)
         if target <= start:
             raise ProjectError("固定步长积分未推进")
+        check_recovery_step(point, start, state, step / refine, full_cda)
         times = mesh(start, target, step, gust_step)
         # Subdivide the existing cells, preserving knots and chunk boundaries.
         if refine != 1:
@@ -216,8 +242,6 @@ def solve(
         )
         if root:
             markers[root[1]].append(root[2])
-        if not (np.isfinite(values).all() and np.isfinite(slopes).all()):
-            raise ProjectError("固定步长积分产生非有限状态")
         pieces.append(
             (times, values, slopes)
             if not pieces

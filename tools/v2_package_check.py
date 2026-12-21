@@ -57,7 +57,7 @@ def run(archive,out):
             subprocess.run(['codesign','--verify','--deep',app],check=True)
             data['assessment']=verify(['spctl','--assess','--type','execute','--verbose=2',app],app)
         else:
-            data['assessment']=verify(['powershell','-NoProfile','-Command',
+            data['assessment']=verify(['pwsh','-NoProfile','-Command',
                 "(Get-AuthenticodeSignature -LiteralPath '"+str(binary).replace("'","''")+"').Status.ToString()"],binary)
         data['zip_sha256']=hashlib.sha256(archive.read_bytes()).hexdigest()
         print(json.dumps(data),flush=True)

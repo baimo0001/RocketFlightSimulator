@@ -333,8 +333,11 @@ class ReferenceCheck(unittest.TestCase):
         ) as solve:
             result = grid.check_trial(p, None, env, a, None, reference=True)
             q, _, e, _, models, compare = solve.call_args.args
-            self.assertEqual(q, with_preset(p, "reference"))
             self.assertEqual(q["solver"]["method"], "LSODA")
+            self.assertEqual(q["solver"]["rtol"], 1e-11)
+            self.assertEqual(q["solver"]["atol"], 1e-12)
+            self.assertEqual(q["solver"]["max_step_s"], 0.002)
+            self.assertEqual(q["attitude"]["max_step_s"], 0.002)
             self.assertEqual(e, dict(gust_seed=87, aero_damping="reference"))
             self.assertFalse(compare)
             self.assertIsNone(models)

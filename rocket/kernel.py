@@ -14,6 +14,8 @@ from .project import ProjectError, without_source_fields
 from .dynamics import FlightDynamics, unit
 from .diagnostic_features import exposure_integrals
 from .dense import batch_dense, sample_states
+from .fixed import UnsafeFixedStep
+from .numerics import tight_lsoda
 
 _LSODA_LOCK = threading.RLock()  # ODEPACK's Fortran state is not reentrant across GUI threads.
 
@@ -78,7 +80,21 @@ def integrate_flight(
     run = _Flight(
         p, motor, env, cancel, models, initial_state, retain_samples, ascent_only, stop_at_rail_exit
     )
-    status = run.advance(observation_times is not None)
+    try:
+        status = run.advance(observation_times is not None)
+    except UnsafeFixedStep as problem:
+        # Forced research meshes must report a failure instead of substituting
+        # a different solver. A public run can restart from ignition once.
+        if not run.fixed or env.get("fixed_mesh"):
+            raise
+        run.check_cancel()
+        run = _Flight(
+            tight_lsoda(p), motor, env, cancel, models, initial_state, retain_samples,
+            ascent_only, stop_at_rail_exit,
+        )
+        run.fixed_fallback = True
+        run.warnings.append(f"{problem}。已丢弃固定网格轨迹，整次回退 LSODA 从点火重算。")
+        status = run.advance(observation_times is not None)
     return run.result(status, observation_times)
 
 
@@ -433,9 +449,12 @@ class _Flight:
             gust_step = wind.step if getattr(wind, "gusts", ()) else None
             self.solvers["fixed-DOP853"] = None
             self.used_compiled = True
+            # Sum both full areas as a conservative bound during main/drogue overlap.
+            full_cda = sum(c.area_m2 * c.drag_coefficient for c in self.chutes
+                           if c.name in self.deployments)
             sol = solve(self.fast.__self__, self.t, target, self.state, functions, on_rail,
                         phase, step, gust_step, self.check_cancel,
-                        refine=self.env.get("mesh_refine", 1))
+                        refine=self.env.get("mesh_refine", 1), full_cda=full_cda)
         else:
             self.solvers[self.q["method"]] = None
             with _LSODA_LOCK if self.q["method"] == "LSODA" else nullcontext():

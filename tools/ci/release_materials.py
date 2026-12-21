@@ -1,0 +1,53 @@
+"""Validate release text and the exact ZIPs tested on separate native runners."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from rocket import __version__
+from tools.ci.bundle_docs import MANUALS, ROOT
+
+
+def check_manuals(root=ROOT):
+    notes = f"docs/releases/v{__version__}.md"
+    required = {"README.md", "CHANGELOG.md", notes}
+    if not required <= MANUALS:
+        raise ValueError("Current release notes missing from offline manuals")
+    for name in sorted(MANUALS):
+        body = (root / name).read_text(encoding="utf-8-sig")
+        if "尚未发布" in body or (name in required and __version__ not in body):
+            raise ValueError(f"Draft or stale release material: {name}")
+
+
+def check_archives(archives, checks):
+    for name in ("Windows-x64", "macOS-arm64", "macOS-x86_64"):
+        label = "Windows" if name == "Windows-x64" else name
+        archive = archives / f"RocketFlightSimulator-{label}-v{__version__}.zip"
+        folder = checks / ("platform-" + name)
+        launch = json.loads((folder / "launch.json").read_bytes())
+        first = (folder / "check-1.json").read_bytes()
+        report = json.loads(first)
+        if (
+            hashlib.sha256(archive.read_bytes()).hexdigest() != launch["zip_sha256"]
+            or first != (folder / "check-2.json").read_bytes()
+            or report["platform"]["version"] != __version__
+            or not report["platform"]["packaged"]
+            or report["count"] != 100
+            or not report["passed"]
+            or report["failures"]
+        ):
+            raise ValueError(f"Unverified release package: {name}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archives", type=Path)
+    parser.add_argument("--checks", type=Path)
+    args = parser.parse_args()
+    check_manuals()
+    if args.archives or args.checks:
+        if not (args.archives and args.checks):
+            parser.error("Both directories required")
+        check_archives(args.archives, args.checks)
+    print("Release material checks passed", __version__)

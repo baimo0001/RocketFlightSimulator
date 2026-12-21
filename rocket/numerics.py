@@ -2,6 +2,15 @@
 from .project import ProjectError
 
 PRESETS = {'reference': (1e-7, .01), 'fast': (1e-5, .02), 'fixed': (1e-5, .02)}
+AUDIT_LSODA = dict(method='LSODA', rtol=1e-11, atol=1e-12, max_step_s=.002)
+
+
+def tight_lsoda(project):
+    """Private replay settings, never persisted over the requested project preset."""
+    p = with_preset(project, 'reference')
+    p['solver'].update(AUDIT_LSODA)
+    p['attitude']['max_step_s'] = AUDIT_LSODA['max_step_s']
+    return p
 
 
 def with_preset(project, name):
