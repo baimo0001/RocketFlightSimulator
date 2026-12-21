@@ -2,7 +2,7 @@ name: Gust descent compatibility
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/kernel-performance-and-validation']
+    branches: ['kernel-performance-and-validation']
     paths:
       - '.github/workflows/gust-compatibility.yml'
       - 'rocket/recovery23.py'

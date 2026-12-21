@@ -1,4 +1,4 @@
-"""Advisory h/2 checks for a reproducible subset of fixed-grid dispersion trials."""
+"""Independent half-step and LSODA checks on the actual fixed-grid trial inputs."""
 
 import logging
 import math
@@ -6,8 +6,10 @@ import math
 import numpy as np
 
 from .model_sensitivity import product_flight
+from .numerics import with_preset
 
 BLOCK = 100
+REFERENCE_BLOCK = 500
 METHOD = "fixed-DOP853"
 LOG = logging.getLogger(__name__)
 
@@ -20,6 +22,15 @@ def selected(config, index):
     return offset == int(rng.integers(length))
 
 
+def reference_selected(config, index):
+    """Sample only complete planned blocks, independent of the h/2 stream."""
+    block, offset = divmod(index - 1, REFERENCE_BLOCK)
+    if block < 0 or (block + 1) * REFERENCE_BLOCK > config["trials"]:
+        return False
+    rng = np.random.Generator(np.random.PCG64([config["seed"], block, 24152]))
+    return offset == int(rng.integers(REFERENCE_BLOCK))
+
+
 def _fixed(flight):
     return (
         flight["calc_path"] == "compiled"
@@ -28,11 +39,18 @@ def _fixed(flight):
     )
 
 
-def compare(a, b):
-    if not _fixed(b) or b["status"] != "landed":
+def compare(a, b, *, reference=False):
+    expected = "LSODA" if reference else METHOD
+    if (
+        b["solver_id"] != expected
+        or b["calc_path"] != "compiled"
+        or b["fixed_fallback"]
+    ):
+        return dict(status="warning", reason="solver_changed")
+    if b["status"] != "landed":
         return dict(
             status="warning",
-            reason="refined_" + b["status"] if _fixed(b) else "solver_changed",
+            reason=("reference_" if reference else "refined_") + b["status"],
         )
     distance = 1000 * math.hypot(a["east_m"] - b["east_m"], a["north_m"] - b["north_m"])
     height = 1000 * abs(a["summary"]["apogee_m"] - b["summary"]["apogee_m"])
@@ -67,42 +85,51 @@ def compare(a, b):
     )
 
 
-def check_trial(project, motor, env, nominal, cancel):
+def check_trial(project, motor, env, nominal, cancel, *, reference=False):
     """Never replace a primary result or resample a profile after an advisory failure."""
     if nominal["fixed_fallback"]:
         return dict(status="fallback", reason="LSODA")
     if nominal["status"] != "landed" or not _fixed(nominal):
         return dict(status="incomplete", reason="primary_" + nominal["status"])
     try:
+        if reference:
+            project = with_preset(project, "reference")
+            env = {
+                k: v for k, v in env.items() if k not in ("fixed_mesh", "mesh_refine")
+            }
+        else:
+            env = dict(env, fixed_mesh=True, mesh_refine=2)
         refined = product_flight(
             project,
             motor,
-            dict(env, fixed_mesh=True, mesh_refine=2),
+            env,
             cancel,
             None,
             False,
             retain_samples=False,
         )
-        return compare(nominal, refined)
+        return compare(nominal, refined, reference=reference)
     except Exception as error:
         if cancel is not None and cancel.is_set():
             raise
-        LOG.exception("Fixed-grid h/2 check failed")
+        LOG.exception("Fixed-grid %s check failed", "LSODA" if reference else "h/2")
         return dict(status="incomplete", reason=type(error).__name__)
 
 
 class GridChecks:
     """Keep only sample records, including when the caller streams all trials to JSONL."""
 
-    def __init__(self):
+    def __init__(self, *, reference=False):
+        self.reference = reference
+        self.key = "reference_check" if reference else "grid_check"
         self.samples = []
         self.fixed = self.fallback = 0
 
     def add(self, row):
         self.fixed += int(row.get("solver_id") == METHOD)
         self.fallback += int(bool(row.get("fixed_fallback")))
-        if "grid_check" in row:
-            self.samples.append((row["index"], row["grid_check"]))
+        if self.key in row:
+            self.samples.append((row["index"], row[self.key]))
 
     def summary(self):
         def indices(status):
@@ -117,7 +144,9 @@ class GridChecks:
         fallback = indices("fallback")
         if warnings:
             state = "warning"
-        elif incomplete or (self.fixed and not distances):
+        elif incomplete or (
+            self.fixed and not distances and (self.samples or not self.reference)
+        ):
             state = "incomplete"
         elif distances:
             state = "ok"
@@ -125,8 +154,12 @@ class GridChecks:
             state = "unassessed"
         return dict(
             status=state,
-            block_size=BLOCK,
-            refine=2,
+            block_size=REFERENCE_BLOCK if self.reference else BLOCK,
+            **(
+                {"solver": "LSODA", "preset": "reference"}
+                if self.reference
+                else {"refine": 2}
+            ),
             horizontal_limit_mm=1.0,
             fixed_trials=self.fixed,
             fallback_trials=self.fallback,
@@ -153,6 +186,8 @@ class GridChecks:
 
 
 def message(s):
+    reference = s.get("solver") == "LSODA"
+    label = "固定网格 LSODA 参考抽检" if reference else "固定网格 h/2 自检"
     title = {
         "ok": "抽查未超限",
         "warning": "警告",
@@ -160,7 +195,7 @@ def message(s):
         "unassessed": "未评估",
     }[s["status"]]
     text = (
-        f"固定网格 h/2 自检 · {title} · 已比较 {s['compared']}/{s['sampled']} 次"
+        f"{label} · {title} · 已比较 {s['compared']}/{s['sampled']} 次"
         f" · 主计算使用固定网格 {s['fixed_trials']} 次，回退 {s['fallback_trials']} 次"
     )
     if s["compared"]:
@@ -175,6 +210,8 @@ def message(s):
         items = s[key]
         if items:
             text += f"。{label} {len(items)} 次，首例为第 {items[0]} 次"
+    if reference and not s["sampled"]:
+        text += "。每个完整的 500 次计划区块抽查一次，已返回的结果中没有抽中项"
     if s["status"] in ("warning", "incomplete"):
         text += "。建议用参考档复核"
     return text + "。保留原计算结果，抽查差值不能作为整批误差上限。"

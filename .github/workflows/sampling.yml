@@ -2,7 +2,7 @@ name: Replicated sampling study
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/kernel-performance-and-validation']
+    branches: ['kernel-performance-and-validation']
     paths: ['tools/research/sampling_curve.py']
 permissions:
   contents: read

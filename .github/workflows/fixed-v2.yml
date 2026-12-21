@@ -2,7 +2,7 @@ name: Standard B fixed grid v2
 on:
   workflow_dispatch:
   push:
-    branches: ['codex/kernel-performance-and-validation']
+    branches: ['kernel-performance-and-validation']
     paths:
       - '.github/workflows/fixed-v2.yml'
       - 'tools/ci/fixed_gust.py'

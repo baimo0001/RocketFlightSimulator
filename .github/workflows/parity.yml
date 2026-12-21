@@ -1,7 +1,7 @@
 name: Nightly and release numerical checks
 on:
   push:
-    branches: ['codex/kernel-performance-and-validation']
+    branches: ['kernel-performance-and-validation']
     paths:
       - '.github/workflows/parity.yml'
       - 'rocket/**'

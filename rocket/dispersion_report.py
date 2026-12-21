@@ -76,6 +76,7 @@ _TRIAL_COLUMNS = (
     'calc_path','solver_id','period_caps','period_retries','state_dependent','fixed_fallback',
     'friction_nodes','frequency_adjacent_discontinuity',
     'grid_check_status','grid_check_reason','grid_check_horizontal_mm','grid_check_apogee_mm','grid_check_event_ms',
+    'reference_check_status','reference_check_reason','reference_check_horizontal_mm','reference_check_apogee_mm','reference_check_event_ms',
 )
 _COLOR = "#087f8c"
 _ACCENT = "#b27626"
@@ -276,9 +277,11 @@ def _summary_html(result):
     from .compatibility import LABELS
     model=result.get('project',{}).get('attitude',{}).get('physics','standard')
     output+='<p>物理模型 · '+LABELS.get(model,'未知')+'</p>'
-    if summary.get('grid_check'):
+    for key in ('grid_check', 'reference_check'):
+        if not summary.get(key):
+            continue
         from .grid_check import message
-        check=summary['grid_check']
+        check=summary[key]
         style=' class="selection"' if check['status'] in ('warning','incomplete') else ''
         output+=f'<p{style}>'+html.escape(message(check))+'</p>'
     if summary.get('near_ground'):
@@ -649,6 +652,7 @@ def export_dispersion(result, directory):
         for row in result["trials"]:
             fields={**(row.get('assessment') or {}),**row}
             fields.update({'grid_check_'+k:v for k,v in row.get('grid_check',{}).items()})
+            fields.update({'reference_check_'+k:v for k,v in row.get('reference_check',{}).items()})
             values = [fields.get(key) for key in _TRIAL_COLUMNS] + [row["inputs"].get(key) for key in _INPUT_COLUMNS]
             writer.writerow([_csv_cell(value) for value in values])
 

@@ -108,9 +108,10 @@ def _summary(result):
         f"未落地 {counts['non_landed']}  ·  超出有效模型 {counts['invalid_model']}",
         f"有效落地试验中未开伞 {counts['no_deployment']}",
     ]
-    if stats.get('grid_check'):
-        from .grid_check import message
-        lines.extend(['', message(stats['grid_check'])])
+    for key in ('grid_check', 'reference_check'):
+        if stats.get(key):
+            from .grid_check import message
+            lines.extend(['', message(stats[key])])
     lines.extend(['', '有效样本落点统计（条件统计）'])
     if config.get('sampling')=='sobol':
         lines.append('加扰 Sobol 样本存在依赖，仅报告描述性统计，不提供独立抽样区间。')

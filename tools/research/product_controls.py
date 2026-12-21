@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from rocket.model_sensitivity import evaluate, short_rail_power
-from rocket.grid_check import GridChecks, selected
+from rocket.grid_check import GridChecks, selected, reference_selected
 from rocket.motor import build_motor
 from rocket.kernel import integrate_flight
 from rocket.numerics import with_preset
@@ -82,17 +82,35 @@ def grid_checks(folder):
         r["index"]: r["grid_check"] for r in report["trials"] if "grid_check" in r
     }
     summary = report["summary"]["grid_check"]
-    if len(checks) != 10 or [(i-1) // 100 for i in checks] != list(range(10)):
+    if len(checks) != 10 or [(i - 1) // 100 for i in checks] != list(range(10)):
         raise ValueError("Incomplete sample")
     review = GridChecks()
+    reference = GridChecks(reference=True)
+    dual = "reference_check" in report["summary"]
     for trial in report["trials"]:
         i = trial["index"]
         if selected(report["config"], i) != (i in checks):
             raise ValueError("Wrong trial", i)
         review.add(trial)
+        if dual:
+            if reference_selected(report["config"], i) != ("reference_check" in trial):
+                raise ValueError("Wrong LSODA sample", i)
+            reference.add(trial)
     if review.summary() != summary:
         raise ValueError("Inconsistent grid summary")
+    added = {}
+    if dual:
+        if (
+            reference.summary() != report["summary"]["reference_check"]
+            or len(reference.samples) != 2
+        ):
+            raise ValueError("Inconsistent reference summary")
+        added = dict(
+            reference_checks=dict(reference.samples),
+            reference_summary=reference.summary(),
+        )
     return dict(
+        **added,
         primary_sha256=digest(points),
         inputs_sha256=row["input_sha256"],
         paths=row["paths"],

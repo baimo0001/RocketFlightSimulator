@@ -90,14 +90,16 @@ def write(path, obj, exclusive=False):
         stream.write("\n")
 
 
-def generate(path, workers, reference=False):
+def generate(path, workers, reference=False, *, indices=INDICES, context=None):
     data = metadata()
+    if context is not None:
+        data["nightly"] = context
     print("Frozen protocol", PROTOCOL, "run", data, flush=True)
     if reference and (data["system"], data["arch"]) != SYSTEMS["macOS-arm64"]:
         raise ValueError("Freeze reference on native Apple Silicon only")
     data["rows"] = []
     with ProcessPoolExecutor(workers) as pool:
-        for row in pool.map(partial(capture, reference=reference), INDICES):
+        for row in pool.map(partial(capture, reference=reference), indices):
             data["rows"].append(row)
             if len(data["rows"]) % 25 == 0:
                 print("Completed", len(data["rows"]), flush=True)
@@ -106,15 +108,15 @@ def generate(path, workers, reference=False):
     return data
 
 
-def validate(data, name, reference=False):
+def validate(data, name, reference=False, *, indices=INDICES):
     if data["protocol"] != PROTOCOL or (data["system"], data["arch"]) != SYSTEMS[name]:
         raise ValueError(("Protocol or native platform mismatch", name))
     rows = data["rows"]
     if digest(rows) != data["rows_sha256"] or [r["index"] for r in rows] != list(
-        INDICES
+        indices
     ):
         raise ValueError("Missing, changed, reordered or duplicate rows")
-    if len({r["body_hash"] for r in rows}) != len(INDICES):
+    if len({r["body_hash"] for r in rows}) != len(indices):
         raise ValueError("Duplicate geometry")
     for r in rows:
         i = r["index"]
@@ -191,10 +193,10 @@ def difference(a, b):
     )
 
 
-def compare(left, right):
+def compare(left, right, *, indices=INDICES):
     deltas = [difference(a, b) for a, b in zip(left, right, strict=True)]
-    if [d["index"] for d in deltas] != list(INDICES):
-        raise ValueError("Expected all 300 rows in order")
+    if [d["index"] for d in deltas] != list(indices):
+        raise ValueError("Expected every project in order")
     report = dict(
         n=len(deltas), failures=[r["index"] for r in deltas if not r["passed"]]
     )

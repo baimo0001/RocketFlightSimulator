@@ -290,3 +290,82 @@ class HalfStep(unittest.TestCase):
                 sum(bool(r["grid_check_horizontal_mm"]) for r in rows), expected
             )
             self.assertTrue(all(float(r["near_ground_distance_m"]) > 0.0 for r in rows))
+            self.assertIn("reference_check_status", rows[0])
+            self.assertIn("LSODA 参考抽检", html)
+            self.assertEqual(stats["reference_check"]["status"], "unassessed")
+            self.assertEqual(
+                stats["reference_check"], streamed["summary"]["reference_check"]
+            )
+
+
+class ReferenceCheck(unittest.TestCase):
+    def test_full_blocks_independent_of_stream_and_execution_order(self):
+        c = dict(seed=17, trials=1499)
+        indices = [i for i in range(1, 1500) if grid.reference_selected(c, i)]
+        self.assertEqual([(i - 1) // 500 for i in indices], [0, 1])
+        d = dict(c, trials=1000, workers=2, sampling="sobol")
+        self.assertEqual(
+            indices[::-1],
+            [i for i in range(1000, 0, -1) if grid.reference_selected(d, i)],
+        )
+        self.assertFalse(grid.reference_selected(dict(c, trials=499), indices[0]))
+        checks = grid.GridChecks(reference=True)
+        checks.add(dict(index=1, solver_id=grid.METHOD))
+        self.assertEqual(checks.summary()["status"], "unassessed")
+
+    def test_independent_solver_keeps_realized_inputs_and_primary(self):
+        p = with_preset(default_project(), "fixed")
+        env = dict(
+            gust_seed=87, aero_damping="reference", fixed_mesh=True, mesh_refine=4
+        )
+        a = flight()
+        before = deepcopy((a, p, env))
+        with patch.object(
+            grid, "product_flight", return_value=dict(flight(0.002), solver_id="LSODA")
+        ) as solve:
+            result = grid.check_trial(p, None, env, a, None, reference=True)
+            q, _, e, _, models, compare = solve.call_args.args
+            self.assertEqual(q, with_preset(p, "reference"))
+            self.assertEqual(q["solver"]["method"], "LSODA")
+            self.assertEqual(e, dict(gust_seed=87, aero_damping="reference"))
+            self.assertFalse(compare)
+            self.assertIsNone(models)
+            self.assertEqual(result["reason"], "horizontal")
+            self.assertEqual((a, p, env), before)
+            self.assertEqual(
+                grid.compare(a, a, reference=True)["reason"], "solver_changed"
+            )
+            solve.reset_mock()
+            fallback = grid.check_trial(
+                p, None, env, dict(a, fixed_fallback=True), None, reference=True
+            )
+            self.assertEqual(fallback["status"], "fallback")
+            solve.assert_not_called()
+
+    def test_both_audits_on_one_trial_and_cancel(self):
+        from rocket.spatial import simulate_spatial
+        from rocket.motor import build_motor
+
+        p = with_preset(default_project(), "fixed")
+        motor = build_motor(p)
+        plain = simulate_spatial(p, motor, {})
+        checked = simulate_spatial(p, motor, {}, check_grid=True, check_reference=True)
+        for key in ("grid_check", "reference_check"):
+            result = checked.pop(key)
+            if native_enabled():
+                self.assertIn("horizontal_mm", result)
+            else:
+                self.assertEqual(result["status"], "fallback")
+        self.assertEqual(plain, checked)
+        cancel = threading.Event()
+        with patch.object(grid, "product_flight", side_effect=ProjectError("stop")):
+            with self.assertLogs("rocket.grid_check", level="ERROR"):
+                self.assertEqual(
+                    grid.check_trial(p, motor, {}, flight(), cancel, reference=True)[
+                        "status"
+                    ],
+                    "incomplete",
+                )
+            cancel.set()
+            with self.assertRaises(ProjectError):
+                grid.check_trial(p, motor, {}, flight(), cancel, reference=True)
