@@ -14,7 +14,7 @@ import zipfile
 
 
 def smoke(archive):
-    version_match = re.search(r'-v(\d+\.\d+\.\d+)\.zip$', archive.name)
+    version_match = re.search(r'-v(\d+\.\d+\.\d+(?:\.dev\d+)?)\.zip$', archive.name)
     assert version_match, f'Missing package version: {archive.name}'
     expected_version = version_match.group(1)
     with tempfile.TemporaryDirectory(prefix='RocketFlightSimulator-') as scratch:
@@ -29,8 +29,9 @@ def smoke(archive):
                 info = plistlib.load(stream)
             for key in ('CFBundleName','CFBundleDisplayName','CFBundleExecutable'):
                 assert info[key] == 'RocketFlightSimulator', (key,info)
-            assert info['CFBundleShortVersionString'] == expected_version, info
-            assert info['CFBundleVersion'] == expected_version, info
+            assert info['CFBundleShortVersionString'] == expected_version.split('.dev')[0], info
+            assert info['CFBundleVersion'] == expected_version.replace('.dev','d'), info
+            assert info.get('RFSVersion', info['CFBundleVersion']) == expected_version, info
             subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
         elif sys.platform == 'win32':
             with zipfile.ZipFile(archive) as bundle:
@@ -203,6 +204,16 @@ def smoke(archive):
         assert summary['near_ground']['assessed'] == 2 and summary['near_ground']['median_m'] > 0
         html = (checked/'report.html').read_text(encoding='utf-8')
         assert '固定网格 h/2 自检' in html and '近地风剖面' in html
+        assert summary['reference_check']['status'] == 'unassessed'
+        assert 'LSODA 参考抽检' in html
+        audit = Path(scratch) / '跨求解器抽检'
+        subprocess.run([str(executable), '--preset', 'fixed', '--monte-carlo', '500', '--seed', '37',
+                        '--workers', '2', '--export', str(audit)], cwd=scratch,check=True,timeout=240)
+        report = json.loads((audit/'result.json').read_bytes())
+        assert report['summary']['reference_check']['compared'] == 1
+        assert report['summary']['grid_check']['compared'] == 5
+        with (audit/'trials.csv').open(encoding='utf-8-sig', newline='') as stream:
+            assert sum(bool(r['reference_check_horizontal_mm']) for r in csv.DictReader(stream)) == 1
         print(f'{archive.name}: fixed-grid self-check and short-rail comparison passed', flush=True)
         config.write_text(json.dumps(dict(damping_uncertainty=True, attitude_mode='B')), encoding='utf-8')
         mixed = Path(scratch) / '气动阻尼混合'

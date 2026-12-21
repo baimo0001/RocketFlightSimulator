@@ -1,7 +1,20 @@
-param([string]$Python)
+param(
+    [string]$Python,
+    [string]$CertificateThumbprint,
+    [string]$TimestampUrl
+)
 
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
+$signing = $PSBoundParameters.ContainsKey('CertificateThumbprint') -or $PSBoundParameters.ContainsKey('TimestampUrl')
+if ($signing) {
+    if ($CertificateThumbprint -notmatch '^[A-Fa-f0-9]{40}$' -or $TimestampUrl -notmatch '^https?://[^ ]+$') {
+        throw 'Signing requires a certificate thumbprint and an RFC 3161 timestamp URL.'
+    }
+    $signTool = (Get-Command signtool.exe -CommandType Application -ErrorAction Stop).Source
+    $certificate = Get-Item -LiteralPath "Cert:\CurrentUser\My\$CertificateThumbprint" -ErrorAction Stop
+    if (-not $certificate.HasPrivateKey) { throw 'No private key for the signing certificate.' }
+}
 $taskPython = $Python
 if (-not $taskPython) {
     $taskPython = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
@@ -27,3 +40,15 @@ Copy-Item -LiteralPath 'examples' -Destination 'dist/RocketFlightSimulator' -Rec
 Copy-Item -LiteralPath @('LICENSE', 'CHANGELOG.md', 'THIRD_PARTY_NOTICES.md') -Destination 'dist/RocketFlightSimulator' -Force
 New-Item -ItemType Directory -Path 'dist/RocketFlightSimulator/rocket/assets' -Force | Out-Null
 Copy-Item -LiteralPath 'rocket/assets/flight-card.schema.json' -Destination 'dist/RocketFlightSimulator/rocket/assets' -Force
+
+if ($signing) {
+    $executable = Join-Path $PSScriptRoot 'dist/RocketFlightSimulator/RocketFlightSimulator.exe'
+    & $signTool sign /sha1 $CertificateThumbprint /fd SHA256 /tr $TimestampUrl /td SHA256 $executable
+    if ($LASTEXITCODE -ne 0) { throw 'Authenticode signing failed' }
+    & $signTool verify /pa /all /tw $executable
+    if ($LASTEXITCODE -ne 0) { throw 'Authenticode verification failed' }
+    $signed = Get-AuthenticodeSignature -LiteralPath $executable
+    if ($signed.Status -ne 'Valid' -or $signed.SignerCertificate.Thumbprint -ne $CertificateThumbprint -or -not $signed.TimeStamperCertificate) {
+        throw 'Missing timestamp or unexpected Authenticode signer'
+    }
+}

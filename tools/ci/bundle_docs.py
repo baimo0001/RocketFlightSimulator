@@ -7,6 +7,8 @@ import re
 import shutil
 from urllib.parse import quote
 
+from rocket import __version__
+
 ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "build/user-manual"
 MANUALS = {
@@ -24,8 +26,13 @@ MANUALS = {
     "docs/V2_MODELS.md",
     "docs/VALIDITY.md",
     "docs/releases/v2.0.0.md",
+    "docs/releases/v3.0.0-draft.md",
+    "docs/V3_REVIEW.md",
+    "docs/V3_PROTOCOL.md",
+    "docs/FLIGHT_PREREGISTRATION.md",
 }
-ONLINE = "https://github.com/baimo0001/RocketFlightSimulator/blob/main/"
+BRANCH = "kernel-performance-and-validation" if ".dev" in __version__ else "main"
+ONLINE = f"https://github.com/baimo0001/RocketFlightSimulator/blob/{BRANCH}/"
 
 
 def rendered(name):

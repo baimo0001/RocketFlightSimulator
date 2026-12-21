@@ -99,6 +99,12 @@ python -m tools.benchmark_sampling sampling-fixed.json --backend fixed --workers
 
 可用 `-Python` 指定另一个环境的 Python 可执行文件。构建输出为 `dist/RocketFlightSimulator/`。分发时压缩整个目录。发布前应将其复制到另一目录，再用其中的 EXE 打开示例、运行仿真并导出报告。
 
+默认生成未签名的 Windows 包。需要签名时，在当前用户的个人证书库安装带私钥的代码签名证书，将 Windows SDK 的 [SignTool](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool) 加入 PATH，用本机环境变量指定证书指纹和可信的 RFC 3161 时间戳服务。脚本对主 EXE 签名，要求 SHA-256 文件摘要、时间戳、有效证书和预期的签名人。参数不全会停止构建。
+
+```powershell
+.\build.ps1 -CertificateThumbprint $env:RFS_WINDOWS_THUMBPRINT -TimestampUrl $env:RFS_TIMESTAMP_URL
+```
+
 ## 构建 macOS 便携包
 
 使用与目标芯片架构一致的 Python 3.12。运行 `python3.12 -m tkinter` 可检查 Tkinter 是否可用。配置好 README 中的虚拟环境后执行：
@@ -110,6 +116,8 @@ bash build_macos.sh
 ```
 
 构建生成 `dist/RocketFlightSimulator.app` 及对应架构的 ZIP。发布流程分别在 Windows、macOS Apple 芯片和 macOS Intel 运行器上打包。每份 ZIP 都会在解压后启动应用，打开四个示例，验证四个曲线页及报告导出；同时核对文档副本、许可证和公开合成数据的导入、标定及散布流程。
+
+默认仅做本地临时签名。正式签名需配置钥匙串中的 Developer ID Application 完整身份名（`RFS_MAC_IDENTITY`）及 notarytool 凭据配置名（`RFS_NOTARY_PROFILE`）。经授权提交 Apple 后方可运行 `bash build_macos.sh --notarize`。该命令由 [PyInstaller](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing) 对内嵌二进制签名，再签署应用并提交 [Apple 公证](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)。只有公证被接受、票据装订和 Gatekeeper 检查通过，才会生成分发 ZIP。两平台的私钥、密码和公证凭据均留在本机。当前工作流未启用正式签名或公证。
 
 提交内容以源码、公开示例、文档和测试为主。`.gitignore` 已忽略构建产物、虚拟环境、运行日志和本地验证输出。
 
