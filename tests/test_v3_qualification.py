@@ -4,13 +4,39 @@ from copy import deepcopy
 from itertools import combinations
 import json
 from pathlib import Path
+from threading import Event
 import unittest
+from unittest.mock import patch
 
+from rocket import dispersion
+from rocket.accelerator import Point
+from rocket.motor import build_motor
+from rocket.numerics import with_preset
+from rocket.project import default_project
 from tools.ci import compatibility as compat
 from tools.ci.v3_qualification import compare, verify_grid
+from tools.research.gust_cpu import timed_trial
 
 
 class Qualification(unittest.TestCase):
+    @unittest.skipUnless(Point, "Requires compiled fixed-grid solver")
+    def test_timing_includes_reference_retries_without_changing_primary(self):
+        project = with_preset(default_project(), "fixed")
+        project["wind"]["gust_enabled"] = True
+        config = dispersion.validate_config(
+            dict(trials=1000, seed=20261207, auto_stop=False, numerical_preset="fixed")
+        )
+        project["montecarlo"] = config
+        inputs = dispersion.sample_inputs(config)
+        with patch.dict(vars(dispersion)):
+            dispersion._initialize_worker(project, build_motor(project), True, Event())
+            for index in (454, 764):
+                row = timed_trial(index, inputs[index - 1])
+                self.assertEqual(row["reference_check"]["status"], "ok")
+                self.assertEqual(row["period_retries"], 0)
+                self.assertGreater(row["work"]["check_retries"], 0)
+                self.assertEqual(row["work"]["retries"], row["work"]["check_retries"])
+
     def test_timing_fails_even_when_totals_are_unchanged(self):
         rows = {i: (0.01, 0.01) for i in range(120)}
         rows.update({0: (0.051, 0.06), 1: (0.07, 0.08)})

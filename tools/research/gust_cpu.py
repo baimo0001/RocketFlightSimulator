@@ -13,6 +13,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+from rocket import grid_check
 from rocket.dispersion import _run_trial
 from rocket.kernel import _Flight
 from tools.research.gust_timing import ORDER, WALL, read_export, summary
@@ -27,6 +28,7 @@ MODULE = "tools.research.gust_cpu"
 def timed_trial(index, environment):
     """Runs inside the spawn worker. Count only attempts preceding acceptance."""
     solve = _Flight.solve
+    check_flight = grid_check.product_flight
     work = Counter()
 
     def counted(self, target, phase, *args, **kwargs):
@@ -44,14 +46,25 @@ def timed_trial(index, environment):
         work["discarded_" + phase] += lost
         return result
 
-    with patch.object(_Flight, "solve", counted):
+    def audited(*args, **kwargs):
+        # The trial reports only the primary solve. The CPU clock and evaluation
+        # counts include both independent checks, including LSODA's retries.
+        check = check_flight(*args, **kwargs)
+        work["check_retries"] += check["period_retries"]
+        return check
+
+    with (
+        patch.object(_Flight, "solve", counted),
+        patch.object(grid_check, "product_flight", audited),
+    ):
         begin = process_time_ns()
         row = _run_trial(index, environment)
         elapsed = process_time_ns() - begin
     if (
         row.get("error")
         or not work["total"]
-        or work["retries"] != row["period_retries"]
+        or work["retries"] != row["period_retries"] + work["check_retries"]
+        or any(row[k]["status"] != "ok" for k in ("grid_check", "reference_check") if k in row)
     ):
         raise ValueError(("Invalid worker record", index, row.get("error")))
     row["work"] = dict(work)
@@ -70,6 +83,11 @@ def batch(folder, engine, trials):
 
 def extract(path, engine, trials):
     row, points = read_export(path, engine, trials)
+    if engine == "fixed" and trials == TRIALS:
+        from tools.ci.v3_qualification import verify_grid
+        from tools.research.product_controls import grid_checks
+
+        verify_grid(grid_checks(path))
     data = json.loads((path / "report/result.json").read_bytes())["trials"]
     workers = Counter()
     work = Counter()
@@ -78,7 +96,7 @@ def extract(path, engine, trials):
         work.update(r["work"])
     if (
         not all(x > 0 for x in workers.values())
-        or sum(r["period_retries"] for r in data) != work["retries"]
+        or sum(r["period_retries"] for r in data) + work["check_retries"] != work["retries"]
     ):
         raise ValueError("Worker accounting mismatch")
     row.pop("longest_intervals", None)

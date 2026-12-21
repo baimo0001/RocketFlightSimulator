@@ -45,7 +45,7 @@ def smoke(archive):
         resources = examples.parent
         sys.path.insert(0, str(source_root))
         from tools.ci.bundle_docs import MANUALS, rendered
-        documents = ['LICENSE','CHANGELOG.md','THIRD_PARTY_NOTICES.md', *sorted(MANUALS)]
+        documents = ['LICENSE','THIRD_PARTY_NOTICES.md', *sorted(MANUALS)]
         assert not (resources/'docs/validation').exists()
         schema = Path('rocket/assets/flight-card.schema.json')
         assert (resources/schema).read_bytes() == (source_root/schema).read_bytes()

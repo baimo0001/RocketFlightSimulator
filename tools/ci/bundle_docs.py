@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "build/user-manual"
 MANUALS = {
     "README.md",
+    "CHANGELOG.md",
+    "docs/V3_RELEASE_CRITERIA.md",
     "docs/USAGE.md",
     "docs/AERODYNAMICS.md",
     "docs/CALIBRATION.md",
@@ -50,7 +52,6 @@ def rendered(name):
             or relative
             in (
                 "LICENSE",
-                "CHANGELOG.md",
                 "THIRD_PARTY_NOTICES.md",
                 "rocket/assets/flight-card.schema.json",
             )
