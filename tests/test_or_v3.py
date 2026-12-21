@@ -41,6 +41,13 @@ class Comparator(unittest.TestCase):
             5,
         )
 
+    def test_offline_input_lock_rejects_modified_property_hash(self):
+        protocol, _, entries, _ = review.ex.inputs()
+        rows = review.load(review.DATA, "seeds", protocol, entries)["seeds"]
+        rows[0]["properties_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "Changed property"):
+            review.verify_design(entries, "seeds", rows)
+
     def test_distinct_clocks_and_seed_controls(self):
         spread = self.report["seeds"]
         self.assertEqual(len(spread), 8)
