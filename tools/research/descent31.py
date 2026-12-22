@@ -18,7 +18,7 @@ from tools.rules_dataset import DATA, digest, write_json
 LEVELS = (400, 200, 100, 50)
 
 
-def crossings(times, heights):
+def crossings(times, heights, levels=LEVELS):
     """Keep all downward crossings after the peak, including repeated crossings."""
     t, h = np.asarray(times, float), np.asarray(heights, float)
     if (
@@ -31,7 +31,7 @@ def crossings(times, heights):
         raise ValueError("Expected finite samples in strictly increasing time order")
     after = np.arange(len(t) - 1) >= h.argmax()
     out = {}
-    for level in LEVELS:
+    for level in levels:
         k = np.flatnonzero(after & (h[:-1] > level) & (h[1:] <= level))
         if not len(k):
             raise ValueError(("Missing descent crossing", level))

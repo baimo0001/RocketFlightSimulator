@@ -1,0 +1,991 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="835.2pt" height="550.8pt" viewBox="0 0 835.2 550.8" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.9.3, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 550.8
+L 835.2 550.8
+L 835.2 0
+L 0 0
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 70.992 290.712581
+L 814.32 290.712581
+L 814.32 88.128
+L 70.992 88.128
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 258.739475 290.712581
+L 309.208254 290.712581
+L 309.208254 88.128
+L 258.739475 88.128
+z
+" clip-path="url(#p44a445abc2)" style="fill: #fbead7"/>
+   </g>
+   <g id="matplotlib.axis_1">
+    <g id="xtick_1">
+     <g id="line2d_1"/>
+    </g>
+    <g id="xtick_2">
+     <g id="line2d_2"/>
+    </g>
+    <g id="xtick_3">
+     <g id="line2d_3"/>
+    </g>
+    <g id="xtick_4">
+     <g id="line2d_4"/>
+    </g>
+    <g id="xtick_5">
+     <g id="line2d_5"/>
+    </g>
+    <g id="xtick_6">
+     <g id="line2d_6"/>
+    </g>
+    <g id="xtick_7">
+     <g id="line2d_7"/>
+    </g>
+    <g id="xtick_8">
+     <g id="line2d_8"/>
+    </g>
+    <g id="xtick_9">
+     <g id="line2d_9"/>
+    </g>
+    <g id="xtick_10">
+     <g id="line2d_10"/>
+    </g>
+    <g id="xtick_11">
+     <g id="line2d_11"/>
+    </g>
+   </g>
+   <g id="matplotlib.axis_2">
+    <g id="ytick_1">
+     <g id="line2d_12">
+      <path d="M 70.992 290.712581
+L 814.32 290.712581
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_13"/>
+     <g id="text_1">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="294.542269" transform="rotate(-0 64.992 294.542269)">0</text>
+     </g>
+    </g>
+    <g id="ytick_2">
+     <g id="line2d_14">
+      <path d="M 70.992 246.672455
+L 814.32 246.672455
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_15"/>
+     <g id="text_2">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="250.502143" transform="rotate(-0 64.992 250.502143)">50</text>
+     </g>
+    </g>
+    <g id="ytick_3">
+     <g id="line2d_16">
+      <path d="M 70.992 202.632329
+L 814.32 202.632329
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_17"/>
+     <g id="text_3">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="206.462016" transform="rotate(-0 64.992 206.462016)">100</text>
+     </g>
+    </g>
+    <g id="ytick_4">
+     <g id="line2d_18">
+      <path d="M 70.992 158.592202
+L 814.32 158.592202
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_19"/>
+     <g id="text_4">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="162.42189" transform="rotate(-0 64.992 162.42189)">150</text>
+     </g>
+    </g>
+    <g id="ytick_5">
+     <g id="line2d_20">
+      <path d="M 70.992 114.552076
+L 814.32 114.552076
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_21"/>
+     <g id="text_5">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="118.381763" transform="rotate(-0 64.992 118.381763)">200</text>
+     </g>
+    </g>
+    <g id="text_6">
+     <text style="fill: #122f44; font: 11px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="35.036375" y="189.420291" transform="rotate(-90 35.036375 189.420291)">离地高度（m）</text>
+    </g>
+   </g>
+   <g id="line2d_22">
+    <path d="M 170.496589 290.712581
+L 170.496589 88.128
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke-dasharray: 1.1,1.815; stroke-dashoffset: 0; stroke: #476175; stroke-width: 1.1"/>
+   </g>
+   <g id="line2d_23">
+    <path d="M 70.84853 77.913812
+L 167.143293 147.566444
+L 195.524908 167.964479
+L 197.21429 168.727003
+L 199.241548 169.379891
+L 202.282435 170.107092
+L 206.674828 170.909236
+L 213.770231 171.949937
+L 227.285286 173.661381
+L 276.615235 179.559945
+L 807.419002 242.682823
+L 814.514406 243.525125
+L 814.514406 243.525125
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #bd4c18; stroke-width: 2"/>
+   </g>
+   <g id="line2d_24">
+    <path d="M 70.823062 83.839798
+L 72.512444 84.766283
+L 74.201825 86.621133
+L 75.891207 88.783111
+L 77.580589 91.562029
+L 79.269971 93.724007
+L 80.959353 95.576709
+L 82.648735 97.119598
+L 84.338116 97.429142
+L 86.027498 98.046083
+L 87.71688 98.046083
+L 89.406262 98.9723
+L 91.095644 100.205645
+L 92.785025 101.748802
+L 94.474407 103.906216
+L 99.542553 109.456804
+L 101.231935 110.690418
+L 102.921316 112.231159
+L 104.610698 113.462356
+L 106.30008 115.002829
+L 107.989462 116.234026
+L 111.368225 119.313093
+L 114.746989 120.546706
+L 116.436371 120.853834
+L 118.125753 120.546706
+L 119.815135 119.622637
+L 123.193898 119.005964
+L 124.88328 119.622637
+L 126.572662 120.546706
+L 131.640807 124.237881
+L 135.019571 127.314531
+L 136.708953 129.160253
+L 141.777098 135.616117
+L 143.46648 138.076095
+L 146.845244 141.146034
+L 148.534625 141.455578
+L 150.224007 141.455578
+L 151.913389 140.838637
+L 153.602771 140.531509
+L 155.292153 140.531509
+L 160.360298 142.374815
+L 162.04968 144.525248
+L 163.739062 146.059009
+L 165.428444 147.902315
+L 167.117825 149.435808
+L 168.807207 150.35746
+L 170.496589 204.807995
+L 172.185971 212.430088
+L 173.875353 212.125107
+L 175.564735 198.70812
+L 177.254116 189.545286
+L 178.943498 183.740995
+L 180.63288 179.458652
+L 182.322262 176.400526
+L 184.011644 174.257073
+L 185.701025 172.727876
+L 187.390407 171.808639
+L 189.079789 171.196531
+L 190.769171 170.89155
+L 192.458553 170.89155
+L 194.147935 170.584422
+L 195.837316 171.503659
+L 197.526698 173.032856
+L 199.21608 174.869181
+L 202.594844 176.705238
+L 205.973607 179.153672
+L 207.662989 180.682869
+L 211.041753 183.128887
+L 212.731135 184.655668
+L 216.109898 187.101685
+L 217.79928 188.018506
+L 219.488662 188.630614
+L 221.178044 189.545286
+L 222.867425 188.630614
+L 226.246189 185.572488
+L 227.935571 184.962796
+L 231.314335 184.962796
+L 233.003716 185.879616
+L 234.693098 186.491725
+L 236.38248 187.713794
+L 238.071862 188.630614
+L 241.450625 191.074484
+L 243.140007 193.210957
+L 244.829389 195.044866
+L 248.208153 199.927505
+L 251.586916 203.588343
+L 253.276298 204.807995
+L 254.96568 205.724816
+L 256.655062 206.944469
+L 260.033825 208.164122
+L 265.101971 210.907871
+L 266.791353 212.125107
+L 268.480735 212.430088
+L 270.170116 213.34476
+L 275.238262 215.173837
+L 276.927644 215.478817
+L 278.617025 215.478817
+L 280.306407 216.391074
+L 281.995789 217.001034
+L 285.374553 217.610727
+L 288.753316 218.827963
+L 290.442698 219.742636
+L 297.200225 222.176841
+L 298.889607 223.091513
+L 303.957753 224.916294
+L 305.647135 225.221006
+L 307.336516 225.830698
+L 310.71528 226.438243
+L 312.404662 227.045787
+L 314.094044 227.350499
+L 319.162189 229.177428
+L 320.851571 229.479992
+L 322.540953 230.089953
+L 339.434771 233.129286
+L 341.124153 233.129286
+L 344.502916 233.739247
+L 346.192298 233.434266
+L 349.571062 233.434266
+L 351.260444 233.739247
+L 352.949825 233.434266
+L 354.639207 233.434266
+L 356.328589 233.129286
+L 358.017971 233.434266
+L 361.396735 233.434266
+L 366.46488 234.346523
+L 369.843644 235.561343
+L 371.533025 236.473868
+L 374.911789 237.081144
+L 378.290553 238.905925
+L 381.669316 239.513201
+L 383.358698 239.208489
+L 385.04808 239.513201
+L 386.737462 239.208489
+L 388.426844 239.513201
+L 390.116225 239.513201
+L 400.252516 241.335566
+L 401.941898 241.335566
+L 403.63128 241.943111
+L 405.320662 242.247823
+L 407.010044 242.855367
+L 408.699425 243.157931
+L 410.388807 243.765207
+L 412.078189 244.070187
+L 413.767571 244.677732
+L 417.146335 245.285008
+L 418.835716 245.892552
+L 420.525098 245.892552
+L 422.21448 246.497681
+L 425.593244 247.104957
+L 427.282625 247.104957
+L 445.865825 250.444706
+L 447.555207 251.052251
+L 466.138407 254.389584
+L 467.827789 254.389584
+L 469.517171 254.997128
+L 471.206553 254.997128
+L 472.895935 255.602257
+L 476.274698 256.209533
+L 477.96408 256.209533
+L 479.653462 256.512097
+L 481.342844 256.512097
+L 483.032225 257.119641
+L 488.100371 257.119641
+L 491.479135 257.724769
+L 494.857898 257.724769
+L 496.54728 258.027334
+L 498.236662 258.027334
+L 499.926044 258.332045
+L 501.615425 258.332045
+L 504.994189 258.937174
+L 508.372953 258.937174
+L 510.062335 259.544718
+L 511.751716 259.544718
+L 515.13048 260.149846
+L 516.819862 260.149846
+L 518.509244 260.454558
+L 520.198625 261.059687
+L 521.888007 261.059687
+L 525.266771 261.667231
+L 526.956153 261.667231
+L 530.334916 262.272359
+L 532.024298 262.272359
+L 533.71368 262.574923
+L 535.403062 262.574923
+L 537.092444 262.879635
+L 538.781825 262.879635
+L 540.471207 263.182199
+L 542.160589 263.182199
+L 547.228735 264.089945
+L 548.918116 264.089945
+L 550.607498 264.394818
+L 553.986262 264.394818
+L 559.054407 265.302484
+L 560.743789 265.302484
+L 562.433171 265.607384
+L 564.122553 265.607384
+L 570.88008 266.817587
+L 572.569462 266.817587
+L 575.948225 267.422688
+L 577.637607 267.422688
+L 581.016371 268.030125
+L 584.395135 268.030125
+L 587.773898 268.635226
+L 591.152662 268.635226
+L 592.842044 268.937791
+L 594.531425 268.937791
+L 596.220807 269.240355
+L 599.599571 269.240355
+L 601.288953 269.542892
+L 606.357098 269.542892
+L 611.425244 270.452893
+L 613.114625 270.452893
+L 614.804007 270.755457
+L 616.493389 270.755457
+L 618.182771 271.057995
+L 621.561535 271.057995
+L 623.250916 271.360559
+L 624.940298 271.360559
+L 628.319062 271.96566
+L 631.697825 271.96566
+L 635.076589 272.573097
+L 638.455353 272.573097
+L 640.144735 272.875661
+L 641.834116 272.875661
+L 643.523498 273.178199
+L 648.591644 273.178199
+L 650.281025 273.480763
+L 653.659789 273.480763
+L 655.349171 273.7833
+L 657.038553 273.7833
+L 658.727935 274.085864
+L 663.79608 274.085864
+L 665.485462 274.388428
+L 668.864225 274.388428
+L 672.242989 274.99353
+L 677.311135 274.99353
+L 679.000516 275.296094
+L 680.689898 275.296094
+L 684.068662 275.901195
+L 685.758044 275.901195
+L 687.447425 276.203732
+L 690.826189 276.203732
+L 692.515571 276.506296
+L 695.894335 276.506296
+L 702.651862 277.716526
+L 704.341244 277.716526
+L 706.030625 278.019063
+L 707.720007 278.019063
+L 712.788153 278.926729
+L 717.856298 278.926729
+L 719.54568 279.229293
+L 721.235062 279.229293
+L 724.613825 279.834394
+L 727.992589 279.834394
+L 729.681971 280.136932
+L 731.371353 280.136932
+L 734.750116 280.74206
+L 736.439498 280.74206
+L 738.12888 281.044624
+L 739.818262 281.044624
+L 743.197025 281.649726
+L 746.575789 281.649726
+L 755.022698 283.162492
+L 756.71208 283.162492
+L 758.401462 283.465057
+L 760.090844 283.465057
+L 761.780225 283.162492
+L 763.469607 283.465057
+L 765.158989 283.465057
+L 766.848371 283.767594
+L 771.916516 283.767594
+L 773.605898 284.067822
+L 775.29528 284.067822
+L 776.984662 284.37036
+L 778.674044 284.37036
+L 780.363425 284.672924
+L 782.052807 284.672924
+L 783.742189 284.975488
+L 785.431571 284.975488
+L 787.120953 285.278052
+L 788.810335 285.278052
+L 790.499716 285.580589
+L 793.87848 285.580589
+L 797.257244 286.185691
+L 798.946625 286.185691
+L 800.636007 286.488255
+L 802.325389 286.488255
+L 804.014771 286.790819
+L 805.704153 286.790819
+L 810.772298 287.696149
+L 815.840444 287.696149
+L 815.840444 287.696149
+" clip-path="url(#p44a445abc2)" style="fill: none; stroke: #006e66; stroke-width: 1.8; stroke-linecap: square"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 133.121324 230.593584
+Q 150.986582 218.268155 168.85184 205.942725
+" style="fill: none; stroke: #476175; stroke-linecap: round"/>
+   </g>
+   <g id="text_7">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="81.128291" y="241.38764" transform="rotate(-0 81.128291 241.38764)">65.4 s   高度突跳</text>
+   </g>
+   <g id="text_8">
+    <text style="fill: #905200; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="283.973864" y="119.836891" transform="rotate(-0 283.973864 119.836891)">约 68–70 s</text>
+   </g>
+   <g id="patch_5">
+    <path d="M 354.187232 154.843972
+Q 275.430146 161.061316 196.67306 167.278659
+" style="fill: none; stroke: #bd4c18; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <text style="fill: #bd4c18; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="358.186909" y="150.66498" transform="rotate(-0 358.186909 150.66498)">模型在约 140 m 已计入全部主伞阻力</text>
+   </g>
+   <g id="PathCollection_1">
+    <defs>
+     <path id="mf768e47b50" d="M 0 2.44949
+C 0.649612 2.44949 1.272706 2.191396 1.732051 1.732051
+C 2.191396 1.272706 2.44949 0.649612 2.44949 0
+C 2.44949 -0.649612 2.191396 -1.272706 1.732051 -1.732051
+C 1.272706 -2.191396 0.649612 -2.44949 0 -2.44949
+C -0.649612 -2.44949 -1.272706 -2.191396 -1.732051 -1.732051
+C -2.191396 -1.272706 -2.44949 -0.649612 -2.44949 0
+C -2.44949 0.649612 -2.191396 1.272706 -1.732051 1.732051
+C -1.272706 2.191396 -0.649612 2.44949 0 2.44949
+z
+" style="stroke: #006e66"/>
+    </defs>
+    <g clip-path="url(#p44a445abc2)">
+     <use xlink:href="#mf768e47b50" x="423.183464" y="246.672455" style="fill: #006e66; stroke: #006e66"/>
+    </g>
+   </g>
+   <g id="text_10">
+    <text style="fill: #006e66; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="429.940991" y="243.751028" transform="rotate(-0 429.940991 243.751028)">50 m 计时终点</text>
+   </g>
+   <g id="legend_1">
+    <g id="line2d_25">
+     <path d="M 619.32 101.287375
+L 629.32 101.287375
+L 639.32 101.287375
+" style="fill: none; stroke-dasharray: 7.4,3.2; stroke-dashoffset: 0; stroke: #bd4c18; stroke-width: 2"/>
+    </g>
+    <g id="text_11">
+     <text style="fill: #122f44; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="647.32" y="104.787375" transform="rotate(-0 647.32 104.787375)">内置双伞模型</text>
+    </g>
+    <g id="line2d_26">
+     <path d="M 727.32 101.287375
+L 737.32 101.287375
+L 747.32 101.287375
+" style="fill: none; stroke: #006e66; stroke-width: 1.8; stroke-linecap: square"/>
+    </g>
+    <g id="text_12">
+     <text style="fill: #122f44; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="755.32" y="104.787375" transform="rotate(-0 755.32 104.787375)">原始高度计</text>
+    </g>
+   </g>
+  </g>
+  <g id="axes_2">
+   <g id="patch_6">
+    <path d="M 70.992 479.196
+L 814.32 479.196
+L 814.32 319.680581
+L 70.992 319.680581
+z
+" style="fill: #ffffff"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 258.739475 479.196
+L 309.208254 479.196
+L 309.208254 319.680581
+L 258.739475 319.680581
+z
+" clip-path="url(#pa497112b9e)" style="fill: #fbead7"/>
+   </g>
+   <g id="matplotlib.axis_3">
+    <g id="xtick_12">
+     <g id="line2d_27"/>
+     <g id="text_13">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="87.885818" y="492.855375" transform="rotate(-0 87.885818 492.855375)">63</text>
+     </g>
+    </g>
+    <g id="xtick_13">
+     <g id="line2d_28"/>
+     <g id="text_14">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="155.461091" y="492.855375" transform="rotate(-0 155.461091 492.855375)">65</text>
+     </g>
+    </g>
+    <g id="xtick_14">
+     <g id="line2d_29"/>
+     <g id="text_15">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="223.036364" y="492.855375" transform="rotate(-0 223.036364 492.855375)">67</text>
+     </g>
+    </g>
+    <g id="xtick_15">
+     <g id="line2d_30"/>
+     <g id="text_16">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="290.611636" y="492.855375" transform="rotate(-0 290.611636 492.855375)">69</text>
+     </g>
+    </g>
+    <g id="xtick_16">
+     <g id="line2d_31"/>
+     <g id="text_17">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="358.186909" y="492.855375" transform="rotate(-0 358.186909 492.855375)">71</text>
+     </g>
+    </g>
+    <g id="xtick_17">
+     <g id="line2d_32"/>
+     <g id="text_18">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="425.762182" y="492.855375" transform="rotate(-0 425.762182 492.855375)">73</text>
+     </g>
+    </g>
+    <g id="xtick_18">
+     <g id="line2d_33"/>
+     <g id="text_19">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="493.337455" y="492.855375" transform="rotate(-0 493.337455 492.855375)">75</text>
+     </g>
+    </g>
+    <g id="xtick_19">
+     <g id="line2d_34"/>
+     <g id="text_20">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="560.912727" y="492.855375" transform="rotate(-0 560.912727 492.855375)">77</text>
+     </g>
+    </g>
+    <g id="xtick_20">
+     <g id="line2d_35"/>
+     <g id="text_21">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="628.488" y="492.855375" transform="rotate(-0 628.488 492.855375)">79</text>
+     </g>
+    </g>
+    <g id="xtick_21">
+     <g id="line2d_36"/>
+     <g id="text_22">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="696.063273" y="492.855375" transform="rotate(-0 696.063273 492.855375)">81</text>
+     </g>
+    </g>
+    <g id="xtick_22">
+     <g id="line2d_37"/>
+     <g id="text_23">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="763.638545" y="492.855375" transform="rotate(-0 763.638545 492.855375)">83</text>
+     </g>
+    </g>
+    <g id="text_24">
+     <text style="fill: #122f44; font: 11px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="442.656" y="512.321313" transform="rotate(-0 442.656 512.321313)">记录时间（s）</text>
+    </g>
+   </g>
+   <g id="matplotlib.axis_4">
+    <g id="ytick_6">
+     <g id="line2d_38">
+      <path d="M 70.992 479.196
+L 814.32 479.196
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_39"/>
+     <g id="text_25">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="483.025688" transform="rotate(-0 64.992 483.025688)">0</text>
+     </g>
+    </g>
+    <g id="ytick_7">
+     <g id="line2d_40">
+      <path d="M 70.992 450.711104
+L 814.32 450.711104
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_41"/>
+     <g id="text_26">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="454.540791" transform="rotate(-0 64.992 454.540791)">5</text>
+     </g>
+    </g>
+    <g id="ytick_8">
+     <g id="line2d_42">
+      <path d="M 70.992 422.226208
+L 814.32 422.226208
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_43"/>
+     <g id="text_27">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="426.055895" transform="rotate(-0 64.992 426.055895)">10</text>
+     </g>
+    </g>
+    <g id="ytick_9">
+     <g id="line2d_44">
+      <path d="M 70.992 393.741312
+L 814.32 393.741312
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_45"/>
+     <g id="text_28">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="397.570999" transform="rotate(-0 64.992 397.570999)">15</text>
+     </g>
+    </g>
+    <g id="ytick_10">
+     <g id="line2d_46">
+      <path d="M 70.992 365.256415
+L 814.32 365.256415
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_47"/>
+     <g id="text_29">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="369.086103" transform="rotate(-0 64.992 369.086103)">20</text>
+     </g>
+    </g>
+    <g id="ytick_11">
+     <g id="line2d_48">
+      <path d="M 70.992 336.771519
+L 814.32 336.771519
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #dfe7ec; stroke-width: 0.8; stroke-linecap: square"/>
+     </g>
+     <g id="line2d_49"/>
+     <g id="text_30">
+      <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: end" x="64.992" y="340.601207" transform="rotate(-0 64.992 340.601207)">25</text>
+     </g>
+    </g>
+    <g id="text_31">
+     <text style="fill: #122f44; font: 11px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: middle" x="41.606687" y="399.438291" transform="rotate(-90 41.606687 399.438291)">下降速度（m/s）</text>
+    </g>
+   </g>
+   <g id="PolyCollection_1">
+    <defs>
+     <path id="m38608eb26b" d="M 483.201164 -230.549721
+L 483.201164 -122.876813
+L 814.32 -122.876813
+L 814.32 -230.549721
+L 814.32 -230.549721
+L 483.201164 -230.549721
+z
+" style="stroke: #ffffff"/>
+    </defs>
+    <g clip-path="url(#pa497112b9e)">
+     <use xlink:href="#m38608eb26b" x="0" y="550.8" style="fill: #ffffff; stroke: #ffffff"/>
+    </g>
+   </g>
+   <g id="line2d_50">
+    <path d="M 170.496589 479.196
+L 170.496589 319.680581
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke-dasharray: 1.1,1.815; stroke-dashoffset: 0; stroke: #476175; stroke-width: 1.1"/>
+   </g>
+   <g id="line2d_51">
+    <path d="M -1 340.786094
+L -0.130975 340.75602
+L 1.558407 340.584342
+L 3.247789 340.596467
+L 4.937171 340.356046
+L 6.626553 339.857034
+L 8.315935 339.106124
+L 10.005316 338.103158
+L 13.38408 335.601808
+L 15.073462 334.653125
+L 16.762844 333.836581
+L 18.452225 333.439106
+L 20.141607 333.189797
+L 21.830989 333.388447
+L 23.520371 333.762937
+L 25.209753 334.612038
+L 26.899135 335.935821
+L 37.035425 345.570101
+L 38.724807 347.025182
+L 40.414189 347.900584
+L 42.103571 348.072685
+L 43.792953 347.430801
+L 47.171716 345.573949
+L 48.861098 345.300529
+L 50.55048 345.787047
+L 52.239862 346.89495
+L 55.618625 349.915071
+L 57.308007 351.082951
+L 58.997389 351.678846
+L 60.686771 351.272392
+L 62.376153 350.294625
+L 64.065535 348.89995
+L 67.444298 345.637622
+L 70.823062 341.554558
+L 74.201825 336.957659
+L 75.891207 334.318325
+L 79.269971 328.496335
+L 80.959353 325.862519
+L 82.648735 323.680166
+L 84.338116 322.505123
+L 86.027498 322.455069
+L 87.71688 323.071747
+L 89.406262 324.180811
+L 92.785025 326.667761
+L 94.474407 327.754609
+L 96.163789 329.037904
+L 99.542553 332.435027
+L 106.30008 340.474474
+L 107.989462 341.999328
+L 109.678844 342.68354
+L 111.368225 342.811776
+L 116.436371 340.721944
+L 118.125753 340.724655
+L 119.815135 341.704569
+L 121.504516 343.363879
+L 123.193898 345.703674
+L 126.572662 350.999087
+L 128.262044 352.949357
+L 129.951425 354.151317
+L 131.640807 354.596747
+L 133.330189 354.42513
+L 135.019571 353.905227
+L 135.019571 353.905227
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #006e66; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_52">
+    <path d="M 227.935571 370.576248
+L 231.314335 369.089318
+L 234.693098 366.749021
+L 236.38248 365.515284
+L 241.450625 362.169105
+L 243.140007 360.980346
+L 244.829389 359.997527
+L 246.518771 358.780792
+L 256.655062 350.031636
+L 258.344444 349.34279
+L 260.033825 349.817564
+L 261.723207 351.504161
+L 263.412589 354.016831
+L 265.101971 356.955903
+L 268.480735 364.169211
+L 271.859498 372.302093
+L 275.238262 380.982118
+L 276.927644 385.485818
+L 280.306407 393.274504
+L 281.995789 396.345273
+L 283.685171 398.673657
+L 285.374553 400.505776
+L 287.063935 401.95379
+L 290.442698 404.312032
+L 293.821462 406.46178
+L 297.200225 408.879007
+L 300.578989 411.047257
+L 302.268371 411.860461
+L 310.71528 416.861575
+L 312.404662 418.317413
+L 317.472807 423.802662
+L 319.162189 425.964492
+L 320.851571 428.345465
+L 324.230335 433.430655
+L 329.29848 440.523362
+L 332.677244 444.673349
+L 334.366625 446.244052
+L 336.056007 447.520849
+L 337.745389 448.365134
+L 341.124153 449.739026
+L 342.813535 449.986907
+L 346.192298 449.92903
+L 347.88168 449.766585
+L 349.571062 449.878244
+L 356.328589 449.738227
+L 359.707353 449.212552
+L 363.086116 448.44023
+L 368.154262 446.956748
+L 371.533025 445.553996
+L 374.911789 443.637475
+L 378.290553 441.529879
+L 379.979935 440.276551
+L 383.358698 438.401711
+L 385.04808 437.518959
+L 386.737462 436.772635
+L 388.426844 436.17179
+L 390.116225 435.728006
+L 391.805607 435.593453
+L 393.494989 435.629525
+L 395.184371 435.836222
+L 398.563135 436.64677
+L 403.63128 438.027645
+L 405.320662 438.324352
+L 410.388807 438.471901
+L 412.078189 438.261084
+L 417.146335 436.333866
+L 420.525098 435.604719
+L 423.903862 435.491173
+L 428.972007 435.92763
+L 432.350771 436.35595
+L 434.040153 436.747901
+L 435.729535 437.022742
+L 437.418916 437.605466
+L 447.555207 439.612233
+L 449.244589 439.742799
+L 450.933971 440.010568
+L 459.38088 442.045868
+L 462.759644 443.232437
+L 472.895935 447.737329
+L 474.585316 448.614007
+L 483.032225 451.953984
+L 484.721607 452.446667
+L 493.168516 453.809954
+L 498.236662 454.236023
+L 501.615425 454.408995
+L 504.994189 454.62703
+L 508.372953 454.729486
+L 511.751716 454.402775
+L 518.509244 453.727402
+L 528.645535 453.427087
+L 532.024298 453.611977
+L 535.403062 453.681393
+L 542.160589 453.822043
+L 543.849971 454.048913
+L 547.228735 454.083255
+L 550.607498 454.302943
+L 553.986262 454.550128
+L 555.675644 454.523617
+L 559.054407 454.703206
+L 564.122553 454.970929
+L 569.190698 455.445066
+L 575.948225 456.729463
+L 581.016371 457.426604
+L 586.084516 457.98126
+L 592.842044 459.313487
+L 594.531425 459.430452
+L 601.288953 460.399919
+L 604.667716 460.712887
+L 606.357098 460.726413
+L 608.04648 460.876467
+L 611.425244 460.883866
+L 614.804007 461.129438
+L 616.493389 461.088213
+L 618.182771 461.169825
+L 619.872153 461.374275
+L 628.319062 461.695821
+L 630.008444 461.921358
+L 631.697825 461.983346
+L 633.387207 462.161353
+L 635.076589 462.45538
+L 640.144735 462.929007
+L 643.523498 463.619195
+L 648.591644 464.049858
+L 650.281025 464.002594
+L 651.970407 464.071296
+L 653.659789 463.976423
+L 655.349171 463.997516
+L 657.038553 464.134576
+L 658.727935 464.108035
+L 662.106698 464.259672
+L 667.174844 463.860205
+L 675.621753 462.238445
+L 677.311135 461.836156
+L 679.000516 461.283864
+L 680.689898 460.861122
+L 682.37928 460.567932
+L 684.068662 460.404293
+L 685.758044 460.090638
+L 689.136807 459.71562
+L 690.826189 459.381521
+L 697.583716 458.692881
+L 699.273098 458.617882
+L 700.96248 458.406504
+L 707.720007 458.031459
+L 709.409389 457.847356
+L 711.098771 457.813261
+L 712.788153 457.929171
+L 717.856298 457.792806
+L 722.924444 457.117776
+L 724.613825 456.933677
+L 726.303207 456.913221
+L 729.681971 457.199593
+L 731.371353 457.506421
+L 741.507644 458.708511
+L 744.886407 459.119472
+L 751.643935 459.470271
+L 765.158989 460.898908
+L 765.158989 460.898908
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #006e66; stroke-width: 2; stroke-linecap: square"/>
+   </g>
+   <g id="line2d_53">
+    <path d="M 472.555963 454.385388
+L 591.472554 454.385388
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #305aab; stroke-width: 3"/>
+   </g>
+   <g id="line2d_54">
+    <path d="M 591.472554 460.489495
+L 799.632722 460.489495
+" clip-path="url(#pa497112b9e)" style="fill: none; stroke: #122f44; stroke-width: 3"/>
+   </g>
+   <g id="text_32">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif" transform="translate(81.128291 393.903395)">跨突跳的窗口</text>
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif" transform="translate(81.128291 405.13527)">不估算降速</text>
+   </g>
+   <g id="text_33">
+    <text style="fill: #006e66; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="331.1568" y="355.001853" transform="rotate(-0 331.1568 355.001853)">2 秒滑窗拟合降速</text>
+   </g>
+   <g id="text_34">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="496.716218" y="336.771519" transform="rotate(-0 496.716218 336.771519)">高度区间</text>
+   </g>
+   <g id="text_35">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="584.564073" y="336.771519" transform="rotate(-0 584.564073 336.771519)">降速</text>
+   </g>
+   <g id="text_36">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="687.616364" y="336.771519" transform="rotate(-0 687.616364 336.771519)">系统表观 CdA</text>
+   </g>
+   <g id="text_37">
+    <text style="fill: #305aab; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="496.716218" y="362.977624" transform="rotate(-0 496.716218 362.977624)">40–25 m</text>
+   </g>
+   <g id="text_38">
+    <text style="fill: #305aab; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="584.564073" y="362.977624" transform="rotate(-0 584.564073 362.977624)">4.36 m/s</text>
+   </g>
+   <g id="text_39">
+    <text style="fill: #305aab; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="687.616364" y="362.977624" transform="rotate(-0 687.616364 362.977624)">17.42 m²</text>
+   </g>
+   <g id="text_40">
+    <text style="fill: #122f44; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="496.716218" y="388.044332" transform="rotate(-0 496.716218 388.044332)">25–5 m</text>
+   </g>
+   <g id="text_41">
+    <text style="fill: #122f44; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="584.564073" y="388.044332" transform="rotate(-0 584.564073 388.044332)">3.28 m/s</text>
+   </g>
+   <g id="text_42">
+    <text style="fill: #122f44; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="687.616364" y="388.044332" transform="rotate(-0 687.616364 388.044332)">30.59 m²</text>
+   </g>
+   <g id="text_43">
+    <text style="fill: #476175; font: 10px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="496.716218" y="418.80802" transform="rotate(-0 496.716218 418.80802)">模型中的双伞和箭体合计 16.50 m²</text>
+   </g>
+  </g>
+  <g id="text_44">
+   <text style="fill: #122f44; font: 700 17px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="37.584" y="36.3528" transform="rotate(-0 37.584 36.3528)">NDRT 2020   |   高度在 65.4 秒突跳，主要减速出现在 68–70 秒</text>
+  </g>
+  <g id="text_45">
+   <text style="fill: #476175; font: 10.5px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="37.584" y="61.1388" transform="rotate(-0 37.584 61.1388)">Raven 1 高度计时间轴    ·    仿真按下降至 167.64 m 对齐    ·    阴影表示分段拟合的主要减速区间</text>
+  </g>
+  <g id="text_46">
+   <text style="fill: #476175; font: 9.5px 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'SimHei', 'Heiti SC', 'Noto Sans CJK SC', 'Arial Unicode MS', 'DejaVu Sans', 'Songti SC', sans-serif; text-anchor: start" x="37.584" y="536.4792" transform="rotate(-0 37.584 536.4792)">轴向加速度只记录到 4.546 s。高度拟合无法确认主伞弹出或完全张开时刻。表观 CdA 按 20.846 kg 和静止空气估计。</text>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p44a445abc2">
+   <rect x="70.992" y="88.128" width="743.328" height="202.584581"/>
+  </clipPath>
+  <clipPath id="pa497112b9e">
+   <rect x="70.992" y="319.680581" width="743.328" height="159.515419"/>
+  </clipPath>
+ </defs>
+</svg>
