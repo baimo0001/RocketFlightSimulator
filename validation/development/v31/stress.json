@@ -1,0 +1,70 @@
+{
+  "controls_sha256": "0c2d0f8370a43257fadba637580e7fa399ed9d18efe681654e6e9ce84d31132b",
+  "cases_by_layout": {
+    "single": 250,
+    "replace": 250,
+    "add": 250
+  },
+  "platforms": {
+    "m2": {
+      "run": null,
+      "file_sha256": "ec9108300c844f00f21462bdbd3cdf5eb7b349d073fe2dcbd35ba94d085f83f6",
+      "cases": 750,
+      "passed": 750,
+      "status": {
+        "landed": 750
+      },
+      "fallbacks": 411,
+      "fallbacks_by_layout": {
+        "add": 138,
+        "single": 136,
+        "replace": 137
+      },
+      "maximum_among_fixed": {
+        "apogee_mm": 4.30505053827801e-05,
+        "horizontal_mm": 1.615788169928578e-05,
+        "event_ms": 9.1144876090965e-06
+      }
+    },
+    "Windows-x64": {
+      "run": 50951559301,
+      "file_sha256": "36c5a516a4d9f3db6e719a5a1e54b5fe4b8f6728ec069684e7bff16f06b841b2",
+      "cases": 750,
+      "passed": 750,
+      "status": {
+        "landed": 750
+      },
+      "fallbacks": 411,
+      "fallbacks_by_layout": {
+        "add": 138,
+        "single": 136,
+        "replace": 137
+      },
+      "maximum_among_fixed": {
+        "apogee_mm": 4.305081091615648e-05,
+        "horizontal_mm": 1.615570721646975e-05,
+        "event_ms": 9.114648369390466e-06
+      }
+    },
+    "macOS-x86_64": {
+      "run": 50951559301,
+      "file_sha256": "94ecc49123012ee1a370cc2bef22b2ccb3cd5ac08e30c59b220d4d6129c4abfa",
+      "cases": 750,
+      "passed": 750,
+      "status": {
+        "landed": 750
+      },
+      "fallbacks": 411,
+      "fallbacks_by_layout": {
+        "add": 138,
+        "single": 136,
+        "replace": 137
+      },
+      "maximum_among_fixed": {
+        "apogee_mm": 4.305018563854901e-05,
+        "horizontal_mm": 1.6155947246687674e-05,
+        "event_ms": 9.111920551418962e-06
+      }
+    }
+  }
+}

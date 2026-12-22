@@ -1,0 +1,156 @@
+{
+  "run": 50954892542,
+  "commit": "716448a465cdb277242bc7aeeb473c679ce56c96",
+  "warm_per_case": 20,
+  "runners": {
+    "forward": {
+      "cpu": "AMD EPYC 9V74",
+      "sha256": "6ed0dcb2a395d9fd3ddbf44fa9d6de4151595cc864656c1e8f3090d600a32238",
+      "throughput_drop": 0.07980291543361095,
+      "cases": {
+        "baseline": {
+          "platform": "Windows-2025Server-10.0.26100-SP0",
+          "python": "3.12.10",
+          "input_sha256": "a24071fde99ca3556f54c073bc13e1188833cb4b32189e104794c1a4fdcc0e43",
+          "profile": {
+            "counts": {
+              "empty": 1,
+              "shown": 19
+            },
+            "preview_median_s": {
+              "queue_s": 0.0007724000000024489,
+              "cpu_s": 0.109375,
+              "wall_s": 0.14943024999999466,
+              "received_s": 0.150868200000005
+            }
+          },
+          "p95": {
+            "preview": null,
+            "primary": 0.5214500000000186,
+            "chart": 1.0,
+            "including_comparison": 1.5637500000000144
+          },
+          "missing_preview": 1,
+          "stalls": 39,
+          "max_gap_s": 2.1399999999999864,
+          "concurrent": {
+            "mode": "baseline",
+            "logical_cpus": 4,
+            "trials": 1038,
+            "wall_s": 36.22722209999998,
+            "signal": false
+          },
+          "batch_hz": 28.652486716611943
+        },
+        "interactive": {
+          "platform": "Windows-2025Server-10.0.26100-SP0",
+          "python": "3.12.10",
+          "input_sha256": "a24071fde99ca3556f54c073bc13e1188833cb4b32189e104794c1a4fdcc0e43",
+          "profile": {
+            "counts": {
+              "shown": 20
+            },
+            "preview_median_s": {
+              "queue_s": 0.0007808000000011361,
+              "cpu_s": 0.109375,
+              "wall_s": 0.12117399999996792,
+              "received_s": 0.1222045500000064
+            }
+          },
+          "p95": {
+            "preview": 0.2030499999999762,
+            "primary": 0.452999999999976,
+            "chart": 0.8120499999999836,
+            "including_comparison": 1.4377999999999844
+          },
+          "missing_preview": 0,
+          "stalls": 38,
+          "max_gap_s": 0.2810000000000059,
+          "concurrent": {
+            "mode": "interactive",
+            "logical_cpus": 4,
+            "trials": 848,
+            "wall_s": 32.16271329999998,
+            "signal": true
+          },
+          "batch_hz": 26.3659347422035
+        }
+      }
+    },
+    "reverse": {
+      "cpu": "AMD EPYC 7763",
+      "sha256": "2f284a2679aae99c3569f5650c9a51f5c34b75c6b399944ebad1b7369e1ac342",
+      "throughput_drop": 0.025132716328402305,
+      "cases": {
+        "baseline": {
+          "platform": "Windows-2025Server-10.0.26100-SP0",
+          "python": "3.12.10",
+          "input_sha256": "a24071fde99ca3556f54c073bc13e1188833cb4b32189e104794c1a4fdcc0e43",
+          "profile": {
+            "counts": {
+              "empty": 18,
+              "shown": 2
+            },
+            "preview_median_s": {
+              "queue_s": 0.0016059499999983018,
+              "cpu_s": 0.1953125,
+              "wall_s": 0.24198664999997277,
+              "received_s": 0.24433960000001775
+            }
+          },
+          "p95": {
+            "preview": null,
+            "primary": 0.7523500000000013,
+            "chart": 1.3160999999999887,
+            "including_comparison": 2.3463499999999953
+          },
+          "missing_preview": 18,
+          "stalls": 44,
+          "max_gap_s": 0.42200000000002547,
+          "concurrent": {
+            "mode": "baseline",
+            "logical_cpus": 4,
+            "trials": 1008,
+            "wall_s": 52.24507560000001,
+            "signal": false
+          },
+          "batch_hz": 19.293684398458403
+        },
+        "interactive": {
+          "platform": "Windows-2025Server-10.0.26100-SP0",
+          "python": "3.12.10",
+          "input_sha256": "a24071fde99ca3556f54c073bc13e1188833cb4b32189e104794c1a4fdcc0e43",
+          "profile": {
+            "counts": {
+              "shown": 14,
+              "empty": 6
+            },
+            "preview_median_s": {
+              "queue_s": 0.0019748500000105196,
+              "cpu_s": 0.171875,
+              "wall_s": 0.17965714999996862,
+              "received_s": 0.18236755000000926
+            }
+          },
+          "p95": {
+            "preview": null,
+            "primary": 0.6607000000000057,
+            "chart": 1.2365499999999572,
+            "including_comparison": 2.235749999999959
+          },
+          "missing_preview": 6,
+          "stalls": 43,
+          "max_gap_s": 0.4530000000000314,
+          "concurrent": {
+            "mode": "interactive",
+            "logical_cpus": 4,
+            "trials": 1002,
+            "wall_s": 53.272987899999976,
+            "signal": true
+          },
+          "batch_hz": 18.808781701542227
+        }
+      }
+    }
+  }
+}
