@@ -27,7 +27,7 @@ def _finite_number(value):
 
 
 def default_config():
-    return dict(trials=2000, seed=12345, workers=0, numerical_preset='project', sampling='random',
+    return dict(trials=2000, seed=12345, workers=0, numerical_preset='fixed', sampling='random',
                 profile_sigma_m_s=0., profile_length_m=100.,
                 wind_speed_mean_m_s=3., wind_speed_std_m_s=1.,
                 wind_direction_mean_deg=0., wind_direction_std_deg=10.,
@@ -47,7 +47,12 @@ def project_config(project,config=None):
         rail_tilt_deg=project['launch']['rail_tilt_deg'],rail_azimuth_deg=project['launch']['rail_azimuth_deg'])
     if project['body'].get('drag_scale_std') is not None:
         base['cd_std_fraction']=project['body']['drag_scale_std']/project['body']['drag_scale']
-    base.update(copy.deepcopy(config if config is not None else project.get('montecarlo') or {}))
+    saved = project.get('montecarlo') or {}
+    # A CLI run always supplies at least a trial count. Do not let that
+    # discard an explicit saved preset or import unrelated saved settings.
+    if 'numerical_preset' in saved:
+        base['numerical_preset'] = saved['numerical_preset']
+    base.update(copy.deepcopy(config if config is not None else saved))
     return validate_config(base)
 
 

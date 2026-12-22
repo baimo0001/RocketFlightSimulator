@@ -22,6 +22,10 @@ python app.py --check-card examples/flight_cards/T2.json
 
 [独立验证预注册草案](FLIGHT_PREREGISTRATION.md)另列了计划样本数、训练和检验隔离、主指标与判定规则。一般数据卡仍可按现有记录选档。
 
+## 用已封存的预测核对 GPS 落点
+
+[离线核对工具](../examples/gps_validation/README.md)读取标有 `record_id`、`configuration_id` 和 `role=validation` 的数据卡。确认落地后填写相对东、北坐标和 `landing.confirmation=gps`。未确认的位置不计入水平误差。实飞盲测的观测资料请交给独立保管人，在揭盲前避免公开。
+
 ## 重复性研究的建议记录
 
 同一构型用相同的 `configuration_id`，每次另给 `record_id`。分别保存同批台架实测推力曲线与总冲、称重误差、重心和摆法惯量记录。尽量记录两个测风高度，保留原始气压与 IMU 序列、采样率、单位、时间基准、饱和及缺测标记。研究设计以 100 Hz 及以上的同步记录、GPS 确认的相对落点和每构型至少三次重复为目标。把组内离散度与组间偏差分开统计，同组重复不能简单计作独立构型。

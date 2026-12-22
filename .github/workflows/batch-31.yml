@@ -5,12 +5,7 @@ on:
     branches: ['kernel-performance-and-validation']
     paths:
       - '.github/workflows/batch-31.yml'
-      - 'tools/research/batch31.py'
-      - 'tools/research/preview31.py'
       - 'tools/research/fast_trace.py'
-      - 'rocket/curve_preview.py'
-      - 'rocket/fixed.py'
-      - 'rocket/dispersion.py'
 
 permissions:
   contents: read
@@ -24,6 +19,7 @@ env:
 jobs:
   native:
     name: Measure ${{ matrix.os }}
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +77,13 @@ jobs:
         env:
           GLIBC_TUNABLES: glibc.cpu.hwcaps=-FMA,-AVX2
         run: python -m tools.research.fast_trace traces/control.json.gz
+      - name: Compare the same six inputs using the AVX2 library paths
+        if: matrix.build == 'second'
+        env:
+          OPENBLAS_CORETYPE: Haswell
+          GLIBC_TUNABLES: glibc.cpu.hwcaps=-AVX512F
+          NPY_DISABLE_CPU_FEATURES: AVX512F
+        run: python -m tools.research.fast_trace traces/avx2.json.gz
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
@@ -109,6 +112,7 @@ jobs:
       - run: |
           python -m tools.research.fast_trace results/builds.json --compare traces/first.json.gz traces/second.json.gz
           python -m tools.research.fast_trace results/libc.json --compare traces/second.json.gz traces/control.json.gz
+          python -m tools.research.fast_trace results/avx2.json --compare traces/second.json.gz traces/avx2.json.gz
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:

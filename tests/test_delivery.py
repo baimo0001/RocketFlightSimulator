@@ -25,6 +25,8 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(saved['completed'], 4)
             self.assertEqual(saved['workers'], 2)
             self.assertEqual(saved['config']['seed'], 88)
+            self.assertEqual(saved['config']['numerical_preset'], 'fixed')
+            self.assertEqual(saved['summary']['grid_check']['sampled'], 1)
             self.assertEqual(sum(r['status']=='landed' for r in saved['trials']),4)
             self.assertEqual(saved['summary']['validity']['assessed'],4)
             self.assertEqual(saved['summary']['counts']['valid_landings'],sum(r['assessment']['model_valid'] for r in saved['trials']))

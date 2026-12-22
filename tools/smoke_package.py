@@ -245,9 +245,11 @@ def smoke(archive):
         assert summary['reference_check']['status'] == 'unassessed'
         assert 'LSODA 参考抽检' in html
         audit = Path(scratch) / '跨求解器抽检'
-        subprocess.run([str(executable), '--preset', 'fixed', '--monte-carlo', '500', '--seed', '37',
+        subprocess.run([str(executable), '--monte-carlo', '500', '--seed', '37',
                         '--workers', '2', '--export', str(audit)], cwd=scratch,check=True,timeout=240)
         report = json.loads((audit/'result.json').read_bytes())
+        assert report['config']['numerical_preset'] == 'fixed'
+        assert report['summary']['grid_check']['fixed_trials'] == 500
         assert report['summary']['reference_check']['settings']['rtol'] == 1e-11
         assert report['summary']['reference_check']['settings']['max_step_s'] == .002
         assert report['summary']['reference_check']['compared'] == 1

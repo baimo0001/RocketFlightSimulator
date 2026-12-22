@@ -12,7 +12,7 @@ class MonteCarlo3DTests(unittest.TestCase):
     def test_zero_sigmas_match_deterministic_and_seed_replay_across_workers(self):
         p=default_project();p['wind'].update(mode='power',speed_m_s=3.,direction_deg=270.)
         p['attitude']['mode']=dispersion.default_config()['attitude_mode']
-        config=dict(trials=3,workers=1,parameters=dispersion.parameter_preset(p,'zero'))
+        config=dict(trials=3,workers=1,numerical_preset='project',parameters=dispersion.parameter_preset(p,'zero'))
         one=dispersion.run_dispersion(p,config)
         two=dispersion.run_dispersion(p,{**config,'workers':2})
         expected=integrate_flight(p,build_motor(p),retain_samples=False)

@@ -46,6 +46,9 @@ def _result(project, config, *, cancelled=False):
 class DispersionGuiTests(unittest.TestCase):
     def test_reading_default_configuration_is_pure_and_edits_mark_project(self):
         window=self.app.open_dispersion();self.root.update()
+        self.assertEqual(window.get_config()['numerical_preset'], 'fixed')
+        self.assertEqual(self.app.get_project()['solver']['method'], 'LSODA')
+        self.assertEqual(self.app.get_project()['solver']['rtol'], 1e-5)
         self.assertFalse(self.app.dirty)
         window.get_config();self.app.get_project()
         self.assertFalse(self.app.dirty)

@@ -95,6 +95,8 @@ def capture(path, matrix_only=False):
         cpu=platform.processor(),
         libc=platform.libc_ver(),
         tunables=os.getenv("GLIBC_TUNABLES"),
+        openblas_coretype=os.getenv("OPENBLAS_CORETYPE"),
+        disabled_features=os.getenv("NPY_DISABLE_CPU_FEATURES"),
     )
     data = {}
     for c in cases:

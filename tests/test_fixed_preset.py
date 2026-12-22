@@ -1,4 +1,4 @@
-"""Opt-in contract, fallback, telemetry and frozen comparison checks."""
+"""Independent flight and batch choices, fallback and frozen comparison checks."""
 
 from copy import deepcopy
 import json
@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from rocket.accelerator import Point
-from rocket.dispersion import run_dispersion, validate_config
+from rocket.dispersion import project_config, run_dispersion, validate_config
 from rocket.kernel import integrate_flight
 from rocket.models import build_models
 from rocket.motor import build_motor
@@ -35,13 +35,37 @@ class FixedPreset(unittest.TestCase):
         self.assertIs(with_preset(fixed, "project"), fixed)
         self.assertEqual(with_preset(fixed, "fast"), with_preset(p, "fast"))
         self.assertEqual(with_preset(fixed, "reference"), p)
-        self.assertEqual(validate_config()["numerical_preset"], "project")
+        self.assertEqual(validate_config()["numerical_preset"], "fixed")
         self.assertEqual(validate_config()["sampling"], "random")
         validate_project(fixed)
         with TemporaryDirectory() as d:
             path = Path(d) / "preset.json"
             save_project(fixed, path)
             self.assertEqual(load_project(path), fixed)
+
+    def test_preset_precedence_and_round_trip(self):
+        p = with_preset(default_project(), "fast")
+        self.assertEqual(project_config(p)["numerical_preset"], "fixed")
+        self.assertEqual(p["solver"]["method"], "LSODA")
+        self.assertEqual(p["solver"]["rtol"], 1e-5)
+        with TemporaryDirectory() as d:
+            path = Path(d) / "batch.json"
+            for preset in ("project", "reference", "fast", "fixed"):
+                p["montecarlo"] = dict(numerical_preset=preset, trials=123)
+                save_project(p, path)
+                loaded = load_project(path)
+                self.assertEqual(project_config(loaded)["numerical_preset"], preset)
+                options = project_config(loaded, {"trials": 4})
+                self.assertEqual(
+                    (options["numerical_preset"], options["trials"]), (preset, 4)
+                )
+                self.assertEqual(
+                    project_config(loaded, {"numerical_preset": "fast"})[
+                        "numerical_preset"
+                    ],
+                    "fast",
+                )
+                self.assertEqual(loaded, p)
 
     def test_python_custom_and_non_b_fall_back(self):
         p = with_preset(default_project(), "fixed")
@@ -73,7 +97,6 @@ class FixedPreset(unittest.TestCase):
     def test_spawn_reports_per_trial_choice_and_fallback(self):
         p = default_project()
         config = dict(
-            numerical_preset="fixed",
             trials=4,
             workers=2,
             auto_stop=False,
@@ -84,7 +107,11 @@ class FixedPreset(unittest.TestCase):
             ("openrocket23", "LSODA+descent23"),
         ):
             p["attitude"]["physics"] = mode
-            trials = run_dispersion(p, config)["trials"]
+            result = run_dispersion(p, config)
+            self.assertEqual(result["config"]["numerical_preset"], "fixed")
+            self.assertEqual(result["summary"]["grid_check"]["sampled"], 1)
+            self.assertEqual(p["solver"]["method"], "LSODA")
+            trials = result["trials"]
             self.assertEqual(len(trials), 4)
             for row in trials:
                 self.assertEqual(row["solver_id"], expected)

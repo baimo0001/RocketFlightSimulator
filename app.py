@@ -37,7 +37,7 @@ def _packaged_plot_cache():
 def main():
     _packaged_plot_cache()
     parser = argparse.ArgumentParser(prog=APP_NAME, description=f'{APP_NAME} · 模型火箭设计与仿真')
-    parser.add_argument('--preset', choices=('project','fast','reference','fixed'), help='fixed 仅用于编译标准 B，其他配置回退 LSODA')
+    parser.add_argument('--preset', choices=('project','fast','reference','fixed'), help='散布默认 fixed，project 跟随单次设置。fixed 仅用于编译标准 B，其他配置回退 LSODA')
     parser.add_argument('--project', type=Path, help='载入 JSON 项目')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check-card', type=Path, metavar='JSON', help='离线校验 T0/T1/T2 数据卡')
@@ -202,8 +202,6 @@ def main():
             config['trials'] = args.monte_carlo
             if args.preset:
                 config['numerical_preset'] = args.preset
-            elif not (args.project or args.import_ork):
-                config.setdefault('numerical_preset', 'fast')
             if args.seed is not None:
                 config['seed'] = args.seed
             if args.workers is not None:

@@ -30,6 +30,7 @@ MANUALS = {
     "docs/VALIDITY.md",
     "docs/releases/v2.0.0.md",
     "docs/releases/v3.0.0.md",
+    "docs/releases/v3.1.0.dev1.md",
     "docs/V3_REVIEW.md",
     "docs/V3_PROTOCOL.md",
     "docs/FLIGHT_PREREGISTRATION.md",
