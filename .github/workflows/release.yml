@@ -256,7 +256,7 @@ jobs:
           REQUESTED_RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           version="$(python3 -c 'from rocket import __version__; print(__version__)')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(rc[1-9][0-9]*)?$ ]] || exit 1
           release_tag="v$version"
           if [[ "$GITHUB_REF" == refs/heads/release/v* ]]; then
             # A release request branch must point to the current main commit.
@@ -282,6 +282,9 @@ jobs:
           tag_args=(--target "$GITHUB_SHA")
           if [ "$GITHUB_REF_TYPE" = tag ]; then
             tag_args=(--verify-tag)
+          fi
+          if [[ "$version" == *rc* ]]; then
+            tag_args+=(--prerelease --latest=false)
           fi
           # Apply to tag pushes, release branches and manual dispatches alike.
           main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"

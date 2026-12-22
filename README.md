@@ -4,11 +4,13 @@
 
 **[下载 3.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.0.0)** · [3.0.0 版本说明](docs/releases/v3.0.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
 
-## [3.1.0.dev1 开发版](docs/releases/v3.1.0.dev1.md)
+## [3.1.0rc1 候选版](docs/releases/v3.1.0rc1.md)
+
+[下载 3.1.0 RC1 预发布版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0rc1) · [三平台测速与回退统计](docs/V31_VALIDATION.md) · [NDRT 主伞实飞复核](docs/NDRT_RESPONSE.md)
 
 新建项目的落点散布和未指定档位的命令行散布默认使用固定网格。单次仿真沿用原设置。复查旧散布时，选择 `project` 跟随项目求解器，或明确选择 `fast`。已保存的散布档位继续生效。详见[散布设置](docs/MONTE_CARLO.md)。
 
-[GPS 落点核对](examples/gps_validation/README.md)支持先封存散布预测，再用匿名实飞数据卡核对最高点和水平位置。12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。独立实飞落点验证仍缺数据。上方下载链接指向正式版 3.0.0。
+[GPS 落点核对](examples/gps_validation/README.md)支持先封存散布预测，再用匿名实飞数据卡核对最高点和水平位置。12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。独立实飞落点验证仍缺数据。需要稳定版时请选择 3.0.0。
 
 ## 3.0.0 批量计算与自检
 

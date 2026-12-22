@@ -46,8 +46,8 @@ with path.open('rb') as stream:
     info = plistlib.load(stream)
 info['CFBundleName'] = info['CFBundleDisplayName'] = 'RocketFlightSimulator'
 version = sys.argv[2]
-info['CFBundleShortVersionString'] = version.split('.dev')[0]
-info['CFBundleVersion'] = version.replace('.dev', 'd')
+info['CFBundleShortVersionString'] = version.split('.dev')[0].split('rc')[0]
+info['CFBundleVersion'] = version.replace('.dev', 'd').replace('rc', 'fc')
 info['RFSVersion'] = version
 with path.open('wb') as stream:
     plistlib.dump(info, stream)

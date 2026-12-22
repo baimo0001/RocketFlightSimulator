@@ -14,7 +14,7 @@ import zipfile
 
 
 def smoke(archive):
-    version_match = re.search(r'-v(\d+\.\d+\.\d+(?:\.dev\d+)?)\.zip$', archive.name)
+    version_match = re.search(r'-v(\d+\.\d+\.\d+(?:\.dev\d+|rc[1-9]\d*)?)\.zip$', archive.name)
     assert version_match, f'Missing package version: {archive.name}'
     expected_version = version_match.group(1)
     with tempfile.TemporaryDirectory(prefix='RocketFlightSimulator-') as scratch:
@@ -29,8 +29,8 @@ def smoke(archive):
                 info = plistlib.load(stream)
             for key in ('CFBundleName','CFBundleDisplayName','CFBundleExecutable'):
                 assert info[key] == 'RocketFlightSimulator', (key,info)
-            assert info['CFBundleShortVersionString'] == expected_version.split('.dev')[0], info
-            assert info['CFBundleVersion'] == expected_version.replace('.dev','d'), info
+            assert info['CFBundleShortVersionString'] == re.split(r'\.dev|rc', expected_version)[0], info
+            assert info['CFBundleVersion'] == expected_version.replace('.dev','d').replace('rc','fc'), info
             assert info.get('RFSVersion', info['CFBundleVersion']) == expected_version, info
             subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
         elif sys.platform == 'win32':

@@ -3,6 +3,9 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
+from textwrap import dedent
 
 import pytest
 
@@ -64,3 +67,36 @@ def test_tag_and_branch_publish_share_main_guard():
         "python3 -m tools.ci.release_materials --archives release --checks checks"
         in text
     )
+
+
+@pytest.mark.skipif(not shutil.which("bash"), reason="Release job uses Bash")
+@pytest.mark.parametrize("ref_type", ["tag", "branch"])
+def test_candidate_cannot_replace_stable_release(ref_type):
+    workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
+    publish = workflow.split("name: Publish verified downloads", 1)[1]
+    # Run only the version check and the argument construction, offline.
+    check = publish[
+        publish.index('[[ "$version"') : publish.index('release_tag="v$version"')
+    ]
+    args = publish[publish.index("tag_args=(") : publish.index("main_sha=")]
+    snippet = (
+        'set -eu\nversion="$1"\nGITHUB_REF_TYPE="$2"\nGITHUB_SHA=example\n'
+        + dedent(check)
+        + "\n"
+        + dedent(args)
+        + '\nprintf "%s\\n" "${tag_args[@]}"\n'
+    )
+    for version in ("3.1.0", "3.1.0rc1", "3.1.0.dev1", "3.1.0rc0"):
+        result = subprocess.run(
+            ["bash", "-c", snippet, "check", version, ref_type],
+            text=True,
+            capture_output=True,
+        )
+        if version in {"3.1.0.dev1", "3.1.0rc0"}:
+            assert result.returncode != 0
+            continue
+        assert result.returncode == 0, result.stderr
+        expected = ["--verify-tag"] if ref_type == "tag" else ["--target", "example"]
+        if version.endswith("rc1"):
+            expected.extend(["--prerelease", "--latest=false"])
+        assert result.stdout.splitlines() == expected
