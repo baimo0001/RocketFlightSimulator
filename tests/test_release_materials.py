@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -69,7 +70,22 @@ def test_tag_and_branch_publish_share_main_guard():
     )
 
 
-@pytest.mark.skipif(not shutil.which("bash"), reason="Release job uses Bash")
+def release_bash():
+    if os.name != "nt":
+        return shutil.which("bash")
+    # System32/bash.exe launches WSL and can exist with no distro installed.
+    # Resolve the Bash shipped with the runner's Git for Windows instead.
+    git = shutil.which("git")
+    roots = [Path(git).parent.parent] if git else []
+    roots.append(Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git")
+    for root in roots:
+        shell = root / "bin" / "bash.exe"
+        if shell.is_file():
+            return str(shell)
+    return None
+
+
+@pytest.mark.skipif(not release_bash(), reason="Release job uses Bash")
 @pytest.mark.parametrize("ref_type", ["tag", "branch"])
 def test_candidate_cannot_replace_stable_release(ref_type):
     workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -88,7 +104,7 @@ def test_candidate_cannot_replace_stable_release(ref_type):
     )
     for version in ("3.1.0", "3.1.0rc1", "3.1.0.dev1", "3.1.0rc0"):
         result = subprocess.run(
-            ["bash", "-c", snippet, "check", version, ref_type],
+            [release_bash(), "-c", snippet, "check", version, ref_type],
             text=True,
             capture_output=True,
         )
