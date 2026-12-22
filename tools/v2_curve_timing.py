@@ -1,5 +1,6 @@
 """Measure the coarse chart, full chart, and completion of model diagnostics separately."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import platform
@@ -18,6 +19,7 @@ def main():
     parser.add_argument('output',type=Path)
     parser.add_argument('--count',type=int,default=20)
     parser.add_argument('--timeout-s',type=int,default=100,help='Watchdog for the full series, not a latency criterion')
+    parser.add_argument('--profile', action='store_true')
     args=parser.parse_args()
     root=tk.Tk()
     root.attributes('-alpha',0.)
@@ -84,6 +86,10 @@ def main():
                     trigger='edit and immediately run',first_trigger_ms=500,warmup='after map',window='Tk mapped, alpha=0',cold=rows[0],
                     warm=warm,p95=p95,missing_preview=sum('preview' not in r for r in warm),
                     stalls=sum(t>.2 for t in gaps),max_gap_s=max(gaps))
+        if args.profile:
+            from tools.research.preview31 import profile
+            report['profile'] = profile(warm)
+            print(report['profile'], flush=True)
         args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
         print(p95,report['missing_preview'],report['stalls'],report['max_gap_s'],flush=True)
         app.dirty=False
@@ -97,7 +103,12 @@ def main():
     root.after(50,tick)
     root.after(500,run)
     root.after(args.timeout_s*1000,root.destroy)
-    root.mainloop()
+    context = nullcontext()
+    if args.profile:
+        from tools.research.preview31 import instrument
+        context = instrument(lambda: rows[-1])
+    with context:
+        root.mainloop()
     if len(rows)!=args.count+1 or 'including_comparison' not in rows[-1]:
         raise RuntimeError('Incomplete rendering measurement')
 

@@ -9,7 +9,14 @@ import sys
 import time
 
 
-def background(path,start,stop,events,timeout):
+def background(path,start,stop,events,timeout,lower=False):
+    if lower:
+        import ctypes
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        handle = ctypes.c_void_p(kernel.GetCurrentProcess())
+        if not kernel.SetPriorityClass(handle, 0x4000) or kernel.GetPriorityClass(handle) != 0x4000:
+            raise ctypes.WinError(ctypes.get_last_error())
     from rocket.kernel import integrate_flight
     from rocket.motor import build_motor
     from rocket.project import load_project
@@ -31,9 +38,13 @@ def background(path,start,stop,events,timeout):
     events.put(dict(flights=n,cpu_s=time.process_time()-first,wall_s=time.monotonic()-wall))
 
 
-def main(project,out,count):
+def main(project,out,count,workers=None,lower=False,profile=False):
     cpus=os.cpu_count() or 1
     n=max(1,min(6,round(.625*cpus)))
+    if workers is not None:
+        n=workers
+    if n<0 or (lower and sys.platform!='win32'):
+        raise ValueError("Invalid load settings")
     ctx=mp.get_context('spawn')
     start,stop,events=ctx.Event(),ctx.Event(),ctx.Queue()
     if out.exists():
@@ -44,7 +55,7 @@ def main(project,out,count):
     workers=[]
     try:
         for _ in range(n):
-            worker=ctx.Process(target=background,args=(project,start,stop,events,timeout+45))
+            worker=ctx.Process(target=background,args=(project,start,stop,events,timeout+45,lower))
             worker.start()
             workers.append(worker)
         for _ in workers:
@@ -52,7 +63,7 @@ def main(project,out,count):
                 raise RuntimeError('Background worker failed to initialize')
         start.set()
         subprocess.run([sys.executable,'-m','tools.v2_curve_timing',str(project),str(out),
-                        '--count',str(count),'--timeout-s',str(timeout)],check=True,timeout=timeout+30)
+                        '--count',str(count),'--timeout-s',str(timeout),*(['--profile'] if profile else [])],check=True,timeout=timeout+30)
         stop.set()
         stats=[events.get(timeout=30) for _ in workers]
     finally:
@@ -66,7 +77,7 @@ def main(project,out,count):
     if any(w.exitcode for w in workers) or not all(x['flights'] for x in stats):
         raise RuntimeError('Incomplete load measurement')
     rec=json.loads(out.read_text(encoding='utf8'))
-    rec.update(logical_cpus=cpus,background=stats,
+    rec.update(logical_cpus=cpus,background=stats,below_normal=lower,
                measured_fraction=sum(x['cpu_s']/x['wall_s'] for x in stats)/cpus)
     out.write_text(json.dumps(rec,indent=2)+'\n',encoding='utf8')
     print(json.dumps({k:rec[k] for k in ('platform','logical_cpus','measured_fraction','cold',
@@ -78,5 +89,8 @@ if __name__=='__main__':
     args.add_argument('output',type=Path)
     args.add_argument('--project',type=Path,default=Path('tests/fixtures/v16/project.json'))
     args.add_argument('--count',default=20,type=int)
+    args.add_argument('--workers', type=int, help='Override background worker count, 0 for idle')
+    args.add_argument('--below-normal', action='store_true', help='Windows background workers only')
+    args.add_argument('--profile',action='store_true')
     a=args.parse_args()
-    main(a.project,a.output,a.count)
+    main(a.project,a.output,a.count,a.workers,a.below_normal,a.profile)
