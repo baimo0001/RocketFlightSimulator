@@ -327,9 +327,10 @@ def convergence_reached(history,config):
     return True
 
 
-def _initialize_worker(project, motor, stable, cancel, models_factory=None):
+def _initialize_worker(project, motor, stable, cancel, models_factory=None, preview_load=None):
     global _worker_project, _worker_motor, _worker_stable, _worker_cancel, _worker_models_factory
-    _worker_project, _worker_motor, _worker_stable, _worker_cancel = project, motor, stable, cancel
+    _worker_project, _worker_motor, _worker_stable = project, motor, stable
+    _worker_cancel = cancel if preview_load is None else preview_load.worker(cancel)
     _worker_models_factory = models_factory
 
 
@@ -387,7 +388,7 @@ class _StreamRows:
         self.landed+=int(row['status']=='landed')
 
 
-def run_dispersion(project, config=None, cancel=None, progress=None, models_factory=None, *, trial_sink=None):
+def run_dispersion(project, config=None, cancel=None, progress=None, models_factory=None, *, trial_sink=None, preview_load=None):
     """Run on a coordinator thread or from CLI; the callback never runs in Tk.
 
     Completed rows and source settings are snapshots. Each worker receives a
@@ -452,7 +453,7 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
         try:
             if motor is not None and not cancelled():
                 pool = ProcessPoolExecutor(max_workers=workers, mp_context=context,
-                                           initializer=_initialize_worker, initargs=(p, motor, stable, stop, models_factory))
+                                           initializer=_initialize_worker, initargs=(p, motor, stable, stop, models_factory, preview_load))
                 while (next_index < c['trials'] or pending) and not converged:
                     if cancelled():
                         break

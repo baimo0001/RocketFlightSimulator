@@ -808,9 +808,15 @@ class App:
             self.invalidate()
             widget.edit_modified(False)
 
+    def _favor_interactive_plot(self):
+        load = getattr(self.dispersion_window, "preview_load", None)
+        if load is not None:
+            load.edit()
+
     def invalidate(self):
         if self.loading:
             return
+        self._favor_interactive_plot()
         self._stop_comparison()
         self._remove_curve_preview()
         self.revision += 1
@@ -1301,6 +1307,7 @@ class App:
             self._sync_component_tree()
         self._stop_comparison()
         self._remove_curve_preview()
+        self._favor_interactive_plot()
         self.busy=True; self.cancel.clear(); self.run_revision=self.revision
         if self.main_tabs.select()!=str(self.simulation_tab) or self.sim_tabs.select()!=str(self.pages['结果']):
             self.show_page('结果')

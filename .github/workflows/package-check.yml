@@ -9,6 +9,7 @@ on:
       - 'build_macos.sh'
       - 'tools/smoke_package.py'
       - 'tools/ci/bundle_docs.py'
+      - 'rocket/preview_load.py'
 
 permissions:
   contents: read

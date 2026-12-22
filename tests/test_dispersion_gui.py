@@ -158,7 +158,7 @@ class DispersionGuiTests(unittest.TestCase):
         window.variables['seed'].set('37')
         self.app.variables['name'].set('试验原项目')
 
-        def wait_for_cancel(project, config, cancel, progress):
+        def wait_for_cancel(project, config, cancel, progress, preview_load=None):
             progress(1, 6)
             if not cancel.wait(10):
                 raise RuntimeError('Coordinator did not receive cancellation')
@@ -200,7 +200,7 @@ class DispersionGuiTests(unittest.TestCase):
         started, cancelled, finish = threading.Event(), threading.Event(), threading.Event()
         workers = []
 
-        def hold_worker(project, config, cancel, progress):
+        def hold_worker(project, config, cancel, progress, preview_load=None):
             workers.append(threading.current_thread())
             started.set()
             if cancel.wait(5):
@@ -233,7 +233,7 @@ class DispersionGuiTests(unittest.TestCase):
         window.variables['seed'].set('215')
         self.app.variables['name'].set('绘图快照')
 
-        def completed_run(project, config, cancel, progress):
+        def completed_run(project, config, cancel, progress, preview_load=None):
             return _result(project, config)
 
         with patch('rocket.dispersion.run_dispersion', completed_run):

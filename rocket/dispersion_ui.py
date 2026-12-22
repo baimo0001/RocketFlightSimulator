@@ -60,7 +60,7 @@ PLOT_TABS = (
 MODEL_NOTE = ('共享三维平动与箭轴姿态内核，包含风廓线、OU 阵风和渐进双伞；不含地形、滚转、科氏力和多级。')
 
 
-def _coordinate_run(project, config, cancel, messages):
+def _coordinate_run(project, config, cancel, messages, preview_load):
     # This entry point owns pure data. Tk resources can be released even while
     # the coordinator is waiting for child processes to acknowledge cancellation.
     try:
@@ -69,7 +69,7 @@ def _coordinate_run(project, config, cancel, messages):
         def progress(completed, requested):
             messages.put(('progress', (completed, requested)))
 
-        result = run_dispersion(project, config, cancel=cancel, progress=progress)
+        result = run_dispersion(project, config, cancel=cancel, progress=progress, preview_load=preview_load)
     except Exception as error:
         messages.put(('error', str(error)))
     else:
@@ -224,6 +224,7 @@ class DispersionWindow:
         self.closed = False
         self.result = None
         self.cancel_event = self.poll_job = self.export_future = None
+        self.preview_load = None
         self.messages = queue.SimpleQueue()
         self.variables = {key: tk.StringVar(self.window) for key, _, _ in CONFIG_FIELDS}
         self.loading_config=False
@@ -550,12 +551,14 @@ class DispersionWindow:
         except ProjectError as error:
             messagebox.showerror('无法开始散布试验', str(error), parent=self.window)
             return
+        from .preview_load import for_desktop
+        self.preview_load = for_desktop(config)
         self.cancel_event = threading.Event()
         self.progress.configure(maximum=config['trials'], value=0)
         self.status.set(f"正在计算 0 / {config['trials']}")
         self._update_buttons()
         threading.Thread(target=_coordinate_run, name='dispersion-coordinator',
-                         args=(project, config, self.cancel_event, self.messages)).start()
+                         args=(project, config, self.cancel_event, self.messages, self.preview_load)).start()
         self._schedule_poll()
 
     def cancel(self):
@@ -598,7 +601,7 @@ class DispersionWindow:
             if kind == 'progress':
                 last_progress = payload
                 continue
-            self.cancel_event = None
+            self.cancel_event = self.preview_load = None
             last_progress = None
             if kind == 'result':
                 self._apply_result(payload)
