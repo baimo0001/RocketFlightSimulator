@@ -65,16 +65,18 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
       - run: python tools/build_native.py build_ext --inplace
-      - name: Measure four load conditions and require every result
+      - name: Check the historical load and the current automatic worker count
         shell: pwsh
         run: |
           Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors
-          $cases = @('load','idle','reduced','lower')
+          $auto = python -c "import os; print(min(4,max(1,(os.cpu_count() or 2)-1)))"
+          if ($LASTEXITCODE -ne 0) { throw 'Missing worker count' }
+          $cases = @('load','idle','reduced','lower','auto','autoLower')
           if ('${{ matrix.order }}' -eq 'reverse') { [array]::Reverse($cases) }
-          $count = @{load=2;idle=0;reduced=1;lower=2}
+          $count = @{load=2;idle=0;reduced=1;lower=2;auto=$auto;autoLower=$auto}
           foreach ($case in $cases) {
             $flags = @('--profile','--workers',$count[$case])
-            if ($case -eq 'lower') { $flags += '--below-normal' }
+            if ($case -in @('lower','autoLower')) { $flags += '--below-normal' }
             python -m tools.v2_load_timing "results/$case.json" @flags
             if ($LASTEXITCODE -ne 0) { throw "Timing failed for $case" }
           }
