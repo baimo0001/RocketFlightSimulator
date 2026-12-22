@@ -5,7 +5,9 @@ on:
     branches: ['kernel-performance-and-validation']
     paths:
       - '.github/workflows/batch-31.yml'
-      - 'tools/research/fast_trace.py'
+      - 'tools/v2_curve_timing.py'
+      - 'tools/v2_load_timing.py'
+      - 'tools/research/preview31.py'
 
 permissions:
   contents: read
@@ -36,13 +38,6 @@ jobs:
           architecture: x64
       - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
       - run: python tools/build_native.py build_ext --inplace
-      - name: Profile edit latency under load, idle, reduced worker count and below-normal priority
-        if: runner.os == 'Windows'
-        run: |
-          python -m tools.v2_load_timing results/load.json --profile --workers 2
-          python -m tools.v2_load_timing results/idle.json --profile --workers 0
-          python -m tools.v2_load_timing results/reduced.json --profile --workers 1
-          python -m tools.v2_load_timing results/lower.json --profile --workers 2 --below-normal
       - name: Paired 500-flight batches including both audits
         if: ${{ !cancelled() }}
         run: python -m tools.research.batch31 results/batch.json
@@ -53,7 +48,45 @@ jobs:
           path: results/
           if-no-files-found: error
 
+  preview:
+    name: Windows edit profile (${{ matrix.order }})
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [forward, reverse]
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
+      - run: python tools/build_native.py build_ext --inplace
+      - name: Measure four load conditions and require every result
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor | Select-Object Name,NumberOfLogicalProcessors
+          $cases = @('load','idle','reduced','lower')
+          if ('${{ matrix.order }}' -eq 'reverse') { [array]::Reverse($cases) }
+          $count = @{load=2;idle=0;reduced=1;lower=2}
+          foreach ($case in $cases) {
+            $flags = @('--profile','--workers',$count[$case])
+            if ($case -eq 'lower') { $flags += '--below-normal' }
+            python -m tools.v2_load_timing "results/$case.json" @flags
+            if ($LASTEXITCODE -ne 0) { throw "Timing failed for $case" }
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: preview-${{ matrix.order }}
+          path: results/
+          if-no-files-found: error
+
   trace:
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -93,7 +126,7 @@ jobs:
 
   compare:
     needs: trace
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.trace.result != 'skipped' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

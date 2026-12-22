@@ -66,15 +66,24 @@ def main():
             assert app.curve_preview is None
             root.update_idletasks()
             rows[-1]['chart']=time.monotonic()-start
+            completed()
 
     def compare():
         waiting=app.compare_stop is not None
         old_compare()
         if not waiting or app.compare_stop is not None:
             return
-        rows[-1]['including_comparison']=time.monotonic()-start
+        rows[-1]['comparison']=time.monotonic()-start
         assert app.result['flight']['assessment']['model_sensitivity'] in ('low','high')
-        assert 'chart' in rows[-1]
+        completed()
+
+    def completed():
+        # Tk may finish drawing the first chart after model comparison.
+        # Require both callbacks in either order and retain their actual times.
+        row=rows[-1]
+        if 'chart' not in row or 'comparison' not in row or 'including_comparison' in row:
+            return
+        row['including_comparison']=max(row['chart'],row['comparison'])
         if len(rows)<=args.count:
             root.after(200,run)
             return
