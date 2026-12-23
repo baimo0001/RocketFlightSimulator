@@ -1,4 +1,4 @@
-name: Nightly and release numerical checks
+name: Numerical regression checks
 on:
   push:
     branches: ['kernel-performance-and-validation']
@@ -11,8 +11,6 @@ on:
       - 'tools/verify_*.py'
       - 'tools/build_native.py'
       - 'validation/development/fixed_arm64.json'
-  schedule:
-    - cron: '17 19 * * *'
   workflow_call:
   workflow_dispatch:
 

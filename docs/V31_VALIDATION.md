@@ -115,6 +115,10 @@
 
 [两台均有改善](../validation/development/v31/windows_concurrent.json)。在较慢的 7763 上仍有 6/20 次没有粗预览，完整结果都正常显示。保留一个可运行的后台进程，避免编辑时暂停全部试验。没有扩大 200 ms 的粗预览预算。单次对照的吞吐变化还受主机负载影响。通过[并行测试](../tests/test_preview_load.py)核对开关前后的逐行输出、汇总、自检、取消响应和进程数。
 
+### 3.1.0 修复后复测
+
+[两台 Windows 原生运行器的正反序对照](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/51281236923)都使用 4 个逻辑处理器。每种策略每台各 20 次热编辑，自动让步开启与关闭合计 **80/80 次显示粗图**，完整图表均已显示。关闭让步的两组各有 2 次预览计算超过 200 ms，均正常显示。首次运行另列。结果仅代表本次测得的机器和负载。
+
 ## 复现与放行范围
 
 在 Git 工作副本中使用仓库锁定的 Python 依赖及本机编译扩展，数值库每进程单线程。新目录中复算时，先在源码根目录运行下列命令。Windows 的优先级对照和两种计时顺序见[工作流](../.github/workflows/batch-31.yml)。
@@ -136,4 +140,4 @@ python -m tools.research.fast_trace outputs/recheck/delta.json --compare second.
 
 - 默认行为在开发分支生效。未传档位的 500 次命令行试验实际走固定网格 500 次，半步 5/5、紧 LSODA 1/1。另以 4 条命令核对了未选档、项目选档、设置文件覆盖和命令行覆盖。旧读取器 5 组往返一致。
 - 本机执行了带历史档案的 446 项回归和 145 个子测试，另有 51 项适用界面测试通过，2 项仅在 Windows 执行。当前 Apple Silicon 本机开发包以及调整调度前的[Windows 和 Intel Mac 的开发包](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50951559250)完成解压、启动、默认散布、取消重跑与导出检查。[调度变更后的原生包复核](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50954892532)单独记录。包体验证与签名、公证分开。
-- [原登记](V3_PROTOCOL.md)要求固定网格成为正式默认值前具备连续 14 夜的同源记录。[主分支首夜](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50948445846)只适用于原源码。3.1 开发版修改了散布与版本源码，不能拼接计数。这里不作正式放行或独立实飞精度结论。
+- 正式版按[3.1.0 放行标准](V31_RELEASE_CRITERIA.md)一次完成 14,000 例数值验收。3.0 与 RC1 的千例记录保留为历史结果，不计入此次样本。

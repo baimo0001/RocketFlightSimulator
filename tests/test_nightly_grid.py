@@ -1,13 +1,10 @@
 from copy import deepcopy
-from datetime import date, timedelta
+from datetime import timedelta
 import json
 import unittest
 from unittest.mock import patch
 
-import pytest
-
 from tools.ci import nightly_grid as ng
-from tools.ci.release_nights import verify
 from tools.rules_dataset import digest
 
 
@@ -27,68 +24,6 @@ def night(n, **overrides):
     )
     data.update(overrides)
     return dict(data, sha256=digest(data))
-
-
-def test_stable_release_recounts_the_frozen_series(tmp_path):
-    release = date(2027, 1, 7)
-    runs, reports = [], []
-    for i in range(2, 17):  # UTC 2026-12-23 (RC1) through 2027-01-06.
-        item = night(i, source="rc" if i == 2 else "test", commit=f"commit-{i}")
-        reports.append(item)
-        runs.append(
-            dict(
-                id=int(item["run"]),
-                run_number=i,
-                head_branch="main",
-                event="schedule",
-                run_attempt=1,
-                status="completed",
-                conclusion="success",
-                head_sha=item["commit"],
-                created_at=item["day"] + "T02:00:00Z",
-                updated_at=item["day"] + "T04:00:00Z",
-            )
-        )
-        dest = tmp_path / item["run"]
-        dest.mkdir()
-        (dest / "night.json").write_text(json.dumps(item))
-    history = tmp_path / "runs.json"
-    history.write_text(json.dumps(runs))
-    counts = dest / "streak.json"
-    counts.write_text(json.dumps(ng.streak(reports, item["day"], "test")))
-    assert verify(tmp_path, release, "test")["clean_nights"] == 14
-    for day, source in [
-        (release, "rc"),
-        (release - timedelta(days=1), "test"),
-        (release + timedelta(days=1), "test"),
-    ]:
-        with pytest.raises(ValueError):
-            verify(tmp_path, day, source)
-    for bad in (
-        dict(run_attempt=2),
-        dict(conclusion="failure"),
-        dict(event="push"),
-        dict(head_branch="other"),
-        dict(head_sha="unrelated"),
-    ):
-        history.write_text(json.dumps([*runs[:-1], dict(runs[-1], **bad)]))
-        with pytest.raises(ValueError):
-            verify(tmp_path, release, "test")
-    history.write_text(json.dumps(runs[2:]))
-    with pytest.raises(ValueError, match="Fewer"):
-        verify(tmp_path, release, "test")
-    history.write_text(json.dumps(runs))
-    counts.write_text(
-        json.dumps(dict(ng.streak(reports, item["day"], "test"), clean_nights=1))
-    )
-    with pytest.raises(ValueError, match="streak"):
-        verify(tmp_path, release, "test")
-
-
-def test_earliest_duplicate_is_fatal_even_if_the_last_14_are_clean():
-    reports = [night(i) for i in range(3, 17)]
-    reports.append(night(3, run="extra"))
-    assert ng.streak(reports, reports[-2]["day"], "test")["clean_nights"] == 13
 
 
 class Nightly(unittest.TestCase):

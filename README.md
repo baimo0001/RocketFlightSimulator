@@ -6,7 +6,7 @@
 
 ## [3.1.0 验证中](docs/V31_RELEASE_CRITERIA.md)
 
-主分支的版本号已固定为 `3.1.0`，正在等待连续 14 夜同源检查和三平台验收。[3.1.0 版本说明](docs/releases/v3.1.0.md)列出升级影响。下方 RC1 下载包早于慢机预览修复。
+主分支的版本号已固定为 `3.1.0`，正在一次性核对 14,000 个新构型和三个原生平台。[3.1.0 版本说明](docs/releases/v3.1.0.md)列出升级影响。下方 RC1 下载包早于慢机预览修复。
 
 [下载 3.1.0 RC1 预发布版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0rc1) · [三平台测速与回退统计](docs/V31_VALIDATION.md) · [NDRT 主伞实飞复核](docs/NDRT_RESPONSE.md)
 

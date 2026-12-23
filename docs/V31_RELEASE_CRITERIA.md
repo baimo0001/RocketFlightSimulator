@@ -1,8 +1,8 @@
 # RocketFlightSimulator 3.1.0 放行标准
 
-2026-12-23 登记。沿用 [3.0 发布标准](V3_RELEASE_CRITERIA.md)的数值、迁移、兼容模式和整包检查。3.1.0 主线将固定网格作为批量散布默认值，单次仿真和显式档位保持原设置。**等满 14 夜再评审，不提前切换稳定版。**
+2026-12-23 登记。沿用 [3.0 发布标准](V3_RELEASE_CRITERIA.md)的数值、迁移、兼容模式和整包检查。3.1.0 主线将固定网格作为批量散布默认值，单次仿真和显式档位保持原设置。**一次跑完 14,000 个不同构型。放行看完整的数值对照结果，不按日历计数。**
 
-## 冻结与夜间记录
+## 冻结与全量验收
 
 版本已设为 `3.1.0`。按 [nightly_grid.fingerprint](../tools/ci/nightly_grid.py) 归一换行后的指纹为
 
@@ -10,13 +10,12 @@
 13a4efb644f438a8d8c71a62315e682534cf3266d3320b2d1ea69b86cfeab5bc
 ```
 
-冻结整个 `rocket/` 目录（含版本号）、`requirements.txt`、`docs/V3_PROTOCOL.md`、`tools/build_native.py`、`tools/v2_invariants.py`、`tools/verify_diagnostics.py`、`tools/ci/fixed_gust.py` 和 `tools/ci/nightly_grid.py`。如必须修改，重新登记并从新指纹首夜计数。其他文档和计时工具的修改也要复核指纹。
+冻结整个 `rocket/` 目录（含版本号）、`requirements.txt`、`docs/V3_PROTOCOL.md`、`tools/build_native.py`、`tools/v2_invariants.py`、`tools/verify_diagnostics.py`、`tools/ci/fixed_gust.py` 和 `tools/ci/nightly_grid.py`。如需更改，必须用新指纹完整重测。其他改动也要复核指纹。沿用原指纹函数以便和已启动的原生验收及计时核对。
 
-- [每日作业](https://github.com/baimo0001/RocketFlightSimulator/actions/workflows/nightly-grid.yml)计划于 01:17 UTC 触发。以实际冻结参考时的 UTC 日期为准。核对 `main` 上首轮定时作业最终成功，再读 `nightly-report` 的 `night.json` 和 `streak.json`。[RC1 的 12 月 23 日记录](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/51202879798)单列，不拼接。
-- 按[原协议](V3_PROTOCOL.md)，每夜 Apple Silicon 冻结 1,000 例自适应 DOP853 参考，三平台分别对照参考并两两比较，六组均为 1,000 例、零失败。要求连续 14 个不同 UTC 日期、14,000 个不同构型、`clean_nights=14`、`unique_cases=14000` 和 `eligible_for_review=true`。重算报告摘要及连续计数。缺夜、同日重复、失败、重跑和指纹变化不得拼接。手动、本地和推送作业不补夜。
-- 若 2026-12-24 开始且连续达标，2027-01-06 UTC 满 14 夜。最早 1 月 7 日 UTC 评审后发布。任一门槛未过则顺延，稳定版保留 3.0.0。
-
-正式发布作业在只读权限下[重新核对夜测](../tools/ci/release_nights.py)。从 GitHub 取得最近 15 次定时运行，用额外一条检查起始日重复，将作业编号、提交和日期与原始报告逐一配对，按待发源码指纹重算连续夜数。最后一份必须是 UTC 当天或前一天的报告，且与存档计数一致。只有构建和测试的 `qualify-*` 分支可以先行验包。
+- 3.1.0 用[一次全量工作流](../.github/workflows/continuous-grid.yml)替代[原登记](V3_PROTOCOL.md)中的定时分批。保留原计划的全部 matrix 索引 **1,003,000 至 1,016,999**。日期只曾用于选取样本，现已移除定时触发和日期门槛。旧结果仅作历史证据。
+- 同一工作流、同一提交和尝试内，Apple Silicon 分四组各 3,500 例并行生成自适应 DOP853 参考。三个原生平台分别计算全部固定网格结果，按索引和输入指纹逐行配对。各平台对同一份参考比较，平台之间再两两比较，合计六组，每组 14,000 例、零失败。不重复计算独立构型数，不替换异常行。
+- 按[第二版阈值](FIXED_V2_PROTOCOL.md)核对编译路径、求解器、着地状态、事件序列、标记和判定，水平差严格小于 1 mm，峰高差不超过 1 mm，事件时差不超过 1 ms。任一失败须查明。数值对照不代表实飞精度。
+- 正式发布前从最新成功且未被后续失败取代的主分支全量作业取回原始结果，按待发指纹[重算所有比较](../tools/ci/continuous_grid.py)并核对报告。缺件、指纹漂移、混合运行、输入或构型重复均阻止发布。
 
 ## 三平台和专项检查
 

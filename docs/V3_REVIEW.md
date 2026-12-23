@@ -10,7 +10,9 @@
 
 工作进程总 CPU 时间扣除两项复算后作为分母。[第一批](../validation/development/v3/cpu.json)半步和 LSODA 分别增加 1.81%、2.12%，同时运行了 Java 试验。[复测](../validation/development/v3/cpu_repeat.json)分别增加 1.81%、2.15%。两项合计约 3.9% 至 4.0%。这两批没有重测与快速档的全流程加速比。
 
-[三平台工作流](../.github/workflows/nightly-grid.yml)按 UTC 日期确定 1,000 个新构型，先在 Apple Silicon 归档一次自适应 DOP853 参考，再由三平台各自计算候选，最后比较三组参考差和三组跨平台差。原有 120 + 300 例[固定回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716259539)另行保留。
+以下保留 3.0 的历史记录。3.1.0 已改用[一次性全量验收](V31_RELEASE_CRITERIA.md)。
+
+[三平台工作流](https://github.com/baimo0001/RocketFlightSimulator/blob/v3.0.0/.github/workflows/nightly-grid.yml)按 UTC 日期确定 1,000 个新构型，先在 Apple Silicon 归档一次自适应 DOP853 参考，再由三平台各自计算候选，最后比较三组参考差和三组跨平台差。原有 120 + 300 例[固定回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716259539)另行保留。
 
 首批构型为 1000000 至 1000999，本机原生 arm64 全部通过。[远端试跑](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716564815)的 5 个作业均通过。Windows x64、Intel Mac、Apple Silicon 的[六组比较](../validation/development/v3/native.json)各 1,000 例，零失败，着地状态、事件、标记和判定一致。三平台相对参考的最大水平差为 0.02644 mm，峰高差为 0.00644 mm，事件时差为 0.00134 ms。平台间最大水平差为 1.79 × 10⁻⁹ mm 以内。本机和这次推送均不计夜数。
 
