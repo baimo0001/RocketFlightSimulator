@@ -2,21 +2,19 @@
 
 一款中文桌面应用，提供 Windows 和 macOS 版，用于单级模型火箭的初步设计和飞行仿真。你可以在一个项目中编辑箭体与质量分布，输入发动机数据，检查结构与静稳定性，并查看从离轨到开伞、落地的计算结果。
 
-**[下载 3.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.0.0)** · [3.0.0 版本说明](docs/releases/v3.0.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
+**[下载最新稳定版](https://github.com/baimo0001/RocketFlightSimulator/releases/latest)** · [3.1.0 版本说明](docs/releases/v3.1.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
 
-## [3.1.0 验证中](docs/V31_RELEASE_CRITERIA.md)
+## 3.1.0 批量散布与实飞核对
 
-主分支的版本号已固定为 `3.1.0`，正在一次性核对 14,000 个新构型和三个原生平台。[3.1.0 版本说明](docs/releases/v3.1.0.md)列出升级影响。下方 RC1 下载包早于慢机预览修复。
+新建项目和未指定档位的命令行散布默认使用固定网格。单次仿真和已保存的散布档位沿用原设置。复查旧散布时，选择 `project` 跟随项目求解器，或明确选择 `fast`。详见[散布设置](docs/MONTE_CARLO.md)。
 
-[下载 3.1.0 RC1 预发布版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0rc1) · [三平台测速与回退统计](docs/V31_VALIDATION.md) · [NDRT 主伞实飞复核](docs/NDRT_RESPONSE.md)
+修复慢机上已算完的粗预览被丢弃的问题。Windows 上同时编辑和散布时，自动进程调度会为编辑短暂让出计算资源。三个平台对 14,000 个构型做了[全量数值对照](docs/V31_VALIDATION.md)，六组比较均通过[放行标准](docs/V31_RELEASE_CRITERIA.md)。
 
-新建项目的落点散布和未指定档位的命令行散布默认使用固定网格。单次仿真沿用原设置。复查旧散布时，选择 `project` 跟随项目求解器，或明确选择 `fast`。已保存的散布档位继续生效。详见[散布设置](docs/MONTE_CARLO.md)。
-
-[GPS 落点核对](examples/gps_validation/README.md)支持先封存散布预测，再用匿名实飞数据卡核对最高点和水平位置。12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。独立实飞落点验证仍缺数据。需要稳定版时请选择 3.0.0。
+[GPS 落点核对](examples/gps_validation/README.md)支持先封存预测，再用匿名实飞数据卡核对最高点和水平位置。12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。[NDRT 双伞实飞复核](docs/NDRT_RESPONSE.md)保留公开参数。独立实飞落点验证仍缺数据。
 
 ## 3.0.0 批量计算与自检
 
-3.0.0 为批量散布提供固定网格加速，增加两种数值抽查，并对 Windows x64、Mac Apple Silicon 和 Mac Intel 做相同输入的重复与配对检查。详见[发布标准](docs/V3_RELEASE_CRITERIA.md)和[已知差异](docs/V3_REVIEW.md)。
+[3.0.0](docs/releases/v3.0.0.md) 为批量散布提供固定网格加速，增加两种数值抽查，并对 Windows x64、Mac Apple Silicon 和 Mac Intel 做相同输入的重复与配对检查。下表记录 3.0.0 的默认设置。详见[发布标准](docs/V3_RELEASE_CRITERIA.md)和[已知差异](docs/V3_REVIEW.md)。
 
 | 改动 | 怎么使用 |
 |---|---|
