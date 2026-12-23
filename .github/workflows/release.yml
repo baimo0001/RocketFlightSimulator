@@ -195,6 +195,9 @@ jobs:
 
   qualification:
     name: Verify 3.0 migration, sampled trials and frozen OpenRocket cases
+    permissions:
+      contents: read
+      actions: read
     runs-on: macos-15
     timeout-minutes: 35
     steps:
@@ -211,6 +214,11 @@ jobs:
       - run: python -m tools.ci.source_baseline
       - name: Check all release and offline manuals
         run: python -m tools.ci.release_materials
+      - name: Recount scheduled nights before publishing 3.1.0
+        if: github.ref_name == 'release/v3.1.0' || github.ref_name == 'v3.1.0' || inputs.release_tag == 'v3.1.0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m tools.ci.release_nights audit/nights --download
       - run: python -m tools.research.project_reader
       - run: python -m tools.research.grid_cost audit/grid --run
       - run: python -m tools.research.gust_external --output audit/external --workers 3
