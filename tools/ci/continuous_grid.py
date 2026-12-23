@@ -116,8 +116,13 @@ def main():
         )
 
     def read(key):
-        base = folder / ("grid31-" + key) if review else folder
-        return json.loads((base / (key + ".json")).read_bytes())
+        name = key + ".json"
+        if review:
+            # Each runner can deliver multiple parts. Require exactly one copy.
+            (path,) = folder.glob("grid31-*/" + name)
+        else:
+            path = folder / name
+        return json.loads(path.read_bytes())
 
     report = compare({k: read(k) for k in PARTS}, fingerprint(), *build)
     if review and report != read("report"):

@@ -17,21 +17,32 @@ env:
   OMP_NUM_THREADS: '1'
 
 jobs:
+  prepare:
+    name: Verify matrix coverage and comparison controls
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pytest==9.2.0
+      - run: python -m pytest -q tests/test_continuous_grid.py
+
   capture:
-    name: Capture ${{ matrix.part }}
+    needs: prepare
+    name: Capture ${{ matrix.parts }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { part: reference-1, os: macos-15, arch: arm64 }
-          - { part: reference-2, os: macos-15, arch: arm64 }
-          - { part: reference-3, os: macos-15, arch: arm64 }
-          - { part: reference-4, os: macos-15, arch: arm64 }
-          - { part: Windows-x64, os: windows-2025, arch: x64 }
-          - { part: macOS-arm64, os: macos-15, arch: arm64 }
-          - { part: macOS-x86_64, os: macos-15-intel, arch: x64 }
+          - { parts: 'reference-1 reference-2 macOS-arm64', os: macos-26, arch: arm64 }
+          - { parts: 'reference-3 reference-4', os: macos-26, arch: arm64 }
+          - { parts: Windows-x64, os: windows-2025, arch: x64 }
+          - { parts: macOS-x86_64, os: macos-15-intel, arch: x64 }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -42,11 +53,15 @@ jobs:
           architecture: ${{ matrix.arch }}
       - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
       - run: python tools/build_native.py build_ext --inplace
-      - run: python -m tools.ci.continuous_grid capture grid --part ${{ matrix.part }}
+      - shell: bash
+        run: |
+          for part in ${{ matrix.parts }}; do
+            python -m tools.ci.continuous_grid capture grid --part "$part"
+          done
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: grid31-${{ matrix.part }}
+          name: grid31-${{ strategy.job-index }}
           path: grid/*.json
           if-no-files-found: error
 
