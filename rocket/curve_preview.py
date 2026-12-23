@@ -35,7 +35,9 @@ def quick_curve(project, cancel):
     grid = np.arange(0.,end,max(.5,end/2000))
     f = integrate_flight(p,motor,{'skip_risk':True},cancel=None if fast else stop,
                          retain_samples=False,observation_times=grid)
-    if f['status']!='landed' or stop.is_set():
+    # The budget can stop work in progress. A completed LSODA preview is
+    # still useful after the deadline unless the request was cancelled.
+    if f['status']!='landed' or cancel.is_set():
         return None
     finish = f['summary']['flight_time_s']
     values = {float(t):h for t,h in zip(grid,f['observed_heights_m']) if t<finish}

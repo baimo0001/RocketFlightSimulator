@@ -4,7 +4,9 @@
 
 **[下载 3.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.0.0)** · [3.0.0 版本说明](docs/releases/v3.0.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
 
-## [3.1.0rc1 候选版](docs/releases/v3.1.0rc1.md)
+## [3.1.0 验证中](docs/V31_RELEASE_CRITERIA.md)
+
+主分支的版本号已固定为 `3.1.0`，正在等待连续 14 夜同源检查和三平台验收。[3.1.0 版本说明](docs/releases/v3.1.0.md)列出升级影响。下方 RC1 下载包早于慢机预览修复。
 
 [下载 3.1.0 RC1 预发布版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0rc1) · [三平台测速与回退统计](docs/V31_VALIDATION.md) · [NDRT 主伞实飞复核](docs/NDRT_RESPONSE.md)
 

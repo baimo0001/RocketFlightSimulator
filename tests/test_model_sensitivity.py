@@ -114,3 +114,32 @@ class SensitivityTests(unittest.TestCase):
             self.assertEqual(p,copy)
         p['attitude']['physics']='legacy16'
         self.assertIsNone(quick_curve(p,threading.Event()))
+
+    def test_slow_compiled_preview_still_returns_unless_cancelled(self):
+        from rocket.curve_preview import quick_curve
+
+        project = default_project()
+        project['wind']['mode'] = 'constant'
+        cancel = threading.Event()
+        sample = dict(status='landed', summary={'flight_time_s': 1.},
+                      events=[], observed_heights_m=[0., 1., 0.])
+        with (patch('rocket.accelerator.Point', object()),
+              patch('rocket.curve_preview.monotonic', return_value=0.) as clock,
+              patch('rocket.curve_preview.integrate_flight') as integrate):
+            def slow_solve(p, *args, **kwargs):
+                self.assertEqual(p['solver']['method'], 'LSODA')
+                self.assertIsNone(kwargs['cancel'])
+                clock.return_value += .25
+                return sample
+
+            integrate.side_effect = slow_solve
+            self.assertEqual(quick_curve(project, cancel), [(0., 0.), (.5, 1.), (1., 0.)])
+
+            def cancelled_solve(*args, **kwargs):
+                result = slow_solve(*args, **kwargs)
+                cancel.set()
+                return result
+
+            integrate.side_effect = cancelled_solve
+            self.assertIsNone(quick_curve(project, cancel))
+            self.assertEqual(integrate.call_count, 2)
