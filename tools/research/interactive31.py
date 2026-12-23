@@ -15,6 +15,20 @@ from rocket.preview_load import PreviewLoad
 from tools import v2_curve_timing as timing
 
 
+def check_preview(report, count):
+    counts = report["profile"]["counts"]
+    if (
+        len(report["warm"]) != count
+        or counts.get("shown", 0) + counts.get("primary_first", 0) != count
+        or report["missing_preview"] != counts.get("primary_first", 0)
+        or any(
+            "chart" not in row or "including_comparison" not in row
+            for row in report["warm"]
+        )
+    ):
+        raise ValueError(("Missing preview or chart", counts))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -22,6 +36,7 @@ def main():
         "--mode", choices=("baseline", "interactive", "simulate"), required=True
     )
     parser.add_argument("--count", type=int, default=20)
+    parser.add_argument("--check-preview", action="store_true")
     args = parser.parse_args()
     summary = dict(mode=args.mode, logical_cpus=os.cpu_count())
     if args.mode == "interactive" and (sys.platform != "win32" or os.cpu_count() != 4):
@@ -87,6 +102,8 @@ def main():
     out["concurrent"] = summary
     args.output.write_text(json.dumps(out, indent=2) + "\n", encoding="utf8")
     print(summary, flush=True)
+    if args.check_preview:
+        check_preview(out, args.count)
 
 
 if __name__ == "__main__":

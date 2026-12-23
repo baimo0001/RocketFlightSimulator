@@ -19,7 +19,7 @@ def _fixed_trial(index, environment):
     return row
 
 
-def benchmark(trials, workers, output, engine="project", hidden=False, *, gust=False):
+def benchmark(trials, workers, output, engine="project", hidden=False, *, gust=False, project=None):
     import tkinter as tk
 
     if sys.platform == "win32":
@@ -46,7 +46,9 @@ def benchmark(trials, workers, output, engine="project", hidden=False, *, gust=F
     root = tk.Tk()
     if hidden:
         root.attributes("-alpha", 0.0)
-    if gust:
+    if project is not None:
+        app = App(root, project)
+    elif gust:
         from rocket.numerics import with_preset
         from rocket.project import default_project
 
@@ -186,7 +188,7 @@ def benchmark(trials, workers, output, engine="project", hidden=False, *, gust=F
                 (output / "benchmark.json").write_text(
                     json.dumps(summary, indent=2) + "\n", encoding="utf-8"
                 )
-                if sys.platform == "win32":
+                if sys.platform == "win32" and not hidden:
                     from PIL import ImageGrab
 
                     win = panel.window

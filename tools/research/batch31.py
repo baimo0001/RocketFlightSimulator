@@ -47,6 +47,11 @@ def batch(p, preset, trials, workers):
         config["wind_speed_mean_m_s"] = 3.0
     with patch.object(dispersion, "_run_trial", timed_trial):
         result = dispersion.run_dispersion(p, config)
+    return audit(p, preset, trials, workers, result)
+
+
+def audit(p, preset, trials, workers, result):
+    """Apply the same per-flight checks to a compute run or a GUI export."""
     rows = result["trials"]
     if result["cancelled"] or len(rows) != trials or result["workers"] != workers:
         raise ValueError("Incomplete batch")

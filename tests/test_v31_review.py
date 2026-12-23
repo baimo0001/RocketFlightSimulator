@@ -113,3 +113,79 @@ def test_benchmarks_have_paired_rows_and_complete_audits():
                     assert row["checks"]["grid_check"]["compared"] == 5
                     assert row["checks"]["reference_check"]["compared"] == 1
                     assert all(v["status"] == "ok" for v in row["checks"].values())
+
+
+def test_gui_speedups_require_all_pairs_and_both_audits():
+    from tools.research.timing31 import analyze
+
+    def batch(preset):
+        fast = preset == "fast"
+        return dict(
+            preset=preset,
+            trials=1000,
+            workers=4,
+            valid=1000,
+            paths={("LSODA" if fast else "fixed-DOP853"): 1000},
+            fallback_indices=[],
+            input_sha256="weather",
+            physical_sha256="body",
+            landing_sha256=preset,
+            cpu_s=12 if fast else 3,
+            wall_s=2,
+            export_s=6 if fast else 3,
+            checks={}
+            if fast
+            else {
+                k: dict(status="ok", sampled=n, compared=n)
+                for k, n in (("grid_check", 10), ("reference_check", 2))
+            },
+        )
+
+    rows = [batch(p) for p in ("fast", "fixed", "fixed", "fast") * 9]
+    report = analyze(rows)
+    assert report["cpu_s"]["ci95"] == [4.0, 4.0]
+    assert report["export_s"]["groups"] == [2.0] * 9
+    with pytest.raises(ValueError):
+        analyze(rows[:-4])
+    for change in (
+        dict(input_sha256="drift"),
+        dict(physical_sha256="drift"),
+        dict(landing_sha256="drift"),
+        dict(checks={}),
+        dict(fallback_indices=[7]),
+        dict(paths={"LSODA": 1000}),
+        dict(export_s=1),
+    ):
+        with pytest.raises(ValueError):
+            analyze([rows[0], dict(rows[1], **change), *rows[2:]])
+
+
+def test_windows_preview_only_allows_primary_first():
+    from tools.research.interactive31 import check_preview
+    from tools.research.preview31 import profile
+
+    def row(when, outcome="ready", **kw):
+        return dict(
+            chart=1.2,
+            including_comparison=1.3,
+            **kw,
+            futures=dict(
+                primary=dict(received_s=1.0),
+                preview=dict(
+                    received_s=when,
+                    wall_s=0.25,
+                    cpu_s=0.19,
+                    queue_s=0.01,
+                    outcome=outcome,
+                ),
+            ),
+        )
+
+    def check(other):
+        warm = [row(0.3, preview=0.32), other]
+        check_preview(dict(warm=warm, profile=profile(warm), missing_preview=1), 2)
+
+    check(row(1.1))
+    for missing in (row(0.3, "empty"), row(0.3), row(1.1, "error")):
+        with pytest.raises(ValueError):
+            check(missing)
