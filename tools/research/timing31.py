@@ -13,8 +13,8 @@ from unittest.mock import patch
 from rocket import __version__, dispersion
 from rocket.grid_check import reference_selected, selected
 from tools.benchmark_dispersion import benchmark
+from tools.ci.continuous_grid import fingerprint
 from tools.ci.fixed_gust import metadata
-from tools.ci.nightly_grid import fingerprint
 from tools.research import batch31
 from tools.research.gust_cpu import BLOCKS, TRIALS, WALL, interval
 from tools.rules_dataset import digest, write_json

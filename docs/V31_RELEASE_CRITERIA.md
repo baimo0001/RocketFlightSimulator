@@ -4,18 +4,22 @@
 
 ## 冻结与全量验收
 
-版本已设为 `3.1.0`。按 [nightly_grid.fingerprint](../tools/ci/nightly_grid.py) 归一换行后的指纹为
+版本已设为 `3.1.0`。按 [continuous_grid.fingerprint](../tools/ci/continuous_grid.py) 对文本归一换行后的指纹为
 
 ```text
-13a4efb644f438a8d8c71a62315e682534cf3266d3320b2d1ea69b86cfeab5bc
+ec0b64937d5d4e4e8fd4289b7f6ca65096398b3492ce53a75f030ceb8368da5c
 ```
 
-冻结整个 `rocket/` 目录（含版本号）、`requirements.txt`、`docs/V3_PROTOCOL.md`、`tools/build_native.py`、`tools/v2_invariants.py`、`tools/verify_diagnostics.py`、`tools/ci/fixed_gust.py` 和 `tools/ci/nightly_grid.py`。如需更改，必须用新指纹完整重测。其他改动也要复核指纹。沿用原指纹函数以便和已启动的原生验收及计时核对。
+冻结整个 `rocket/` 目录（含版本号）、`requirements.txt`、`docs/V3_PROTOCOL.md`、`tools/build_native.py`、`tools/v2_invariants.py`、`tools/verify_diagnostics.py`、`tools/ci/fixed_gust.py` 和 `tools/ci/continuous_grid.py`。如需更改，必须用新指纹完整重测。其他改动也要复核指纹。现指纹覆盖 `rocket/` 下所有由 Git 跟踪的文件，包括子目录和二进制资源。
 
 - 3.1.0 用[一次全量工作流](../.github/workflows/continuous-grid.yml)替代[原登记](V3_PROTOCOL.md)中的定时分批。保留原计划的全部 matrix 索引 **1,003,000 至 1,016,999**。日期只曾用于选取样本，现已移除定时触发和日期门槛。旧结果仅作历史证据。
 - 在同一次工作流运行中使用相同的提交和运行轮次。两台 Apple Silicon 分担四组各 3,500 例的自适应 DOP853 参考。三个原生平台分别计算全部固定网格结果，按索引和输入指纹逐行配对。各平台对同一份参考比较，平台之间再两两比较，合计六组，每组 14,000 例、零失败。不重复计算独立构型数，不替换异常行。
 - 按[第二版阈值](FIXED_V2_PROTOCOL.md)核对编译路径、求解器、着地状态、事件序列、标记和判定，水平差严格小于 1 mm，峰高差不超过 1 mm，事件时差不超过 1 ms。任一失败须查明。数值对照不代表实飞精度。
 - 正式发布前从最新成功且未被后续失败取代的主分支全量作业取回原始结果，按待发指纹[重算所有比较](../tools/ci/continuous_grid.py)并核对报告。缺件、指纹漂移、混合运行、输入或构型重复均阻止发布。
+
+## 首次全量验收后的重新冻结
+
+[原验收](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/51303785425)中，索引 1,011,776 的自适应 DOP853 在姿态步长重试上限处停止。重算网格位置改变了采到的最大固有频率，步长上限随之略微下降。最后一次仍超出约 0.34 ns。现仅在每段第 16 次重试时同时取新物理上限与原步长一半的较小值。重试次数、验收阈值和超限终止条件不变。[回归测试](../tests/test_kernel_review.py)覆盖原样本及重试边界。原指纹 `13a4efb6` 的计时和全量结果均不计入放行，沿用全部 14,000 个索引重新执行。
 
 ## 三平台和专项检查
 

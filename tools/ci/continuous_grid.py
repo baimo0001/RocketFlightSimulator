@@ -1,6 +1,7 @@
 """One fixed, date-independent 14,000-case comparison for the 3.1.0 release."""
 
 import argparse
+import hashlib
 from itertools import combinations
 import json
 import os
@@ -8,13 +9,36 @@ from pathlib import Path
 import subprocess
 
 from tools.ci import fixed_gust as fg
-from tools.ci.nightly_grid import fingerprint
 from tools.rules_dataset import digest
 
 # Keep exactly the preselected matrix inputs. No day or run ID enters the seed.
 CASES = range(1_003_000, 1_017_000)
 REF = {f"reference-{i + 1}": CASES[i * 3500 : (i + 1) * 3500] for i in range(4)}
 PARTS = {**REF, **{k: CASES for k in fg.PLATFORMS}}
+
+
+def fingerprint():
+    """Identify the release inputs, including nested sources and versioned assets."""
+    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "rocket"])
+    names = tracked.decode("utf-8").split("\0")[:-1]
+    if "rocket/kernel.py" not in names:
+        raise ValueError("Run in the Git working tree at the repository root")
+    hashes = {}
+    for name in [
+        *names,
+        "requirements.txt",
+        "docs/V3_PROTOCOL.md",
+        "tools/build_native.py",
+        "tools/v2_invariants.py",
+        "tools/verify_diagnostics.py",
+        "tools/ci/fixed_gust.py",
+        "tools/ci/continuous_grid.py",
+    ]:
+        data = Path(name).read_bytes()
+        if b"\0" not in data:
+            data = data.replace(b"\r\n", b"\n")
+        hashes[name] = hashlib.sha256(data).hexdigest()
+    return digest(hashes)
 
 
 def capture(path, part, workers):

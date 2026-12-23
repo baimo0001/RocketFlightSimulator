@@ -90,10 +90,8 @@ def write(path, obj, exclusive=False):
         stream.write("\n")
 
 
-def generate(path, workers, reference=False, *, indices=INDICES, context=None):
+def generate(path, workers, reference=False, *, indices=INDICES):
     data = metadata()
-    if context is not None:
-        data["nightly"] = context
     print("Frozen protocol", PROTOCOL, "run", data, flush=True)
     if reference and (data["system"], data["arch"]) != SYSTEMS["macOS-arm64"]:
         raise ValueError("Freeze reference on native Apple Silicon only")

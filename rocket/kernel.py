@@ -18,15 +18,20 @@ from .fixed import UnsafeFixedStep
 from .numerics import tight_lsoda
 
 _LSODA_LOCK = threading.RLock()  # ODEPACK's Fortran state is not reentrant across GUI threads.
+_MAX_PERIOD_RETRIES = 16
 
 
 def _refine_step(requested, limit, retries):
     """Keep the physical bound unchanged and ensure every rejected solve progresses."""
     # LSODA can return a step just over max_step. Repeating the same
     # initial-value problem with the same cap reproduces that overshoot.
-    if retries >= 16:
+    if retries >= _MAX_PERIOD_RETRIES:
         raise ProjectError("姿态积分步长多次收紧后仍超限，计算已停止。")
     new_step = limit if limit < requested else requested * 0.5
+    # Resampling the segment can move the frequency maximum just beyond
+    # each new cap. Leave room on the last retry and recheck the same bound.
+    if retries == _MAX_PERIOD_RETRIES - 1:
+        new_step = min(new_step, requested * 0.5)
     if not 0.0 < new_step < requested:
         raise ProjectError("姿态积分步长无法继续收紧，计算已停止。")
     return new_step

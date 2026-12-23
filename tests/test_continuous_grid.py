@@ -17,11 +17,30 @@ def test_full_range_and_no_scheduled_release_check():
     assert all(grid.PARTS[k] == grid.CASES for k in fg.PLATFORMS)
     workflows = Path(".github/workflows")
     assert not (workflows / "nightly-grid.yml").exists()
+    assert not Path("tools/ci/nightly_grid.py").exists()
     for name in ("continuous-grid.yml", "parity.yml"):
         assert "schedule:" not in (workflows / name).read_text(encoding="utf-8")
     assert "tools.ci.continuous_grid review" in (workflows / "release.yml").read_text(
         encoding="utf-8"
     )
+
+
+def test_fingerprint_tracks_frozen_content_and_normalizes_text(monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr(
+        subprocess, "check_output", lambda cmd: b"rocket/kernel.py\0rocket/sub/data\0"
+    )
+    content = {"rocket/kernel.py": b"one\n", "rocket/sub/data": b"\0\r\n"}
+    monkeypatch.setattr(Path, "read_bytes", lambda p: content.get(p.as_posix(), b"x"))
+    original = grid.fingerprint()
+    content["rocket/kernel.py"] = b"one\r\n"
+    assert grid.fingerprint() == original
+    content["rocket/sub/data"] = b"\0\n"
+    assert grid.fingerprint() != original
+    content["rocket/sub/data"] = b"\0\r\n"
+    content["rocket/kernel.py"] = b"two\n"
+    assert grid.fingerprint() != original
 
 
 def test_pairing_commit_and_reference_coverage(monkeypatch):

@@ -43,7 +43,7 @@ jobs:
             python: '3.12'
             python-arch: x64
           - platform: macOS-arm64
-            os: macos-15
+            os: macos-26
             python: '3.12'
             python-arch: arm64
           - platform: macOS-x86_64

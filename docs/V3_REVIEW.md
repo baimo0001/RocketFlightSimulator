@@ -83,12 +83,10 @@
 
 ```sh
 python -m tools.research.or_v3_review
-python -m pytest -q tests/test_or_v3.py tests/test_product_controls.py tests/test_nightly_grid.py
-python -m tools.ci.nightly_grid freeze outputs/night-new
-python -m tools.ci.nightly_grid candidate outputs/night-new --platform macOS-arm64
+python -m pytest -q tests/test_or_v3.py tests/test_product_controls.py
 ```
 
-本机重跑夜间样本须先构建原生扩展。仅 Apple Silicon 生成自适应参考。收齐同一次运行的三平台文件后，用 `python -m tools.ci.nightly_grid compare outputs/night-new` 复核。独立实飞另见[私有登记和封存说明](../examples/flight_registry/README.md)。
+复算 3.0 历史样本须使用 [v3.0.0 对应脚本](https://github.com/baimo0001/RocketFlightSimulator/blob/v3.0.0/tools/ci/nightly_grid.py)。独立实飞另见[私有登记和封存说明](../examples/flight_registry/README.md)。
 
 重新采集需要冻结的 23.09 JAR 和上游对应提交的 AbstractEulerStepper.java、RK4SimulationStepper.java 放在指定源目录。以下命令均使用新文件，归档保留 [JVM 证据、事件、状态与部件网格](../validation/development/v3/refined.json.gz)，不分发上游 JAR 和编译类。
 

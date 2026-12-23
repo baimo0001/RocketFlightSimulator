@@ -10,6 +10,25 @@ from rocket.spatial import simulate_spatial
 
 
 class Provenance(unittest.TestCase):
+    def test_last_period_retry_makes_progress_without_loosening_the_cap(self):
+        from rocket.kernel import _refine_step
+        from rocket.project import ProjectError
+
+        self.assertEqual(_refine_step(.01, .009, 14), .009)
+        self.assertEqual(_refine_step(.01, .009, 15), .005)
+        self.assertEqual(_refine_step(.01, .003, 15), .003)
+        with self.assertRaises(ProjectError):
+            _refine_step(.01, .009, 16)
+
+    @unittest.skipUnless(Point, "optional Cython extension")
+    def test_gust_reference_near_period_boundary(self):
+        from tools.ci.fixed_gust import adaptive, project
+
+        p = adaptive(project(1_011_776))
+        f = integrate_flight(p, build_motor(p), dict(skip_risk=True), retain_samples=False)
+        self.assertEqual((f["status"], f["solver_id"]), ("landed", "DOP853"))
+        self.assertLessEqual(f["summary"]["max_rotation_step_period_fraction"], .05)
+
     @unittest.skipUnless(Point, "optional Cython extension")
     def test_default_uses_compiled_path(self):
         project = default_project()
