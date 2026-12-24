@@ -1,5 +1,9 @@
 # NDRT 实飞复核 · 主伞需要 10 秒吗？
 
+[实飞复算](V31_VALIDATION.md#公开飞行复算) · [1　原始通道](NDRT_RECOVERY.md) · [2　展开回放](NDRT_OPENING.md) · **3　仪表响应**
+
+本篇用开伞前的实测降速约束初始状态，并保留 50 m 以下的数据作检查。拟合的 T 是模型中阻力增长的等效时间，3.1.0 未将其设为主伞默认充气时间。
+
 **在原有的平滑充气模型里，仍需要较长的阻力建立过程。** 用开伞前 5 s 的实测降速初始化，固定触发到拉直为 1 s，拟合得到 10.99 s。用高度突跳后的恢复曲线估计响应量级，取 0.18 s，再拟合恒定垂直风，得到 9.71 s。若同时放开风和响应，结果为 8.43 s。单次气压高度记录无法确定伞面实际充气时间。保留公开 CdA 和现有默认值。
 
 **原来 50 → 40 m 的 +0.611 s 主要来自过早减速。** 只换实测初速并重拟合，误差降至 +0.462 s。实测在 50 m 以下仍以约 7 m/s 下降，到约 40.4 m 才明显转缓。模型到 50 m 时已降到 5.63 m/s。假设有 2 m/s 的持续下沉气流，这一段接近实测，接着的 40 → 25 m 却快了 1.23 s。
@@ -92,8 +96,10 @@ CSV 以 Raven 时间为准，保留异常读数，`fit`、`pulse`、`held_out` �
 
 使用已构建原生扩展的开发环境，在仓库根目录运行。
 
+先创建 `outputs/ndrt`，将复算文件与归档分开保存。
+
 ```sh
-python -m tools.research.ndrt_response validation/development/v31/ndrt_response
-python -m tools.research.ndrt_response_plot validation/development/v31/ndrt_response docs/images/ndrt-response.svg
+python -m tools.research.ndrt_response outputs/ndrt/ndrt_response
+python -m tools.research.ndrt_response_plot outputs/ndrt/ndrt_response outputs/ndrt/ndrt-response.svg
 python -m pytest -q tests/test_ndrt_response.py tests/test_ndrt_opening.py tests/test_ndrt_recovery.py tests/test_v31_review.py
 ```

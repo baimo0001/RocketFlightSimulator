@@ -1,6 +1,21 @@
 # 工具入口
 
-从仓库根目录运行，使用与应用相同的 Python 3.12 环境。安装依赖后可执行 `python tools/build_native.py build_ext --inplace` 生成可选扩展。下列各命令接受 `--help` 查看参数，审计命令只读已有证据。
+[文档首页](../docs/README.md) · [命令行教程](../docs/CLI.md) · [开发环境](../docs/DEVELOPMENT.md) · [研究资料](../docs/RESEARCH.md)
+
+从仓库根目录运行，使用与应用相同的 Python 3.12 环境。安装依赖后可执行 `python tools/build_native.py build_ext --inplace` 生成可选扩展。应用参数见 `python app.py --help`。研究脚本有的读取归档，有的会写出文件或启动长时间计算。复算请用新目录，保留原始快照。
+
+## 3.1.0 常用入口
+
+| 任务 | 从哪里开始 | 核对结果 |
+| --- | --- | --- |
+| 全流程教学 | [合成数据与命令](../examples/end_to_end/README.md) | `summary.json`、叠图和分层计数 |
+| 离线手册 | [打包清单](ci/bundle_docs.py) · [检查方法](../docs/DEVELOPMENT.md#核对文档与离线手册) | `build/user-manual` |
+| 固定网格全量对照 | [工作流](../.github/workflows/continuous-grid.yml) · [冻结范围](../docs/V31_RELEASE_CRITERIA.md) | 按构型索引核对六组结果 |
+| 计时与高速开伞 | [分组计时和复算](../docs/V31_VALIDATION.md#复现与放行范围) | 固定网格与快速档的全程用时、每批回退数 |
+| NDRT 同一飞次 | [原始通道](../docs/NDRT_RECOVERY.md#复核) → [展开回放](../docs/NDRT_OPENING.md#复算和数据) → [响应和留出段](../docs/NDRT_RESPONSE.md#数据和复算) | 三份 JSON 与两份逐点 CSV |
+| 实飞预测核对 | [GPS 工具](../examples/gps_validation/README.md) · [分组登记](../examples/flight_registry/README.md) | 封存单、独立保存的指纹及揭盲后评分 |
+
+## 模块与历史命令
 
 | 目录或命令 | 用途 |
 |---|---|

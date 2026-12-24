@@ -1,8 +1,8 @@
-# Monte Carlo landing dispersion, v1.3.0
+# 1.3.0 蒙特卡洛落点散布规格
 
-Build the requested repeatable, parallel landing simulation and ship Windows
-x64, Intel macOS and Apple Silicon macOS packages. The user has authorised
-implementation, pushing and publishing without further confirmation.
+[实现计划](../plans/2026-12-07-monte-carlo.md) · [1.3.0 正式说明](../../releases/v1.3.0.md) · [当前三维模型](../../THREE_DIMENSIONAL_FLIGHT.md)
+
+这份早期规格以当时的一维求解器为起点。当前软件的普通仿真与散布已共用三维内核，椭圆的定义见[当前散布手册](../../MONTE_CARLO.md#坐标椭圆和概率)。
 
 ## Model and meaning
 

@@ -14,9 +14,15 @@
 
 示例均为合成数据。复制一个 JSON，保留 `tier`，删除未测的可选字段。可附匿名构型、批次、质量、重心、惯量、IMU 向量和相对落点。风速以 m/s 计，风向是从真北顺时针量取的来向。高度表和时序均按自变量严格递增排列。缺测不要填 0。
 
+## 本地校验一份副本
+
+在[源码环境](INSTALL.md#从源码运行)的项目根目录运行下面的命令。先测试示例，再把路径替换为自己的匿名副本。
+
 ```sh
 python app.py --check-card examples/flight_cards/T2.json
 ```
+
+示例的输出包含 `valid=true`、`tier=T2`、`wind_levels=2`、`samples=6` 和 `landing=unconfirmed`。这表示有两个测风高度、六个高度样本，落点尚未确认。即使卡片通过结构校验，也不能把最后一条空中位置当成落点。
 
 校验使用[本地 JSON Schema](../rocket/assets/flight-card.schema.json)，另查重名字段、非有限值、排序和质量关系。退出码 0 表示结构有效。命令不上传文件，也无法核实来源、公开授权、传感器质量或落点是否已确认。只有可重建输入的记录才适合做预测检验。只含最高点的记录仍可提交。
 
@@ -25,6 +31,8 @@ python app.py --check-card examples/flight_cards/T2.json
 ## 用已封存的预测核对 GPS 落点
 
 [离线核对工具](../examples/gps_validation/README.md)读取标有 `record_id`、`configuration_id` 和 `role=validation` 的数据卡。确认落地后填写相对东、北坐标和 `landing.confirmation=gps`。未确认的位置不计入水平误差。实飞盲测的观测资料请交给独立保管人，在揭盲前避免公开。
+
+**如何区分回收时刻**　触发设定、实际信号、弹出、伞绳拉直和完全张开应分别记下时间基准和证据。只有高度计转折时，请标为推断。没有记录就保留缺测。[NDRT 原始通道复核](NDRT_RECOVERY.md)展示了这种区别。
 
 ## 重复性研究的建议记录
 
@@ -50,3 +58,5 @@ python app.py --check-card examples/flight_cards/T2.json
 风向采用从真北顺时针量取的来向。落点以向东、向北为正，负值表示向西、向南。时间序列建议附 UTF-8 CSV，第一行用带单位的列名，如 `time_s,altitude_agl_m,east_m,north_m`。没有观测的数据列留空。原始观测和处理后的数据分开保存。
 
 落点验证只纳入可核对的实际着地点。对实飞后才取得的资料、标定用记录和独立检验用记录分别标识。公开报告将区分实测、估计和缺失输入。
+
+[文档首页](README.md) · [私下登记与分组](../examples/flight_registry/README.md) · [最高点标定](CALIBRATION.md)

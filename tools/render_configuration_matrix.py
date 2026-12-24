@@ -35,8 +35,11 @@ def render(input_file, output):
     fig.suptitle('与OpenRocket 23.09的落点差异（交叉诊断）',fontsize=14)
     fig.savefig(output/'configuration-matrix.png',dpi=160)
     lines=['# 扩展构型矩阵记录','',
-           '同一组输入分别运行本程序与OpenRocket 23.09。下表的每组数字依次为最高点、飞行时间、落点距离的最大相对差（%，对2/5/8 m/s取最大值）。这些是软件间差异，不是实飞误差。','',
-           '| 构型 | 同轴向Cd：高度 / 时间 / 落点 | 几何阻力：高度 / 时间 / 落点 |',
+           '[数据目录](README.md) · [验证指南](../VALIDATION.md) · [逐次比较](configuration-matrix.csv)','',
+           '本表对照本程序与 OpenRocket 23.09。15 种构型各用两种阻力设置，在 2、5、8 m/s 的定常风下运行，共 90 组。软件间差异不能换算成实飞误差。','',
+           '## 读表方法','',
+           '每格依次列出最高点、飞行时间和落点距离的最大相对差，单位为 %。每项分别从三个风速取最大值，同一格的三个数可能来自不同风速。落点距离只比较到发射点的水平距离。','',
+           '| 构型 | 同轴向 Cd（高度 / 时间 / 落点） | 几何阻力（高度 / 时间 / 落点） |',
            '| --- | ---: | ---: |']
     metrics=['apogee_relative_difference','flight_time_relative_difference','landing_distance_relative_difference']
     for name,label in zip(names,LABELS):
@@ -45,14 +48,15 @@ def render(input_file, output):
             rows=[r for r in report['rows'] if r['case']==name and r['mode']==mode]
             cells.append(' / '.join(f'{100*max(r[k] for r in rows):.3f}' for k in metrics))
         lines.append(f'| {label} | {cells[0]} | {cells[1]} |')
-    lines+=['','![落点差异矩阵](configuration-matrix.png)','',
-            f"90次飞行的质量、重心、惯量、总冲和有效导轨长度输入核对均通过。按最高点5%、时间5%、落点10%的诊断阈值，{report['passed_diagnostic_flights']}/90组同时达到三项阈值，未达到的组均保留在JSON与CSV中。",'',
+    lines+=['','![各构型在三种风速下的落点距离相对差，左图固定轴向 Cd，右图各自采用几何阻力，色块标注百分数。](configuration-matrix.png)','',
+            f"90 次飞行的质量、重心、惯量、总冲和有效导轨长度输入核对均通过。按最高点 5%、时间 5%、落点 10%的诊断阈值，{report['passed_diagnostic_flights']}/90 组同时达到三项阈值，未达到的组均保留在 JSON 与 CSV 中。",'',
             '## 跨积分器检查','',
+            '下表改为比较同一模型的两种积分设置。各列是无量纲相对差，未乘 100。','',
             '| 构型 | 最高点相对差 | 时间相对差 | 落点相对差 |', '| --- | ---: | ---: | ---: |']
     for row in report['numerical_convergence']:
         lines.append('| '+row['case']+' | '+' | '.join(f'{row[k]:.3e}' for k in metrics)+' |')
-    lines+=['','LSODA（rtol=1e-8、atol=1e-10）与DOP853（rtol=1e-10、atol=1e-12），风速5 m/s。各差值均小于1e-4。',
-            '', '输入、各次结果、越界标记及参考引擎警告见[JSON](configuration-matrix.json)，90行比较表见[CSV](configuration-matrix.csv)。方法、限制和复现命令见[验证指南](../VALIDATION.md)。']
+    lines+=['','LSODA（rtol=1e-8、atol=1e-10）与 DOP853（rtol=1e-10、atol=1e-12），风速 5 m/s。各差值均小于 10⁻⁴。',
+            '', '输入、各次结果、越界标记及参考引擎警告见[JSON](configuration-matrix.json)，90 行比较表见[CSV](configuration-matrix.csv)。方法、限制和复现命令见[验证指南](../VALIDATION.md)。']
     (output/'configuration-matrix.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 
 

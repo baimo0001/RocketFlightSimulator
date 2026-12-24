@@ -1,0 +1,100 @@
+# 命令行复算与批量导出
+
+[文档首页](README.md) · [配置 Python 3.12](INSTALL.md#从源码运行) · [图形界面](USAGE.md) · [开发工具](../tools/README.md)
+
+以下命令从含 `app.py` 的源码根目录执行，使用已激活的虚拟环境。每行是一条完整命令。用 `python app.py --help` 查看本版参数。路径含空格时用双引号括起来。每次实验使用新的输出目录，避免同名报告被覆盖。
+
+## 两种演示输入
+
+```sh
+python app.py --demo --preset fast --run --export outputs/demo-fast
+python app.py --project examples/教学演示.json --run --export outputs/demo-file
+```
+
+| 输入 | 结果检查 | 解释 |
+| --- | --- | --- |
+| `--demo --preset fast` | 最高点约 246.14 m，落地约 56.82 s | 对应桌面新建模板的数值设置 |
+| `--project examples/教学演示.json` | 最高点约 246.14 m，落地约 56.98 s | 沿用文件里的重力、回收和求解设置 |
+
+`--run` 执行单次仿真。未传 `--project` 时从内置模板开始。命令行单次复算若要匹配桌面新建的快速档，请显式传 `--preset fast`。打开输出目录的 `report.html` 看图，或比较两份 `events.csv` 的 `apogee`、`deployment` 和 `landing` 行。程序把文件直接写进 `--export` 指定的目录。
+
+## 用相同输入跑 100 次散布
+
+```sh
+python app.py --project examples/教学演示.json --monte-carlo 100 --seed 20261207 --workers 2 --export outputs/disp-100
+```
+
+这条命令保留教学项目的平均风速 0 m/s，仍会抽取风速扰动。要复现[带 3 m/s 北风的落点图](MONTE_CARLO.md#命令行与复现)，还需载入该例的配置。
+
+1. 在 `result.json` 看 `requested`、`completed`、`cancelled` 和 `stop_reason`。本例应完成 100 次。在 `summary.layers` 核对 `numerical` 和 `in_scope`。未打开模型比较时，`error_risk.unassessed` 可以是 100。
+2. 在 `trials.csv` 查看每行的 `status`、`east_m`、`north_m` 和 `solver_id`。负的北向坐标表示落在发射点以南。固定网格发生整次回退时，`fixed_fallback` 会标记该行。
+3. 在 `summary.grid_check` 和 `summary.reference_check` 分别看半步与紧容差抽查。编译版标准 B 的这批 100 次只够一次半步抽查，未满 500 次，后者显示 `unassessed`。
+
+要在相同抽样下对比快速档，可复用上一步的设置，保留同一项目和种子。
+
+```sh
+python app.py --project examples/教学演示.json --mc-config outputs/disp-100/result.json --monte-carlo 100 --preset fast --workers 2 --export outputs/disp-fast
+```
+
+用试验 `index` 逐一对齐两份 `result.json` 中的 `trials`，先比较 `inputs` 是否相同，再比较 `east_m` 和 `north_m`。快速档不生成固定网格抽查项。
+
+`--mc-config` 可读[独立配置](../examples/落点散布设置.json)或散布结果中的 `config`，不会替你选取火箭项目。次数以 `--monte-carlo` 为准，显式传入的 `--seed` 和 `--workers` 覆盖同名配置。命令行不会自动把项目中保存的整套散布参数带入本次运行。要复算整批，请同时保留原项目和完整配置。
+
+### 档位如何生效
+
+散布数值档位按以下顺序取第一个明确给出的值。
+
+1. 命令行 `--preset`。
+2. `--mc-config` 的 `numerical_preset`。
+3. 项目 `montecarlo.numerical_preset`。
+4. 3.1.0 默认值 `fixed`。
+
+| 参数值 | 作用 |
+| --- | --- |
+| `project` | 跟随项目的单次求解设置 |
+| `fast` | 相对容差 10⁻⁵，姿态步长上限 0.02 s |
+| `reference` | 相对容差 10⁻⁷，姿态步长上限 0.01 s |
+| `fixed` | 请求固定网格 DOP853，需编译版内置标准 B。详见[资格与回退](MONTE_CARLO.md#开伞时的逐次保护)。 |
+
+从固定网格切回 `fast` 或 `reference` 会恢复 LSODA。已有其他自适应积分器时，两档调整容差和姿态步长。常规参考档与抽检专用的紧容差 LSODA 设置不同。
+
+### 大批量逐行保存
+
+```sh
+python app.py --project examples/教学演示.json --monte-carlo 8 --seed 20261207 --workers 2 --trials-jsonl trials-test.jsonl
+```
+
+先用 8 次确认输出为 8 行 JSON，再增加次数。`--trials-jsonl` 要求目标文件不存在，最多 50,000 次，关闭自动停止，不能同时用 `--export`。中断时保留已写出的行。如需椭圆、汇总图或完整报告，使用常规散布，最多 20,000 次。
+
+## 风速扫描
+
+```sh
+python app.py --project examples/教学演示.json --wind-scan 4 --wind-step 2 --wind-tolerance 0.1 --export outputs/wind
+```
+
+先读 `wind-scan.csv` 的 0、2、4 m/s 三行。教学文件的本机复算最高点依次约为 246.14、243.65、236.05 m。`wind-scan.json` 记录规则和细化过程，`wind-scan.png` 与 `report.html` 展示曲线。当所有采样点均通过，4 m/s 仍只是本次扫描的上限。参见[风速扫描的判读](VALIDITY.md#风速扫描)。
+
+## 其他可直接运行的例子
+
+| 目标 | 入口与结果 |
+| --- | --- |
+| 从推力记录到标定、散布和留一 | [合成示例](../examples/end_to_end/README.md)，先读 `summary.json` |
+| 比较 ORK 中保存的时序 | [离线对照](ORK_IMPORT.md)，先读 `metrics.csv` |
+| 检查一张匿名卡 | `python app.py --check-card examples/flight_cards/T2.json`，见[数据卡](FLIGHT_CARD.md) |
+| 复核平台 | `python app.py --platform-check --check-output check-310.json`，见[自检判读](INSTALL.md#运行-100-例自检) |
+
+### 用桌面包运行
+
+应用入口支持上面的 `app.py` 参数。`python -m tools.…` 属于源码工具。Windows 窗口版可能不显示终端输出，可等待进程退出后检查报告文件。下例从含 EXE 的目录运行。
+
+```powershell
+Start-Process -Wait -FilePath .\RocketFlightSimulator.exe -ArgumentList "--demo --preset fast --run --export demo-fast"
+```
+
+Mac 在包含应用的可写目录运行以下命令。
+
+```sh
+./RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator --demo --preset fast --run --export demo-fast
+```
+
+排查差异时先比软件版本和 `project.json`，再比实际求解器与回退记录。要共享结果，请先检查输入快照、备注、地理位置和标定原始记录。

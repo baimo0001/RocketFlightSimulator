@@ -1,6 +1,10 @@
 # 短导轨、固定网格抽查与 OpenRocket 降落步长复核
 
-> 这是 f4a2e76 及以前的历史记录。当前开发方向和实验判定见[3.0 开发复核](V3_REVIEW.md)。
+[文档首页](README.md) · [试验登记](REVIEW_NEXT_PROTOCOL.md) · [外部降落步长](#只改变-openrocket-的降落步长) · [下一轮归因](DEPLOYMENT_SUBSTITUTION.md)
+
+本页记录 3.0 正式版之前的一轮判定。原版、缩步版和重复运行的结果分别报告，缩步试验不替代原版验收。
+
+> 历史范围截至 `f4a2e76`。后续判断见[3.0 开发复核](V3_REVIEW.md)。
 
 **沿用现有数值和兼容性要求，本轮不切换到 3.0.0。** 标准 B 固定网格通过原三平台检查。原版 OpenRocket 对照的 120 例中，54 例伞降时差达到或超过 0.05 s，同状态回放 P95 也超过原线。缩小参考端步长能解释一部分偏差，未解决整程差异。[2.1.0](releases/v2.1.0-draft.md)仍为草案，固定网格继续选用，未改项目格式和主风场。独立实飞另报。
 
@@ -36,9 +40,13 @@
 
 保留 [OpenRocket 23.09](https://github.com/openrocket/openrocket/releases/tag/release-23.09) 原 JAR 和冻结的 Java 辅助程序。从[对应源码](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/AbstractEulerStepper.java)重编译一个类，置于类路径最前。每个 JVM 用加载日志核对实际类来源。每档都跑 60 个构型、120 行，逐例核对输入指纹、事件、部署状态与回放起点。未重新拟合载荷或修改随机种子。
 
-**首次改动影响了翻滚段。** [BasicTumbleStepper](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicTumbleStepper.java) 和 [BasicLandingStepper](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicLandingStepper.java) 共用欧拉步进基类。[第一组五档](../validation/development/controls/caps.json.gz)直接改公共常量，8 例有翻滚事件。0.5 s 与 0.0025 s 之间，部署事件本身时刻不变，首次记录状态的时刻最大相差 0.189 s、位置最大相差 1.624 m。采用 0.0025 s 时同状态回放 P95 为 0.00890 s，整程为 0.12238 s，仍有 36 例超线。
+**首次改动影响了翻滚段。** [BasicTumbleStepper](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicTumbleStepper.java) 和 [BasicLandingStepper](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicLandingStepper.java) 共用欧拉步进基类。[第一组五档](../validation/development/controls/caps.json.gz)直接改公共常量，8 例有翻滚事件。
 
-**追加对照只限制伞降子类。** 查看首组结果后[追加登记](REVIEW_NEXT_PROTOCOL.md#追加对照限于伞降子类)。公共常量保持原值，只有 BasicLandingStepper 的初始候选步长受限。另测原最小步长 0.001 s。[六档全部 720 行](../validation/development/controls/landing.json.gz)中，各档相对自身 0.5 s 对照的部署事件时刻完全相同。首条状态的时刻、位置、速度最大差分别不超过 1.12×10⁻¹³ s、5.48×10⁻¹² m、1.24×10⁻¹² m/s。状态仍有末位变化。
+0.5 s 与 0.0025 s 之间，部署事件本身时刻不变，首次记录状态的时刻最大相差 0.189 s、位置最大相差 1.624 m。采用 0.0025 s 时同状态回放 P95 为 0.00890 s，整程为 0.12238 s，仍有 36 例超线。
+
+**追加对照只限制伞降子类。** 查看首组结果后[追加登记](REVIEW_NEXT_PROTOCOL.md#追加对照限于伞降子类)。公共常量保持原值，只有 BasicLandingStepper 的初始候选步长受限。
+
+另测原最小步长 0.001 s。[六档全部 720 行](../validation/development/controls/landing.json.gz)中，各档相对自身 0.5 s 对照的部署事件时刻完全相同。首条状态的时刻、位置、速度最大差分别不超过 1.12×10⁻¹³ s、5.48×10⁻¹² m、1.24×10⁻¹² m/s。状态仍有末位变化。
 
 下面数值为绝对时差，单位 s。回放列均以当次 OpenRocket 部署后首次记录为初值，比较剩余着地时间。高精度解采用本程序受力、在阵风节点重启的 DOP853，rtol 为 10⁻¹²。整程列按两端各自的部署至着地时长计算。末列为整程时差 ≥ 0.05 s 的数量。
 
@@ -87,7 +95,9 @@
 
 ### 在 OpenRocket 内直接复用候选步长
 
-上述事后回放只操作本程序。为检验外部程序是否也有相同的放大过程，先[登记追加对照](https://github.com/baimo0001/RocketFlightSimulator/commit/5b2be38049c874ee36bf70c141bc31b8cde4c8e3)，再用[单独的记录与复用代码](../tools/research/or_feedback.py)重编译上文同一个 Java 类。上限保留 0.5 s。三个编号、常规和解释执行各一个独立 JVM，每个 JVM 依次从头跑十份同一输入。第 1、3、5、7、9 次正常选步，第 2、4、6、8、10 次只复用第 1 次的候选步长。所有时刻的状态、受力和最终着地根均单独计算。
+上述事后回放只操作本程序。为检验外部程序是否也有相同的放大过程，先[登记追加对照](https://github.com/baimo0001/RocketFlightSimulator/commit/5b2be38049c874ee36bf70c141bc31b8cde4c8e3)，再用[单独的记录与复用代码](../tools/research/or_feedback.py)重编译上文同一个 Java 类。
+
+上限保留 0.5 s。三个编号、常规和解释执行各一个独立 JVM，每个 JVM 依次从头跑十份同一输入。第 1、3、5、7、9 次正常选步，第 2、4、6、8、10 次只复用第 1 次的候选步长。所有时刻的状态、受力和最终着地根均单独计算。
 
 [逐步记录](../validation/development/controls/feedback.json.gz)保存这 60 次新运行的每步起点时刻、自主建议步长和着地修正前实际采用的步长。以下为第 40 号匹配常数阻力工况，每组五次的最大两两差。落点为 Java 辅助程序的导出精度，0 表示导出的坐标相同。
 

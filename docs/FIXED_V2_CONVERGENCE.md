@@ -1,5 +1,9 @@
 # 固定网格第二版的事件、摩擦切换和收敛性
 
+[文档首页](README.md) · [初步对照](FIXED_V2.md) · [频率诊断](FREQUENCY_TANGENT.md) · [复算](#复算)
+
+先看同一构型逐级加密后的差，再看相对外部步进参考的差。改变事件定位、摩擦切换和积分网格是三类不同的试验。
+
 [第二版协议](FIXED_V2_PROTOCOL.md)冻结于 [1075f3c](https://github.com/baimo0001/RocketFlightSimulator/commit/1075f3c830536f1b459c44d8972f628128ed2ef3)。本页记录 Apple Silicon、Python 3.12.11、NumPy 1.26.4、SciPy 1.14.1 的结果。第 100 例和新增低裕度组按协议执行。两版落点变化的逐事件拆解、120 例追加自适应对照和参考容差检查属于事后分析。原[低裕度失败和兼容试验](MESH_FOLLOWUP.md)仍按原规则保留。
 
 ## 第 100 例只改事件定位，位置阶没有转正

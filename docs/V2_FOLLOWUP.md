@@ -1,5 +1,9 @@
 # RocketFlightSimulator V2.0.0 补充复核 · 阵风、提示频率与桌面响应
 
+[文档首页](README.md) · [2.0 原判定](V2_VALIDATION.md) · [模型敏感度](#模型敏感度提示有多常见) · [交付记录](V2_DISTRIBUTION.md)
+
+本轮保留编号 444 与兼容阵风两类不同问题。下文的“暂不放行”针对 12 月 17 日当时的候选构建。
+
 2026 年 12 月 17 日，候选版暂不放行。这里列的是事后诊断。保留[原验收](V2_VALIDATION.md)、[上一份附录](V2_POSTHOC.md)和[冻结记录](../validation/v2_release/protocol.json)。本轮未重新拟合阈值、重跑独立集或改变物理模型。标准模式带阵风时发现积分重复，已修复重试逻辑。旧内核的审计与当前源码放行分开执行。新数据存放在 [followup](../validation/v2_diagnostics/followup/)。
 
 ## 发布定位与证据边界
@@ -65,7 +69,9 @@
 
 **更正记录。** 首次交换绝对时刻时保留了原生端的开伞时间。时间向前移动时，首次求值可能回到开伞前或尚未充满的状态。此前得到的 36/90 作废。[未同步时钟的记录](../validation/v2_diagnostics/followup/transfer_unaligned.csv)仅供追溯。主结果按完整充气状态重新计算。未换时刻的四种组合逐项不变，原始扰动试验不受影响。
 
-沿转译端的 13,131 个末段时间和状态逐点重算，3,502 个加速度向量存在浮点差异，最大模差 2.44×10⁻¹⁴ m/s²。其中 3,470 个状态同时有风分量差异，另 32 个伴随密度或重力差异。质量和已展开的阻力面积乘积全部相同。两端从共同入口分别步进，55 组最先在加速度出现差异，35 组完全相同。强制采用同一串加速度后，90 组的每步时刻、三维位置和速度以及终点全部一致。结果支持自适应步进会放大极小输入差异，入口及步进中都能引入扰动。分量同时不同不代表已证明某个底层数学函数是唯一原因。见[逐组核对](../validation/v2_diagnostics/followup/step_trace.csv)。
+沿转译端的 13,131 个末段时间和状态逐点重算，3,502 个加速度向量存在浮点差异，最大模差 2.44×10⁻¹⁴ m/s²。其中 3,470 个状态同时有风分量差异，另 32 个伴随密度或重力差异。质量和已展开的阻力面积乘积全部相同。两端从共同入口分别步进，55 组最先在加速度出现差异，35 组完全相同。
+
+强制采用同一串加速度后，90 组的每步时刻、三维位置和速度以及终点全部一致。结果支持自适应步进会放大极小输入差异，入口及步进中都能引入扰动。分量同时不同不代表已证明某个底层数学函数是唯一原因。见[逐组核对](../validation/v2_diagnostics/followup/step_trace.csv)。
 
 ### 浮点合并选项
 
@@ -133,7 +139,9 @@
 
 本地测试集有 255 项核心测试、52 项界面测试。第一次从标准输入启动，macOS 的子进程无法导入父脚本，7 项报错。随后使用模块入口重跑涉及进程池的 3 个测试模块，18 项均通过。按用例去重后合计 305 项通过、2 项仅适用于 Windows 的界面测试跳过。未更改模拟程序来规避测试。
 
-同一教学项目用标准 B 档、3 米/秒恒定风、4 个工作进程、种子 12345，关闭自动停止。完成 5,000 次散布，错误 0 次。[本次进程及直接子进程的 RSS 峰值](../validation/v2_diagnostics/followup/memory_after_rename.json)为 365.7 MiB，[早前记录](../validation/v2_release/benchmarks/memory.json)为 454.2 MiB。约每 200 毫秒采样，共享页可能重复计入，采样间的更高峰值也可能遗漏。本次与核心测试同时运行，不用于判断耗时。两次记录均未预先指定内存上限，不能据此判定达到内存目标。
+同一教学项目用标准 B 档、3 米/秒恒定风、4 个工作进程、种子 12345，关闭自动停止。完成 5,000 次散布，错误 0 次。[本次进程及直接子进程的 RSS 峰值](../validation/v2_diagnostics/followup/memory_after_rename.json)为 365.7 MiB，[早前记录](../validation/v2_release/benchmarks/memory.json)为 454.2 MiB。
+
+约每 200 毫秒采样，共享页可能重复计入，采样间的更高峰值也可能遗漏。本次与核心测试同时运行，不用于判断耗时。两次记录均未预先指定内存上限，不能据此判定达到内存目标。
 
 [PR #5 的三平台验证](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/49952308936)使用提交 d27c811，在 Windows x64、macOS arm64 与 macOS x86_64 完成回归、打包和启动。该分支与本地 V2 候选源码不同，发布步骤已跳过。V2 的 Windows 和 Intel Mac 一致性仍待复核。
 
@@ -161,7 +169,9 @@ python -m tools.v2_retry_replay review/retry.json
 
 ### 兼容模式数值对照
 
-本轮的微扰与开发集统计采用修复重试逻辑之前的源码。若需还原，单独解压副本，仅在副本内用 `validation/v2_diagnostics/followup/original/kernel.py.txt` 替换 `rocket/kernel.py`。原内核在原生架构的全阵风用例 444 可能无法退出，不要用它重跑全阵风套件。编译记录见 [builds.json](../validation/v2_diagnostics/followup/builds.json)。分别在原生和转译环境强制构建，使用各自的 Python 与依赖。下列两条采集命令分别在原生、转译环境执行，数据汇集到同一复核目录。
+本轮的微扰与开发集统计采用修复重试逻辑之前的源码。若需还原，单独解压副本，仅在副本内用 `validation/v2_diagnostics/followup/original/kernel.py.txt` 替换 `rocket/kernel.py`。原内核在原生架构的全阵风用例 444 可能无法退出，不要用它重跑全阵风套件。
+
+编译记录见 [builds.json](../validation/v2_diagnostics/followup/builds.json)。分别在原生和转译环境强制构建，使用各自的 Python 与依赖。下列两条采集命令分别在原生、转译环境执行，数据汇集到同一复核目录。
 
 ```sh
 d=validation/v2_diagnostics
@@ -196,4 +206,3 @@ python -m tools.v2_curve_timing "$V16/examples/教学演示.json" review/curves.
 python -m tools.v2_startup_series "$APP" review/start.json
 python -m tools.v2_startup_series "$APP" review/reboot.json --after-reboot-of review/start.json
 ```
-

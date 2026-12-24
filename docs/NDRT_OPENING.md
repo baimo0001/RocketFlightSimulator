@@ -1,5 +1,9 @@
 # NDRT 双伞实飞复核 · 主伞阻力如何建立
 
+[实飞复算](V31_VALIDATION.md#公开飞行复算) · [1　原始通道](NDRT_RECOVERY.md) · **2　展开回放** · [3　仪表响应](NDRT_RESPONSE.md)
+
+本篇沿用同一飞次的公开阻力面积。时间差按模型用时减记录用时计算，负值表示模型更快。三阶段中的机械动作没有单独的传感器时间戳。
+
 **固定公开 CdA，渐进充气能同时缩小两段偏差。** 用同一批原始高度点各拟合一个时间参数，单纯延时在 167.64 → 80 m 快了 0.705 s，在 80 → 50 m 慢了 1.828 s。渐进充气相应为快 0.009 s、慢 0.310 s。只看上段再预测下段，后者仍从慢 2.697 s 改善到慢 0.507 s。
 
 这份记录能约束主伞阻力随时间增长的过程，无法单独测出弹出、伞绳拉直、伞面张满三个时刻。下文约 10 s 的时间尺度指**模型中主伞有效阻力的建立时间**。它会吸收初始状态、风和高度计响应等误差，不应直接当作真实伞面充气时长。
@@ -79,8 +83,10 @@ CSV 使用 Raven 高度时间轴，保留原始高度、异常标记、两组拟
 
 使用已构建原生扩展的项目开发环境，在仓库根目录执行以下命令。
 
+先创建 `outputs/ndrt`，将复算文件与归档分开保存。
+
 ```sh
-python -m tools.research.ndrt_opening validation/development/v31/ndrt_opening
-python -m tools.research.ndrt_opening_plot validation/development/v31/ndrt_opening docs/images/ndrt-opening.svg
+python -m tools.research.ndrt_opening outputs/ndrt/ndrt_opening
+python -m tools.research.ndrt_opening_plot outputs/ndrt/ndrt_opening outputs/ndrt/ndrt-opening.svg
 python -m pytest -q tests/test_ndrt_opening.py tests/test_ndrt_recovery.py tests/test_v31_review.py
 ```

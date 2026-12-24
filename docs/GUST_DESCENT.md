@@ -1,5 +1,9 @@
 # 兼容模式阵风伞降的跨平台差异
 
+[文档首页](README.md) · [原因与修复](#原因与修复) · [原生三平台](#原生三平台) · [原版对照](GUST_EXTERNAL.md)
+
+这组检查比较同一程序在不同构建上的输出。复查 2.0.0 的带阵风报告须保留旧程序，参考档无法恢复原伞降步进。
+
 2026 年 12 月 20 日 · [内核修复 5ea296f](https://github.com/baimo0001/RocketFlightSimulator/commit/5ea296f70a20ea02b8af1e383100b8bb6be6c5fc) · [修复前两轮超限记录](KERNEL_REVIEW.md) · [数值规则](REVIEW_PROTOCOL.md)
 
 **后续完整矩阵**　全部 5 个作业通过，终值和原始文件见[固定网格复核](MESH_FOLLOWUP.md)。下文保留独立专项的原值。

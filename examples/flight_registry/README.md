@@ -1,6 +1,18 @@
 # 第一批台架与实飞资料登记
 
+[使用手册](../../docs/README.md) · [逐次 GPS 核对](../gps_validation/README.md) · [预注册原文](../../docs/FLIGHT_PREREGISTRATION.md)
+
 **当前为空表。** 本目录用于整理[独立实飞方案](../../docs/FLIGHT_PREREGISTRATION.md)要求的资料。复制到私有目录填写。不要把真实记录提交到仓库。此处不存最高点、轨迹、实际开伞时刻或落点。
+
+## 先用空表检查环境
+
+```sh
+python -m tools.research.flight_registry examples/flight_registry/registration.csv
+```
+
+空表的输出为 `records=0`、`groups=0`、`missing=60`、`complete=false`。这说明只读取了模板。实际登记请复制 [bench.csv](bench.csv)、[inputs.csv](inputs.csv) 和 [registration.csv](registration.csv)，保持表头与列顺序不变。
+
+## 分开登记输入与观测
 
 1. 在 `bench.csv` 登记同批次独立台架记录、单位、时间基准、校准和数据质量。对未修改的原始记录计算 SHA-256。保留原文件和处理程序，未知项留空。
 2. 在 `inputs.csv` 登记预测前可用的项目、风场及实测输入。使用匿名飞行编号关联。独立保管人另存原始传感器文件、观测数据卡及其指纹，预测方只接触允许的输入。
@@ -19,6 +31,8 @@ python -m tools.research.flight_registry outputs/flight-registry/registration.cs
 ## 分两次封存（草案工具）
 
 尚未确认预注册方案，也未指定独立保管人。现在可以整理空表和检查编号。下面的封存流程仅供演练和未来核验，不会登记到任何外部系统。请将私有工作目录置于应用、源码和发行包以外。只提供允许预测方接触的材料。观测和揭盲记录由保管人在另一处保存。
+
+以下命令中的 `PRIVATE` 是私有工作目录的路径，`INPUT_RECEIPT` 和 `PREDICTION_RECEIPT` 分别来自两次封存的独立回执。命令使用 POSIX shell 的变量写法，请在各步骤完成后设置对应变量。
 
 1. 保留三份完整 CSV 和由登记表生成的 `manifest.json`。为每份台架原始文件、输入项目和事前测风文件保留字节完全相同的副本，命名为 `raw/<小写 SHA-256>`，不带后缀。相同文件只存一份。表头与模板一致，缺项须先处理，切勿为通过检查编造数值。
 2. 用 `inputs` 核对编号、角色、批次和全部引用文件，写入 `inputs.lock.json`。让独立保管人另存打印出的 64 位指纹及可信时间记录。保留源码、依赖和预处理脚本副本。若封存单中的 `source_modified` 为真，仅凭提交号无法复原工作区。

@@ -1,10 +1,18 @@
-# 2.0.0 模型与项目迁移
+# 物理模型选择与旧项目迁移
+
+[文档首页](README.md) · [更新记录](../CHANGELOG.md) · [版本索引](releases/README.md) · [自检](INSTALL.md#运行-100-例自检)
 
 标准 B 档是新项目和散布的默认选择。实验性兼容模式用于与 OpenRocket 23.09 做数值对照。两套软件相互接近，仍可能同时偏离实测值。[验收记录](V2_VALIDATION.md)分开报告这两类证据。
 
+## 在 3.1.0 打开旧报告
+
+1. 保留原始安装包、项目和散布设置。在新程序打开项目，点击 **保存** 并换一个文件名。先检查构型、风场、回收事件和标定记录是否齐全。
+2. 单次运行沿用项目的求解设置。散布若没有保存 `numerical_preset`，3.1.0 会选 `fixed`。原报告用快速档时指定 `fast`，要跟随项目单次求解器时指定 `project`。用[相同设置复算](CLI.md#用相同输入跑-100-次散布)。
+3. 对比 `events.csv` 的事件顺序与时间，再查看实际求解器。自 3.0 起，兼容模式下带阵风的伞降步进发生变化。切换数值参考档不能恢复旧步进，复核这类 2.0.0 报告需要使用原版本。
+
 ## 选择和迁移
 
-打开 **发射 → 箭轴姿态 → 物理模型**。项目文件将选择写入 `attitude.physics`。姿态档位另存于 `attitude.mode`。
+打开 **飞行仿真 → 仿真条件 → 箭轴姿态 → 物理模型**。项目文件将选择写入 `attitude.physics`。姿态档位另存于 `attitude.mode`。
 
 | 选项 | 文件值 | 行为 |
 | --- | --- | --- |
@@ -35,6 +43,8 @@
 
 兼容模式选择无回收装置时，过最高点后仍积分箭体角运动。该自由下降段使用 LSODA 时，相对容差上限为 `1e-10`，绝对容差上限为 `1e-12`。这可能增加计算时间。上升段、其他求解器、标准模型、1.6 模型及带回收装置的工况不采用这一特殊设置。见[编号 221 复核](V2_DISTRIBUTION.md#无伞自由下降复核)。
 
+两份报告可从 NASA 的 [NACA-TR-1048 题录](https://ntrs.nasa.gov/citations/19930090962)和 [NASA-TN-D-6996 题录](https://ntrs.nasa.gov/citations/19730006261)查阅。若直接下载 PDF 受限，可先打开题录。
+
 关于角度因子，[Allen 与 Perkins 的 1951 年报告](https://ntrs.nasa.gov/api/citations/19930090962/downloads/19930090962.pdf#page=4)式 1 使用 sin(2α)。[Jorgensen 的 1973 年技术报告](https://ntrs.nasa.gov/api/citations/19730006261/downloads/19730006261.pdf#page=13)式 1 含半角余弦因子。两者不直接检验本软件的阻尼模型。参考实现可核对 [23.09 气动计算目录](https://github.com/openrocket/openrocket/tree/release-23.09/core/src/net/sf/openrocket/aerodynamics/barrowman)、[事件处理](https://github.com/openrocket/openrocket/blob/release-23.09/core/src/net/sf/openrocket/simulation/BasicEventSimulationEngine.java)、[回收阻力](https://github.com/openrocket/openrocket/blob/release-23.09/core/src/net/sf/openrocket/simulation/BasicLandingStepper.java)和[步进规则](https://github.com/openrocket/openrocket/blob/release-23.09/core/src/net/sf/openrocket/simulation/AbstractEulerStepper.java)。桌面应用无需外部引擎。
 
 ## 散布与模型敏感度
@@ -45,4 +55,6 @@
 
 ## 性能范围
 
-可选 Cython 模块加速内置 B 档恒定水平风、常数阻力等支持组合。几何阻力、阵风、实测地面气压、自定义模型及阻尼混合等情况自动回到 Python 路径。设置环境变量 `NEBULA_PURE_PYTHON=1` 可做同输入对照。运行性能取决于项目和机器，独立比较所用的阵风工况没有采用这一加速路径。
+2.0.0 的编译路径主要覆盖恒定水平风和常数阻力。当时的几何阻力、阵风、实测地面气压、自定义模型和阻尼混合等输入会回到 Python。该版的独立阵风比较未使用这条加速路径。
+
+3.1.0 的[编译判断](../rocket/accelerator.py)已支持内置几何阻力和风廓线，阵风本身不会排除编译。自定义模型、非零推力偏角或偏置、显式地面气压等仍会影响资格。`NEBULA_PURE_PYTHON=1` 可用于对照。编译资格和固定网格资格还需分别核对。见[回退处理](MONTE_CARLO.md#开伞时的逐次保护)和[实测速度](V31_VALIDATION.md#310-三平台计时)。

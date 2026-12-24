@@ -1,12 +1,18 @@
 # 3.0.0 开发复核
 
+[文档首页](README.md) · [开发登记](V3_PROTOCOL.md) · [两轮判定](#两轮结果与停止判定) · [3.0 正式版](releases/v3.0.0.md)
+
+本页记录 3.0.0.dev1 阶段的选择。3.1.0 对批量默认值的更改见[新版放行记录](V31_VALIDATION.md)。
+
 2026-12-21 · [开发版说明](releases/v3.0.0-draft.md) · [试验登记](V3_PROTOCOL.md) · [逐例结果](../validation/development/v3/summary.json)
 
-**跳过 2.1.0，当前为 3.0.0.dev1。** 新项目沿用快速 LSODA，固定网格由用户主动选择。兼容研究按计划完成两轮，独立几何补丁未进入应用。原版 OpenRocket 23.09 的[历史失败](REVIEW_NEXT.md)继续保留，整程伞降时差有 54/120 例达到或超过 50 ms，同状态回放 P95 为 87.90 ms。独立实飞仍为 0/60，方案待确认，尚无独立保管人。
+**跳过 2.1.0，本轮版本为 3.0.0.dev1。** 新项目沿用快速 LSODA，固定网格由用户主动选择。兼容研究按计划完成两轮，独立几何补丁未进入应用。原版 OpenRocket 23.09 的[历史失败](REVIEW_NEXT.md)继续保留，整程伞降时差有 54/120 例达到或超过 50 ms，同状态回放 P95 为 87.90 ms。独立实飞仍为 0/60，方案待确认，尚无独立保管人。
 
 ## 双重抽查与默认值
 
-新加的 LSODA 抽检能够发现两档固定步长都有的部分偏差。[首批结果](../validation/development/v3/grid.json)与[原主落点](../validation/development/controls/grid.json)逐行一致。原阵风基准、种子 20261207、四进程，重复运行同一批 1,000 次。十次半步状态、数值和抽样序号都与原记录一致。第 454、764 次的 LSODA 水平差分别为 0.00296、0.01512 mm。两次复跑的抽查值相同，无告警或回退。这里仅有两个不同的 LSODA 对照，不能当作 1,000 次独立核对。
+新加的 LSODA 抽检能够发现两档固定步长都有的部分偏差。[首批结果](../validation/development/v3/grid.json)与[原主落点](../validation/development/controls/grid.json)逐行一致。
+
+原阵风基准、种子 20261207、四进程，重复运行同一批 1,000 次。十次半步状态、数值和抽样序号都与原记录一致。第 454、764 次的 LSODA 水平差分别为 0.00296、0.01512 mm。两次复跑的抽查值相同，无告警或回退。这里仅有两个不同的 LSODA 对照，不能当作 1,000 次独立核对。
 
 工作进程总 CPU 时间扣除两项复算后作为分母。[第一批](../validation/development/v3/cpu.json)半步和 LSODA 分别增加 1.81%、2.12%，同时运行了 Java 试验。[复测](../validation/development/v3/cpu_repeat.json)分别增加 1.81%、2.15%。两项合计约 3.9% 至 4.0%。这两批没有重测与快速档的全流程加速比。
 
@@ -14,7 +20,9 @@
 
 [三平台工作流](https://github.com/baimo0001/RocketFlightSimulator/blob/v3.0.0/.github/workflows/nightly-grid.yml)按 UTC 日期确定 1,000 个新构型，先在 Apple Silicon 归档一次自适应 DOP853 参考，再由三平台各自计算候选，最后比较三组参考差和三组跨平台差。原有 120 + 300 例[固定回归](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716259539)另行保留。
 
-首批构型为 1000000 至 1000999，本机原生 arm64 全部通过。[远端试跑](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716564815)的 5 个作业均通过。Windows x64、Intel Mac、Apple Silicon 的[六组比较](../validation/development/v3/native.json)各 1,000 例，零失败，着地状态、事件、标记和判定一致。三平台相对参考的最大水平差为 0.02644 mm，峰高差为 0.00644 mm，事件时差为 0.00134 ms。平台间最大水平差为 1.79 × 10⁻⁹ mm 以内。本机和这次推送均不计夜数。
+首批构型为 1000000 至 1000999，本机原生 arm64 全部通过。[远端试跑](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/50716564815)的 5 个作业均通过。
+
+Windows x64、Intel Mac、Apple Silicon 的[六组比较](../validation/development/v3/native.json)各 1,000 例，零失败，着地状态、事件、标记和判定一致。三平台相对参考的最大水平差为 0.02644 mm，峰高差为 0.00644 mm，事件时差为 0.00134 ms。平台间最大水平差为 1.79 × 10⁻⁹ mm 以内。本机和这次推送均不计夜数。
 
 [GitHub 定时任务](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)只在默认分支运行。开发分支的推送与手动检查不计，当前进度为 0/14 夜。计划时间为 UTC 19:37。连续 14 个有效夜晚后才评审是否改默认，代码不会自动改档。若假定 14,000 个构型独立同分布且全部零失败，单侧 95% 上界为 0.0214%。这项统计只适用于规定的数值对照分布。
 
@@ -37,7 +45,9 @@
 
 ## 细步长对照端
 
-上游推荐值为 0.05 s，冻结助手使用 0.002 s。只在[隔离的 Java 构建](../tools/research/or_v3.py)关闭随机力矩，伞降上限为 0.001 s。原助手已有部署回调。[事件引擎](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicEventSimulationEngine.java)在步进后处理已到期事件，而[欧拉步进器](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/AbstractEulerStepper.java)没有用传入的最大步长截断翻滚段。让这段积分停在队首事件后，三档各 8 个翻滚案例的计划时刻与实际回调时刻均一致，旧记录最大相差 189.675 ms。其余 112 行在最细档仍可相差 0.9873 ms。回放用实际回调时钟，整程用事件时钟。研究构建只在临时目录加载编译类，逐 JVM 核对来源。
+上游推荐值为 0.05 s，冻结助手使用 0.002 s。只在[隔离的 Java 构建](../tools/research/or_v3.py)关闭随机力矩，伞降上限为 0.001 s。原助手已有部署回调。[事件引擎](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/BasicEventSimulationEngine.java)在步进后处理已到期事件，而[欧拉步进器](https://github.com/openrocket/openrocket/blob/6c89a3c60118226e562e19625d8fd439854b1246/core/src/net/sf/openrocket/simulation/AbstractEulerStepper.java)没有用传入的最大步长截断翻滚段。
+
+让这段积分停在队首事件后，三档各 8 个翻滚案例的计划时刻与实际回调时刻均一致，旧记录最大相差 189.675 ms。其余 112 行在最细档仍可相差 0.9873 ms。回放用实际回调时钟，整程用事件时钟。研究构建只在临时目录加载编译类，逐 JVM 核对来源。
 
 | 两档上升步长 / ms | 峰高差 P95 / mm | 峰高最大差 / m | 伞降时长差 P95 / ms | 水平落点差 P95 / m |
 |---|---:|---:|---:|---:|

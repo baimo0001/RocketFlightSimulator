@@ -1,10 +1,14 @@
 # 开发指南
 
-Python 入口是 `app.py`。Windows 和 macOS 图形界面使用 Tkinter/ttk，绘图使用 Matplotlib，数值计算使用 NumPy 和 SciPy。图形界面和命令行共用计算入口。
+[文档首页](README.md) · [架构](ARCHITECTURE.md) · [快速检查](#本地快速检查) · [文档打包](#核对文档与离线手册) · [发布](#发布版本)
 
-普通仿真和落点散布都调用 `kernel.py`，`spatial.py` 仅适配散布输入输出。`dispersion.py` 负责抽样和spawn进程池，`dispersion_stats.py` 负责统计，`dispersion_report.py` 负责导出，`dispersion_ui.py` 负责Tk交互。入口在参数解析前调用 `multiprocessing.freeze_support()`；不能将线程中的GUI对象传入工作进程。GUI回归在所有平台逐测试独立进程执行，`tools/smoke_package.py` 还会检查冻结程序的1/2进程复现和真实落点窗口。
+先[配置 Python 3.12](INSTALL.md#从源码运行)，用[单次和散布示例](CLI.md)检查输入、输出目录和求解路径。应用入口是 [`app.py`](../app.py)。Windows 和 macOS 图形界面使用 Tkinter/ttk，绘图使用 Matplotlib，数值计算使用 NumPy 和 SciPy。图形界面和命令行共用计算入口。
 
-可用 `python -m tools.benchmark_dispersion --trials 1000 --workers 4 --output validation/mc-benchmark` 测量完整GUI运行。记录包含计算耗时、连同绘图导出的总耗时及10ms心跳实际间隔；窗口需先映射所有者再创建Toplevel，避免截图或测量时被主窗遮挡。保留异常轮次，不只发布最好的一次。
+普通仿真和落点散布都调用 `kernel.py`，`spatial.py` 仅适配散布输入输出。`dispersion.py` 负责抽样和 spawn 进程池，`dispersion_stats.py` 负责统计，`dispersion_report.py` 负责导出，`dispersion_ui.py` 负责 Tk 交互。
+
+入口在参数解析前调用 `multiprocessing.freeze_support()`。不能将线程中的 GUI 对象传入工作进程。GUI 回归在所有平台逐测试独立进程执行，`tools/smoke_package.py` 还会检查冻结程序的 1/2 进程复现和真实落点窗口。
+
+可用 `python -m tools.benchmark_dispersion --trials 1000 --workers 4 --output validation/mc-benchmark` 测量完整 GUI 运行。记录包含计算耗时、连同绘图导出的总耗时及 10 ms 心跳实际间隔。窗口需先映射所有者再创建 Toplevel，避免截图或测量时被主窗遮挡。保留异常轮次，不只发布最好的一次。
 
 | 路径 | 职责 |
 | --- | --- |
@@ -21,12 +25,33 @@ Python 入口是 `app.py`。Windows 和 macOS 图形界面使用 Tkinter/ttk，�
 
 ## 验证改动
 
+在源码根目录运行。没有桌面会话时，可执行与推送工作流相同的非界面回归。下面两条命令在安装开发依赖并构建扩展后运行。
+
+```sh
+python -m pytest -q tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py
+python validate_matrix.py
+```
+
+有桌面会话时，以下 PowerShell 命令还会运行 Tk 交互测试。
+
 ```powershell
 .\.venv\Scripts\python.exe -m tools.ci_tests
 .\.venv\Scripts\python.exe validate_matrix.py
 ```
 
 图形界面测试请在可以创建 Tk 窗口的桌面环境运行。改动涉及项目格式时，用旧项目和新增示例各验证一次打开、运行、保存与再次打开。修改计算模块时，在提交说明中列明模型假设、输入和预期误差。报告问题时可附去除个人路径、备注和实验数据后的最小示例。
+
+## 核对文档与离线手册
+
+修改安装、界面或命令行教程后，用干净输出目录重跑文中的示例。原始基准和协议保留各自版本，不把一次复算输出直接写回归档。
+
+```sh
+python -m tools.ci.release_materials
+python -m tools.ci.bundle_docs
+python -m pytest -q tests/test_release_materials.py
+```
+
+离线文件在 `build/user-manual`。构建会重建这个目录。在[打包清单](../tools/ci/bundle_docs.py)维护要随包提供的手册和教程图。其他研究文件、源码和截图链接指向 GitHub。正式构建通过 `GITHUB_SHA` 定位提交。Windows 外层的说明文件名为 `使用说明.md`，手册之间从 `docs/README.md` 导航。
 
 ## 测量界面速度
 
@@ -37,9 +62,11 @@ Python 入口是 `app.py`。Windows 和 macOS 图形界面使用 Tkinter/ttk，�
 .\.venv\Scripts\python.exe -m tools.benchmark_desktop interaction
 ```
 
-比较版本时使用同一个脚本，分别从对应源码目录启动，并把 `PYTHONPATH` 设置为该目录。顺序交替，每版每个场景至少保留 7 轮，比较中位数。启动计时从 Python 入口开始到主窗口可见；交互记录包括参数读取、12 次切页、15 次连续缩放、仿真出图和发动机页首次打开。后台绘图期间测量 Tk 事件间隔，以观察界面停顿。源码测速不包含解释器与打包程序的引导时间。
+以下是桌面启动和交互响应的历史比较方法。3.1.0 批量加速结论另按[每平台 9 组交替计时](V31_VALIDATION.md#310-三平台计时)计算。
 
-交互脚本使用与入口相同的 Windows DPI 感知和窗口显示步骤；高 DPI 下不能用虚拟化后的界面代替实际程序测量。完整数据见 [1.2.2 测速记录](releases/v1.2.2-performance.json)。Tk 窗口只在主线程操作，绘图与导出共用一个后台执行器；改动线程或退出路径时，应保留工作线程垃圾回收、窗口关闭后的已确认导出、隐藏页停止重试及 DPI 变化的回归验证。
+比较版本时使用同一个脚本，分别从对应源码目录启动，并把 `PYTHONPATH` 设置为该目录。顺序交替，每版每个场景至少保留 7 轮，比较中位数。启动计时从 Python 入口开始到主窗口可见。交互记录包括参数读取、12 次切页、15 次连续缩放、仿真出图和发动机页首次打开。后台绘图期间测量 Tk 事件间隔，以观察界面停顿。源码测速不包含解释器与打包程序的引导时间。
+
+交互脚本使用与入口相同的 Windows DPI 感知和窗口显示步骤。高 DPI 下不能用虚拟化后的界面代替实际程序测量。完整数据见 [1.2.2 测速记录](releases/v1.2.2-performance.json)。Tk 窗口只在主线程操作，绘图与导出共用一个后台执行器。改动线程或退出路径时，应保留工作线程垃圾回收、窗口关闭后的已确认导出、隐藏页停止重试及 DPI 变化的回归验证。
 
 Tk 图片样式的中心区域会被平铺，不能依赖极小图片充当可自由缩放的背景。标签页背景应使用足够大的纯色区域，同时显式设置较小的最小宽高，保持标签按内容布局。`test_notebook_repaint_cost_stays_close_to_native_tk` 将真实窗口的重复重绘与原生 Tk 元素比较，防止这类底层绘制开销被 Python 回调分析遗漏。
 
@@ -63,11 +90,13 @@ python -m pytest -q tests/test_core.py tests/test_rotation.py tests/test_acceler
 python -m tools.v2_invariants quick.csv --profile matrix --size 20 --workers 2
 ```
 
-每次推送和拉取请求由 [ci.yml](../.github/workflows/ci.yml) 运行上述检查和独立的非 GUI 回归。Ruff F/B 检查覆盖应用、工具和测试，按文件、规则、诊断和原代码行指纹识别已登记的 213 条历史告警，任何新增告警都会失败。改动模型时应先复算对应的数值对照并审查差异，再更新开发分支指纹。当前开发指纹与 v2.0.0 原协议独立保留，不修改旧判定。历史数据复算检查归档能否重现，包含已知失败。它和下述原生平台放行检查分别运行。
+推送和拉取请求由 [ci.yml](../.github/workflows/ci.yml) 运行快速检查及独立的非 GUI 回归。上方命令是本地复查入口，完整清单以工作流为准。Ruff F/B 检查覆盖应用、工具和测试，按文件、规则、诊断和原代码行指纹识别已登记的 213 条历史告警，任何新增告警都会失败。
 
-[parity.yml](../.github/workflows/parity.yml) 在本特性分支的内核和验证工具变更时触发，并为默认分支保留每日 19:17 UTC 定时入口。正式发布复用同一工作流。Windows x64、macOS arm64 和 Intel 分别逐例对照 120 个固定网格基准、记录 600 个兼容阵风伞降，各自重复 1,000 个标准阵风项目和 1,000 个混合项目，再两两比较。独立 Linux 作业检查单一几何和多构型的快速档、编译诊断量、固定网格和收敛。兼容模式的候选倍率与原 90 例回归分别记录，具体口径见[判定规则](REVIEW_PROTOCOL.md)。
+改动模型时应先复算对应的数值对照并审查差异，再更新开发分支指纹。当前开发指纹与 v2.0.0 原协议独立保留，不修改旧判定。历史数据复算检查归档能否重现，包含已知失败。它和下述原生平台放行检查分别运行。
 
-[抽样曲线工作流](../.github/workflows/sampling.yml) 在本分支的曲线脚本变更时按种子划为十组，也可手动运行。每组只传递重复统计量。合并时检查实际求解器、种子唯一性和前缀完整性。该实验包含 409,600 次仿真。完整命令及输出见[工具说明](../tools/README.md)。
+[parity.yml](../.github/workflows/parity.yml) 在 `kernel-performance-and-validation` 分支的指定路径变化时触发，也可手动运行或由其他工作流调用。该文件没有定时触发器。Windows x64、macOS arm64 和 Intel 分别逐例对照 120 个固定网格基准、记录 600 个兼容阵风伞降，各自重复 1,000 个标准阵风项目和 1,000 个混合项目，再两两比较。独立 Linux 作业检查单一几何和多构型的快速档、编译诊断量、固定网格和收敛。兼容模式的候选倍率与原 90 例回归分别记录，具体口径见[判定规则](REVIEW_PROTOCOL.md)。
+
+[抽样曲线工作流](../.github/workflows/sampling.yml) 在指定开发分支的曲线脚本变更时按种子划为十组，也可手动运行。每组只传递重复统计量。合并时检查实际求解器、种子唯一性和前缀完整性。该实验包含 409,600 次仿真。完整命令及输出见[工具说明](../tools/README.md)。
 
 [固定网格第二版](FIXED_V2.md)的专项工作流见 [fixed-v2.yml](../.github/workflows/fixed-v2.yml)。使用冻结的同一份自适应解对照三台原生机器，单独校验 120 例第二版基线。旧的兼容固定网格工作流仅保留手动研究入口。每次开发检查离线核验三平台档案和外部对照，保留外部时差失败。
 
@@ -90,7 +119,7 @@ python -m tools.benchmark_sampling sampling-fixed.json --backend fixed --workers
 
 ## 构建 Windows 便携包
 
-按 README 建好环境，然后安装打包工具：
+按[源码安装步骤](INSTALL.md#从源码运行)建好环境，然后安装打包工具。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
@@ -107,7 +136,7 @@ python -m tools.benchmark_sampling sampling-fixed.json --backend fixed --workers
 
 ## 构建 macOS 便携包
 
-使用与目标芯片架构一致的 Python 3.12。运行 `python3.12 -m tkinter` 可检查 Tkinter 是否可用。配置好 README 中的虚拟环境后执行：
+使用与目标芯片架构一致的 Python 3.12。运行 `python3.12 -m tkinter` 可检查 Tkinter 是否可用。配置好[虚拟环境](INSTALL.md#从源码运行)后运行下面的命令。
 
 ```bash
 .venv/bin/python -m pip install pyinstaller==6.22.3
@@ -115,16 +144,22 @@ bash build_macos.sh
 .venv/bin/python tools/smoke_package.py release/RocketFlightSimulator-macOS-*.zip
 ```
 
-构建生成 `dist/RocketFlightSimulator.app` 及对应架构的 ZIP。发布流程分别在 Windows、macOS Apple 芯片和 macOS Intel 运行器上打包。每份 ZIP 都会在解压后启动应用，打开四个示例，验证四个曲线页及报告导出；同时核对文档副本、许可证和公开合成数据的导入、标定及散布流程。
+构建生成 `dist/RocketFlightSimulator.app` 及对应架构的 ZIP。发布流程分别在 Windows、macOS Apple 芯片和 macOS Intel 运行器上打包。每份 ZIP 都会在解压后启动应用，打开四个示例，验证四个曲线页及报告导出。同时核对文档副本、许可证和公开合成数据的导入、标定及散布流程。
 
-默认仅做本地临时签名。正式签名需配置钥匙串中的 Developer ID Application 完整身份名（`RFS_MAC_IDENTITY`）及 notarytool 凭据配置名（`RFS_NOTARY_PROFILE`）。经授权提交 Apple 后方可运行 `bash build_macos.sh --notarize`。该命令由 [PyInstaller](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing) 对内嵌二进制签名，再签署应用并提交 [Apple 公证](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)。只有公证被接受、票据装订和 Gatekeeper 检查通过，才会生成分发 ZIP。两平台的私钥、密码和公证凭据均留在本机。当前工作流未启用正式签名或公证。
+默认仅做本地临时签名。正式签名需配置钥匙串中的 Developer ID Application 完整身份名（`RFS_MAC_IDENTITY`）及 notarytool 凭据配置名（`RFS_NOTARY_PROFILE`）。经授权提交 Apple 后方可运行 `bash build_macos.sh --notarize`。
+
+该命令由 [PyInstaller](https://pyinstaller.org/en/stable/feature-notes.html#macos-binary-code-signing) 对内嵌二进制签名，再签署应用并提交 [Apple 公证](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)。只有公证被接受、票据装订和 Gatekeeper 检查通过，才会生成分发 ZIP。两平台的私钥、密码和公证凭据均留在本机。当前工作流未启用正式签名或公证。
 
 提交内容以源码、公开示例、文档和测试为主。`.gitignore` 已忽略构建产物、虚拟环境、运行日志和本地验证输出。
 
 ## 发布版本
 
-按[3.0 发布标准](V3_RELEASE_CRITERIA.md)逐项填写[验收单](releases/v3.0.0-readiness.md)。推送到 `qualify-*` 验收分支，或在普通分支手动运行 Desktop release 并留空 `release_tag`，均只预演。工作流包含三平台固定网格专项、兼容时差退化检查、千次双重抽查和旧版读取验证。单独核对开发检查和交付范围后再决定是否发布。
+以 [3.1.0 放行标准](V31_RELEASE_CRITERIA.md)和[验证记录](V31_VALIDATION.md)为例，先复核冻结范围及实际提交，再核对[全量数值作业](../.github/workflows/continuous-grid.yml)、三平台计时、750 组高速开伞、预览及整包测试。3.1.0 一次完成 14,000 个不同构型，不按日期累计。原[3.0 发布标准](V3_RELEASE_CRITERIA.md)和[验收单](releases/v3.0.0-readiness.md)仅供历史追溯。
 
-获准发布后，确认已更新 `rocket/__init__.py` 的版本号和 `docs/releases/vX.Y.Z.md`，合并到主分支后，在 GitHub Actions 的 **Desktop release → Run workflow** 选择 `main` 并填写对应 `release_tag`（如 `v1.6.0`）。留空时只构建。正式发布会在三个原生平台完成全部回归、数值矩阵和解压启动检查，再创建指向本次主分支提交的版本标签与 GitHub Release，上传三个安装包、源码和 SHA-256 清单。版本不匹配或已有标签指向其他提交时拒绝发布。也保留直接推送版本标签触发的发布方式。所有发布入口均检查提交与 main 一致，扫描随包手册中的未发布标记，并将压缩包指纹与独立运行器的自检回执比对。
+普通 `main` 推送执行开发回归，不会创建版本。推送到 `qualify-*` 分支或在 [Desktop release](../.github/workflows/release.yml) 中留空 `release_tag` 可做预演。工作流包含三平台数值回归、兼容时差退化检查、散布抽查和旧版读取验证。
 
-也可以在合并后创建指向当前main提交的`release/vX.Y.Z`分支请求发布。发布任务校验分支名、源码版本及main提交完全一致，再创建标签和Release；其他`release/**`分支只构建。此入口与手动发布共用全部原生测试和打包检查。
+获准发布后，确认已更新 `rocket/__init__.py` 的版本号和 `docs/releases/vX.Y.Z.md`，合并到主分支后，在 GitHub Actions 的 **Desktop release → Run workflow** 选择 `main` 并填写对应 `release_tag`（格式为 `vX.Y.Z`）。留空时只构建。
+
+正式发布会在三个原生平台完成全部回归、数值矩阵和解压启动检查，再创建指向本次主分支提交的版本标签与 GitHub Release，上传三个安装包、源码和 SHA-256 清单。版本不匹配或已有标签指向其他提交时拒绝发布。也保留直接推送版本标签触发的发布方式。所有发布入口均检查提交与 main 一致，扫描随包手册中的未发布标记，并将压缩包指纹与独立运行器的自检回执比对。
+
+也可以在合并后创建指向当前 main 提交的`release/vX.Y.Z`分支请求发布。发布任务校验分支名、源码版本及 main 提交完全一致，再创建标签和 Release。其他`release/**`分支只构建。此入口与手动发布共用全部原生测试和打包检查。

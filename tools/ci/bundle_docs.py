@@ -12,9 +12,20 @@ from rocket import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "build/user-manual"
+TUTORIAL_PLOTS = {
+    "docs/images/tutorial-flight.png",
+    "docs/images/tutorial-calibration.png",
+    "docs/images/tutorial-dispersion.png",
+}
 MANUALS = {
     "README.md",
     "CHANGELOG.md",
+    "docs/README.md",
+    "docs/INSTALL.md",
+    "docs/CLI.md",
+    "docs/MODELS.md",
+    "docs/RESEARCH.md",
+    "docs/releases/README.md",
     "docs/V3_RELEASE_CRITERIA.md",
     "docs/V31_RELEASE_CRITERIA.md",
     "docs/V31_VALIDATION.md",
@@ -55,6 +66,8 @@ def rendered(name):
             not path
             or ":" in path
             or relative in MANUALS
+            or relative in TUTORIAL_PLOTS
+            or relative == "examples"
             or relative.startswith("examples/")
             or relative.startswith("docs/licenses/")
             or relative
@@ -66,7 +79,8 @@ def rendered(name):
         ):
             return match[0]
         # Plain links keep offline readers from fetching screenshots in the background.
-        return f"[{label}]({ONLINE}{quote(relative)}{marker}{anchor})"
+        online = ONLINE.replace("/blob/", "/tree/") if (ROOT / relative).is_dir() else ONLINE
+        return f"[{label}]({online}{quote(relative)}{marker}{anchor})"
 
     raw = (ROOT / name).read_text(encoding="utf-8-sig")
     return re.sub(r"!?\[([^\]]+)\]\(([^)]+)\)", resolve, raw)
@@ -79,6 +93,10 @@ def stage():
         path = STAGE / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(rendered(name), encoding="utf-8")
+    for name in sorted(TUTORIAL_PLOTS):
+        path = STAGE / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, path)
     notices = ROOT / "docs/licenses"
     if notices.exists():
         shutil.copytree(notices, STAGE / "docs/licenses")

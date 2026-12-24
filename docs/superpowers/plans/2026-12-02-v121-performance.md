@@ -1,18 +1,21 @@
-# 1.2.1 desktop performance and release plan
+# 1.2.1 桌面性能与发布计划
 
-> **For agentic workers:** Use superpowers:executing-plans to implement this plan in the current session. The user explicitly requested uninterrupted execution and authorized GitHub push and publication.
+[研究索引](../../RESEARCH.md) · [1.2.1 正式说明](../../releases/v1.2.1.md) · [后续重绘分析](../../plans/2026-12-02-ui-paint-latency.md)
 
-**Goal:** Complete the two interrupted chats' desktop performance work and publish verified Windows x64, macOS x86_64 and macOS arm64 builds as v1.2.1.
+下列勾选状态保留当时进度。正式交付范围见版本说明。
+
+## Desktop performance and release plan
+
+**Goal:** Improve desktop responsiveness and publish verified Windows x64, macOS x86_64 and macOS arm64 builds as v1.2.1.
 
 **Architecture:** Keep the existing Tkinter application, numerical models and file formats. Measure the inherited branch against v1.2.0, move expensive preparation off the event loop, reuse completed plot frames and coalesce obsolete work. Use the existing native GitHub Actions matrix for packaging and executable smoke tests.
 
 **Tech Stack:** Python 3.10 on Windows, Python 3.12 on macOS, Tkinter, NumPy, SciPy, Matplotlib Agg, Pillow, PyInstaller, GitHub Actions.
 
-**Spec:** The current user request and the original chat's explicit choice to focus on first-open motor plots and overall UI performance; README.md and docs/MODELS.md define the existing application scope.
+The measurements cover the first motor plot and overall interaction time.
 
 ## Global Constraints
 
-- Preserve the existing uncommitted work in release/v1.2.1; work in this dedicated release checkout.
 - Version 1.2.1; three native architecture packages, source ZIP and SHA256SUMS.txt.
 - All Tk calls and Tk object destruction belong to the main thread. Serialize Matplotlib rendering and export on one worker.
 - Keep existing solver behavior and project/report data, plot navigation, SVG export and high DPI support.
@@ -28,11 +31,11 @@
 
 ### Task 1: Profile and finish the inherited UI changes
 
-**Files:** rocket/gui.py, rocket/plot_view.py, app.py, tests/test_gui.py, tests/test_delivery.py; diagnostic files under ignored validation/.
+**Files:** rocket/gui.py, rocket/plot_view.py, `app.py`, tests/test_gui.py, tests/test_delivery.py; diagnostic files under ignored validation/.
 
 **Interfaces:** App owns Tk state and background futures; PlotRenderer owns its Agg figure; PlotCanvas presents completed frames and forwards navigation state.
 
-- [x] Read both chats and inspect inherited diffs; run inherited tests and one baseline/candidate desktop measurement.
+- [x] Inspect the inherited changes and run inherited tests and one baseline/candidate desktop measurement.
 - [x] Trace native redraw, rendering, first motor size and Tk lifecycle failures with diagnostic timing.
 - [x] Add focused failing regressions for confirmed failure modes before changing production code; observe failures.
 - [x] Implement the smallest fixes and measured optimizations; run focused tests and the full regression suite.
@@ -46,7 +49,7 @@ Expected: python -m tools.ci_tests succeeds without Tk callback/destructor error
 
 **Interfaces:** Existing build workflow consumes rocket.__version__ and release notes, generates native ZIPs and runs tools/smoke_package.py on each one.
 
-- [ ] Run regression suite, validate_matrix.py, source CLI and local Windows package launch/report smoke tests.
+- [ ] Run regression suite, `validate_matrix.py`, source CLI and local Windows package launch/report smoke tests.
 - [x] Record final benchmark methodology/results and release notes; independently review the complete diff and fix material findings with regressions.
 - [ ] Commit final source and push the release branch; inspect all native CI results and correct confirmed failures.
 

@@ -1,132 +1,71 @@
 # RocketFlightSimulator
 
-一款中文桌面应用，提供 Windows 和 macOS 版，用于单级模型火箭的初步设计和飞行仿真。你可以在一个项目中编辑箭体与质量分布，输入发动机数据，检查结构与静稳定性，并查看从离轨到开伞、落地的计算结果。
+RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、质量和推力曲线，就能查看从离轨到落地的飞行过程、估计落点分布，并用实飞记录标定阻力。
 
-**[下载最新稳定版](https://github.com/baimo0001/RocketFlightSimulator/releases/latest)** · [3.1.0 版本说明](docs/releases/v3.1.0.md) · [使用指南](docs/USAGE.md) · [项目迁移](docs/V2_MODELS.md) · [离线自检](docs/V2_DISTRIBUTION.md)
+**[下载 3.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
 
-## 3.1.0 批量散布与实飞核对
+![macOS 设计工作台。左侧为组件树，右侧选择火箭部件，下方侧视图标出重心和压心。](docs/images/workspace-current.png)
 
-新建项目和未指定档位的命令行散布默认使用固定网格。单次仿真和已保存的散布档位沿用原设置。复查旧散布时，选择 `project` 跟随项目求解器，或明确选择 `fast`。详见[散布设置](docs/MONTE_CARLO.md)。
+<a name="快速开始"></a>
 
-修复慢机上已算完的粗预览被丢弃的问题。Windows 上同时编辑和散布时，自动进程调度会为编辑短暂让出计算资源。三个平台对 14,000 个构型做了[全量数值对照](docs/V31_VALIDATION.md)，六组比较均通过[放行标准](docs/V31_RELEASE_CRITERIA.md)。
+## 下载与启动
 
-[GPS 落点核对](examples/gps_validation/README.md)支持先封存预测，再用匿名实飞数据卡核对最高点和水平位置。12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。[NDRT 双伞实飞复核](docs/NDRT_RESPONSE.md)保留公开参数。独立实飞落点验证仍缺数据。
-
-## 3.0.0 批量计算与自检
-
-[3.0.0](docs/releases/v3.0.0.md) 为批量散布提供固定网格加速，增加两种数值抽查，并对 Windows x64、Mac Apple Silicon 和 Mac Intel 做相同输入的重复与配对检查。下表记录 3.0.0 的默认设置。详见[发布标准](docs/V3_RELEASE_CRITERIA.md)和[已知差异](docs/V3_REVIEW.md)。
-
-| 改动 | 怎么使用 |
-|---|---|
-| 默认快速 LSODA | 新建标准 B 项目采用相对容差 1e−5、姿态步长上限 0.02 s。旧项目沿用保存参数。对临界工况可选参考档复算。 |
-| 固定网格 | 单次仿真或散布中主动选择 `fixed`。仅编译版的内置标准 B 支持。开伞后阻力变化过快或出现非有限状态时，丢弃整条固定网格轨迹，改用 LSODA 从点火重算。查看导出的 `solver_id`、`calc_path` 与 `fixed_fallback` 确认实际路径。 |
-| [两种散布自检](docs/MONTE_CARLO.md#固定网格半步自检) | 每 100 次抽 1 次半步复算。每个完整的 500 次区块另抽 1 次，用更严格的 LSODA 设置复算。主落点保留，超限和回退单列。 |
-| 短导轨近地风对照 | 正指数幂律风且导轨短于 0.5 m 时，模型敏感度显示改变最低 0.3 m 风剖面引起的水平位移。 |
-
-**兼容模式的伞降时间有已知差异。** 3.0 把兼容模式下的伞降步进与阵风采样点对齐。原版 OpenRocket 23.09 的 120 组对照中，二维落点相对差 P95 为 1.008%，最大 1.686%。54 组伞降时长差达到或超过 0.05 s，同状态回放时差 P95 为 0.08790 s。两项时间要求均未通过。结果页和散布报告已标注这项限制。详见[原版复核](docs/GUST_EXTERNAL.md)。
-
-**误差指标的适用范围。** 快速档与参考档的落点差 P99 小于 5 mm 是两组指定回归数据的验收线。其他构型可能超出该值，常规参考档也有数值误差。
-
-**落点精度未经实飞验证。** [固定网格对照](docs/FIXED_V2.md)及跨平台结果只衡量软件数值差异。实飞工作见[数据卡](docs/FLIGHT_CARD.md)与[独立登记方案](examples/flight_registry/README.md)。以下为 2.0 的历史数据。
-
-## 2.0 的主要变化
-
-**1,000 次落点散布，80.84 秒缩短到 37.94 秒。** 在同一台 Apple 芯片 Mac 上复算 1.6.0 教学演示（恒定风、常数 Cd、无阵风），B 档单次仿真和四进程散布的吞吐均达到旧版的约 **2.13 倍**。新项目和散布默认使用标准 B 档。
-
-| 你想做的事 | 2.0 提供的能力 |
-|---|---|
-| 与 OpenRocket 23.09 交叉核对 | 一键切换整套兼容模式。60 个新构型、120 组独立对照中，二维落点相对差 P95 为 **0.498%**，最大 **0.970%**。 |
-| 判断结果对模型有多敏感 | 单次仿真直接显示两种模型和两种阻尼律的分歧。散布可同时查看全部落点与低敏感度子集。 |
-| 运行大批量试验 | 命令行可流式导出 **50,000 次**。本机从 1 万次增加到 5 万次，进程组物理内存采样峰值仅增加 0.84 MiB。 |
-| 复查旧项目或换一台电脑 | 保留 1.6 复现模式，兼容旧 JSON 和发动机目录，三个桌面包都内置 **100 组离线自检**。 |
-
-**落点精度未经实飞验证。** 兼容模式用于软件间对照。12 次公开实飞中，旧版和新版标准模型的最高点绝对相对误差中位数均为 5.87%，只有一次确认落点。兼容模式带阵风时，跨架构落点最大观察差约 2 米。详见[原判定](docs/V2_VALIDATION.md)、[事后诊断](docs/V2_POSTHOC.md)和[阵风及提示率复核](docs/V2_FOLLOWUP.md)。
-
-![当前源码的火箭设计工作台：抛物线头锥与尾部收缩段](docs/images/workspace-current.png)
-
-图为 macOS 设计工作台。了解[构型支持](docs/CONFIGURATIONS.md)、[界面与字号](docs/UI.md)或从[公开合成示例](examples/end_to_end/README.md)开始，依次完成推力导入、标定、曲线叠加和散布。
-
-A 档只作快速预估，落点不可靠。标准 B 档的实验性横流默认关闭。兼容模式和 1.6 复现模式需单独选择。[模型与迁移说明](docs/V2_MODELS.md)列出各项差异。历次更新见[更新记录](CHANGELOG.md)，包括 [1.5](docs/releases/v1.5.0.md) 和 [1.6.0](docs/releases/v1.6.0.md)。
-
-单次仿真自动比较模型，散布可在“姿态与收敛”中开启逐次比较。**模型敏感度提示**表示同样的输入在不同模型下产生明显分歧，不用来预测实飞误差。[合成示例](examples/end_to_end/README.md)展示全部数值落点与低敏感度子集。范围、安全和标定外推单独列示。详见[规则说明](docs/VALIDITY.md)与[散布说明](docs/MONTE_CARLO.md)。
-
-## 快速开始
-
-下表列出当前源码构建的文件名。v1.6.0 及更早版本的已发布安装包仍使用 `NebulaRocket` 前缀，解压后请运行包内同名的应用程序。按系统选择便携包并解压。[GitHub Releases](https://github.com/baimo0001/RocketFlightSimulator/releases/latest)
-
-| 系统 | 下载包 | 打开方式 |
-| --- | --- | --- |
-| Windows x64 | `RocketFlightSimulator-Windows-*.zip` | 运行 `RocketFlightSimulator.exe`，和同目录的 `_internal` 一起保留。 |
-| macOS Apple 芯片 | `RocketFlightSimulator-macOS-arm64-*.zip` | 双击 `RocketFlightSimulator.app`。 |
-| macOS Intel 芯片 | `RocketFlightSimulator-macOS-x86_64-*.zip` | 双击 `RocketFlightSimulator.app`。 |
-
-macOS 包经过临时签名，尚未经过 Apple 公证。首次开启如遇到开发者验证提示，请校验下载包的 SHA-256 后，按 Apple 提供的单次授权步骤打开。[Apple 支持](https://support.apple.com/zh-cn/102445)
-
-1. 应用会打开演示项目。点击右上角的 **运行仿真**。
-2. 在 **飞行仿真 → 结果与曲线** 查看高度、速度、发动机曲线、静稳定和事件时间。
-3. 点击 **保存** 生成可继续编辑的 JSON 项目。点击 **导出报告** 生成 HTML、PNG、CSV 和 JSON 文件。
-4. 点击 **落点散布**，设置风和参数误差，运行可复现的多进程蒙特卡洛试验，查看落点图、95% 预测椭圆或小样本描述椭圆、开伞高度和敏感性。[散布功能使用指南](docs/MONTE_CARLO.md)
-5. 在 **火箭设计 → 箭体** 选择“按几何与速度估算”，填写粗糙度、翼厚和截面，在结果页查看 **阻力分量**。旧项目继续使用常数 Cd、k=1。[气动模型](docs/AERODYNAMICS.md)
-6. 点击 **实飞标定**，导入高度计 CSV，选择列、单位及滤波窗口；预览起飞与最高点，选择最高点或加权曲线拟合。只拟合全局倍率 `k`，`Cd有效 = k × Cd模型`，原始数据随项目保存。[实飞标定与留一验证](docs/CALIBRATION.md)
-
-## 工作区
-
-| 页面 | 用途 |
+| 系统 | 3.1.0 便携包 |
 | --- | --- |
-| 火箭设计 | 编辑头锥、箭身、尾翼和质量部件。侧视图标记重心和压心，选中组件时高亮对应部位。 |
-| 发动机与配置 | 导入标准 CSV、HX711 采集卡实测 CSV、RASP `.eng` 推力曲线，或使用准稳态计算模式。 |
-| 飞行仿真 | 设置发射海拔、导轨、回收与求解条件，查看飞行曲线、关键指标和事件。 |
-| 落点散布窗口 | 独立后台运行随机试验，统计有效落点与失败次数，导出离线报告及可选地理文件。 |
-| 场地规则/风速扫描 | 编辑警告和不通过阈值，查看随风速变化的轨迹指标及首个失败区间。 |
-| ORK离线对照 | 导入支持的构型与保存时序，展示兼容性报告、六项指标和高度残差。 |
-| 实飞标定窗口 | 导入与滤波高度记录，拟合 k，叠加实测/仿真曲线，保存和导出完整记录。 |
+| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-Windows-v3.1.0.zip) |
+| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-arm64-v3.1.0.zip) |
+| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-x86_64-v3.1.0.zip) |
 
-落点散布的试验与风场设置：
+完整解压后，Windows 运行 `RocketFlightSimulator.exe`，保留同目录的 `_internal`。Mac 打开 `RocketFlightSimulator.app`。
 
-![落点散布：试验次数、随机种子与风场参数设置](docs/images/dispersion-settings.png)
+Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，测试时 Gatekeeper 均拒绝放行。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
 
-实飞标定的记录导入与对齐界面（尚未载入高度计数据）：
+## 第一次仿真
 
-![实飞标定：选择高度计记录、数据列、单位和对齐基准](docs/images/calibration.png)
+1. 打开应用，保留启动时的演示参数，点击 **运行仿真**。
+2. 在 **飞行仿真 → 结果与曲线** 查看高度曲线。演示项目约在 7.08 s 到达最高点 246.14 m，约在 56.82 s 落地。
+3. 点击 **保存**，把可编辑项目另存为 JSON。点击 **导出报告**，在新建的报告子目录打开 `report.html`。逐项核对事件可查看 `events.csv`。
 
-`examples/` 包含 [推力曲线演示项目](examples/教学演示.json)、[内弹道演示项目](examples/内弹道演示.json) 和 [CSV 示例](examples/推力曲线示例.csv)。字段、单位和报告文件的详细说明见 [使用指南](docs/USAGE.md)。
+**想试试有风的情况？** 打开 **落点散布**，先运行 100 次。查看数值落地数、范围内落点数和全部落点分布，再读椭圆。见[散布练习与图例](docs/MONTE_CARLO.md)。
+
+<a name="工作区"></a>
+
+## 按任务查阅
+
+| 任务 | 从这里开始 |
+| --- | --- |
+| 建一个自己的项目 | [输入顺序与单位](docs/USAGE.md) · [支持的构型](docs/CONFIGURATIONS.md) · [几何阻力](docs/AERODYNAMICS.md) |
+| 用已有文件复算 | [旧项目迁移](docs/V2_MODELS.md) · [导入 OpenRocket](docs/ORK_IMPORT.md) · [界面与字号](docs/UI.md) |
+| 读懂结果和提示 | [模型与适用条件](docs/MODELS.md) · [三维飞行与回收](docs/THREE_DIMENSIONAL_FLIGHT.md) · [参数检查和风速扫描](docs/VALIDITY.md) |
+| 用高度记录标定阻力 | [完整合成示例](examples/end_to_end/README.md) · [标定与留一验证](docs/CALIBRATION.md) |
+| 核对实飞记录 | [匿名数据卡](docs/FLIGHT_CARD.md) · [GPS 落点核对](examples/gps_validation/README.md) · [NDRT 双伞复算](docs/NDRT_RECOVERY.md) |
+| 复核或参与开发 | [验证资料索引](docs/RESEARCH.md) · [开发指南](docs/DEVELOPMENT.md) · [架构](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [历次版本](docs/releases/README.md) |
+
+<a name="310-批量散布与实飞核对"></a>
+
+## 3.1.0 有哪些变化
+
+- **批量散布默认使用固定网格。** 桌面新建项目的单次仿真仍用快速 LSODA，已有项目保留保存的档位。固定网格适用于编译版内置标准 B 模型。复查旧散布时可指定 `fast`，或选 `project` 跟随单次设置。
+- **批量计算用时缩短。** 三个平台各做 9 组交替计时，每批 1,000 次、4 个进程。与快速档相比，从提交到绘图和导出完成，默认阵风项目的加速中位数为 5.60–6.26 倍，NDRT 双伞为 2.31–2.51 倍。两组均无回退。频繁回退时可能更慢。[逐平台计时与 95% 区间](docs/V31_VALIDATION.md#310-三平台计时)
+- **修复慢机丢失预览。** 完整图表先到时直接显示完整结果。使用 3 或 4 个逻辑处理器的 Windows 设备在自动并行模式下会给编辑任务短暂让出计算资源。[版本说明](docs/releases/v3.1.0.md)
+
+## 如何理解精度
+
+三平台对 14,000 个不同构型做了[数值对照](docs/V31_RELEASE_CRITERIA.md)。固定网格与自适应 DOP853 的最大水平落点差为 0.04459 mm。这项检查衡量两种数值算法的差异。
+
+**落点精度未经独立实飞验证。** 12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。最高点误差不能换算成落点误差。模型未包含地形、滚转、科氏力和多级飞行。大攻角下的气动精度仍待验证。散布图和场地规则不能单独作为放飞依据。
+
+<a name="从源码运行"></a>
 
 ## 从源码运行
 
-在 Windows PowerShell 中进入项目目录，使用 Python 3.12 创建环境：
+使用 Python 3.12 和 Tk，按[源码安装步骤](docs/INSTALL.md#从源码运行)创建环境。激活环境后，在项目根目录执行 `python app.py`。要复现上面的启动演示，也可以[直接导出报告](docs/CLI.md#两种演示输入)。
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe app.py
-```
+<a name="300-批量计算与自检"></a>
+<a name="20-的主要变化"></a>
 
-无界面复算并导出报告：
-
-```powershell
-.\.venv\Scripts\python.exe app.py --project examples/教学演示.json --run --export validation/demo-report
-```
-
-在 macOS 终端中使用带 Tkinter 的 Python 3.12：
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python app.py
-```
-
-需要启用编译路径时，在已激活的 Python 3.12 环境安装 `Cython==3.0.12` 和 `setuptools==75.8.0`，用本机 C 编译器运行 `python tools/build_native.py build_ext --inplace`。普通源码运行在没有扩展时自动使用 Python。
-
-开发、打包和改动提交说明见 [开发指南](docs/DEVELOPMENT.md)。测试方法与误差说明见 [验证指南](docs/VALIDATION.md)。
-
-## 适用范围
-
-普通仿真与落点散布共用三维平动和箭轴姿态内核。B 档积分无滚转五自由度，含气动和喷流阻尼。A 档使用有限转速的近似对齐。接口见[架构说明](docs/ARCHITECTURE.md)，方程与事件见[三维飞行说明](docs/THREE_DIMENSIONAL_FLIGHT.md)。
-
-项目支持三种头锥、一个圆台收缩段及其后的等径段，保存为 schema 3，兼容 schema 1/2。质量与惯量取自部件输入。模型未包括地形、滚转、科氏力和多级。大攻角系数经过连续化，大攻角下的真实气动精度仍缺少验证。
-
-v1.5.0外部对照中，3 m导轨的三个定常风工况落点差均小于5%，1 m导轨、8 m/s工况仍约差16.1%。扩展的15种构型、90次飞行对照与跨积分器检查见[验证记录](docs/VALIDATION.md)。v1.6.0已对这个短导轨强风工况做[分阶段根因分析](docs/SHORT_RAIL_DIAGNOSIS.md)，保留差距并标记为大攻角外推。
+[最新稳定版](https://github.com/baimo0001/RocketFlightSimulator/releases/latest) · [3.0 批量计算与自检](docs/releases/README.md#300-批量计算与自检) · [2.0 与 1.6 对照](docs/releases/README.md#200-与-160-的对照)
 
 ## 许可
 
-原创代码与公开合成示例按[MIT许可证](LICENSE)提供，依赖及数值资料来源见[第三方说明](THIRD_PARTY_NOTICES.md)。
+原创代码与公开合成示例采用 [MIT 许可证](LICENSE)。依赖、资料和图形资源的使用条件见[第三方说明](THIRD_PARTY_NOTICES.md)。

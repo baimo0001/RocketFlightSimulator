@@ -1,5 +1,7 @@
 # RocketFlightSimulator 3.1.0 放行标准
 
+[版本说明](releases/v3.1.0.md) · [验收结果](V31_VALIDATION.md) · [发布作业](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/51365724677)
+
 2026-12-23 登记。沿用 [3.0 发布标准](V3_RELEASE_CRITERIA.md)的数值、迁移、兼容模式和整包检查。3.1.0 主线将固定网格作为批量散布默认值，单次仿真和显式档位保持原设置。**一次跑完 14,000 个不同构型。放行看完整的数值对照结果，不按日历计数。**
 
 ## 冻结与全量验收
