@@ -4,7 +4,7 @@ import inspect
 from .aerodynamics import AeroCoefficients, DragEstimate, stability_coefficients
 from .atmosphere import G0
 from .environment import flow_numbers
-from .mass import MassModel
+from .mass import MassModel, SeparatingMass
 from .compatibility import ReferenceLoads, damping_cm, damping_multiplier
 from .attitude import rotation_parameters,AngularLoads
 
@@ -19,6 +19,8 @@ class FlightDynamics:
         self.p,self.motor,self.env,self.models=p,motor,env,models
         self.rail,self.deployments=rail,deployments
         self.mass=models.mass or MassModel(p,motor,env.get('mass_factor',1.),env.get('cg_shift_m',0.))
+        if p.get('separation', {}).get('enabled'):
+            self.mass = SeparatingMass(self.mass, p, env, deployments)
         self.area=math.pi*p['body']['diameter_m']**2/4
         self.scale=p['body']['drag_scale']*env.get('cd_factor',1.)
         self.tf=env.get('thrust_factor',1.);self.mode=p['attitude']['mode']

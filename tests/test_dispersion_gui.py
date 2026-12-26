@@ -56,6 +56,20 @@ class DispersionGuiTests(unittest.TestCase):
         self.assertTrue(self.app.dirty)
         self.assertEqual(self.app.project['montecarlo']['seed'],987)
 
+    def test_joint_preset_preserves_other_fields_and_round_trips(self):
+        window = self.app.open_dispersion()
+        window.variables['thrust_error_pct'].set('6.5')
+        window._load_parameter_preset('recovery')
+        config = window.get_config()
+        rows = {row['name']:row for row in config['parameters']}
+        self.assertEqual(config['thrust_error_pct'], 6.5)
+        self.assertEqual(rows['static_pressure_cp_offset']['upper'], .02)
+        self.assertEqual(rows['burn_time_factor']['lower'], .9)
+        self.assertEqual(rows['wind_speed_m_s']['upper'], 4.)
+        self.assertEqual(self.app.get_project()['montecarlo'], config)
+        window._load_parameter_preset('recovery')
+        self.assertEqual(window.get_config(), config)
+
     def test_full_chinese_parameter_table_is_saved_with_project(self):
         window=self.app.open_dispersion();window._load_parameter_preset('zero')
         config=window.get_config();p=self.app.get_project()

@@ -45,6 +45,14 @@ def main():
     parser.add_argument('--check-output', type=Path, help='平台自检结果另存为新 JSON 文件')
     mode.add_argument('--run', action='store_true', help='无界面竖直飞行计算')
     mode.add_argument('--monte-carlo', type=int, metavar='N', help='无界面落点散布仿真次数')
+    mode.add_argument('--calibrate-port', type=Path, metavar='CSV', help='用最高点开伞首飞的气压和加速度标定回收参数')
+    parser.add_argument('--correct-raw-accel', action='store_true', help='按项目六面标定值校正首飞原始箭轴比力')
+    parser.add_argument('--port-events', type=Path, metavar='JSON', help='首飞同步事件时刻，单位秒')
+    parser.add_argument('--pressure-column', help='首飞气压列名')
+    parser.add_argument('--pressure-unit', choices=('auto', 'Pa', 'hPa', 'kPa'), default='auto')
+    parser.add_argument('--acceleration-column', help='首飞加速度列名')
+    parser.add_argument('--acceleration-unit', choices=('auto', 'm/s2', 'g'), default='auto')
+    parser.add_argument('--acceleration-kind', choices=('auto', 'axial', 'vertical'), default='auto')
     mode.add_argument('--calibrate',type=Path,metavar='CSV',help='导入高度计记录，标定全局阻力倍率 k')
     mode.add_argument('--leave-one-out',type=Path,metavar='JSON',help='按清单执行多次实飞的留一验证')
     mode.add_argument('--wind-scan',type=float,metavar='MAX_M_S',help='确定性风速扫描上限')
@@ -82,6 +90,12 @@ def main():
     parser.add_argument('--smoke-dispersion', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--trials-jsonl', type=Path, help='固定次数散布逐行写入新文件，关闭自动停止，不生成汇总椭圆')
     args = parser.parse_args()
+    if args.correct_raw_accel and not args.calibrate_port:
+        parser.error('--correct-raw-accel 需要和 --calibrate-port 一起使用')
+    if args.port_events and not args.calibrate_port:
+        parser.error('--port-events 需要和 --calibrate-port 一起使用')
+    if args.calibrate_port and not (args.project or args.import_ork):
+        parser.error('首飞标定需要提供首飞工程 --project 或 --import-ork')
     if args.trials_jsonl and (args.monte_carlo is None or args.export):
         parser.error('--trials-jsonl 只适用于 --monte-carlo，不能与 --export 同用')
     if args.check_output and not args.platform_check:
@@ -134,6 +148,31 @@ def main():
                 p['motor']['curve']=imported['curve'];p['motor']['measurement']=imported['measurement']
             else:
                 p['motor']['curve']=read_curve(args.thrust_csv)
+        if args.calibrate_port:
+            from rocket.port_fit import calibrate_port, export_port_fit, fit_summary
+            from rocket.port_log import read_port_log
+            events = json.loads(args.port_events.read_text(encoding='utf-8-sig')) if args.port_events else {}
+            if not isinstance(events, dict):
+                raise ProjectError('首飞事件文件应为事件名到秒数的 JSON 对象')
+            if args.launch_time is not None:
+                events['ignition'] = args.launch_time
+            correction = None
+            if args.correct_raw_accel:
+                r = p['recovery']
+                if not r['accel_errors_enabled'] or not (r['accel_cal_scale_pct'] or r['accel_cal_offset_mg']):
+                    raise ProjectError('请在项目中启用传感器误差并核对六面标定值')
+                correction = dict(scale_pct=r['accel_cal_scale_pct'], offset_mg=r['accel_cal_offset_mg'])
+            log = read_port_log(args.calibrate_port, events=events, time_column=args.time_column,
+                                accel_calibration=correction,
+                                pressure_column=args.pressure_column, acceleration_column=args.acceleration_column,
+                                time_unit=args.time_unit, pressure_unit=args.pressure_unit,
+                                acceleration_unit=args.acceleration_unit, acceleration_kind=args.acceleration_kind)
+            fit = calibrate_port(p, log)
+            if args.export:
+                export_port_fit(fit, args.export)
+            if sys.stdout:
+                print(fit_summary(fit))
+            return 0
         if args.wind_scan is not None:
             from rocket.wind_scan import scan_wind, export_scan
             result=scan_wind(p,args.wind_scan,args.wind_step,args.wind_tolerance,args.workers or 0)
@@ -263,7 +302,7 @@ def main():
         root.mainloop()
         return 0
     except Exception as e:
-        if args.run or args.monte_carlo is not None or args.calibrate or args.leave_one_out:
+        if args.run or args.monte_carlo is not None or args.calibrate or args.calibrate_port or args.leave_one_out:
             if sys.stderr:
                 print(f'计算失败：{e}', file=sys.stderr)
             return 1

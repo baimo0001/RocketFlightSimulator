@@ -9,7 +9,7 @@ import numpy as np
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq, minimize_scalar
 from .models import build_models
-from .recovery import RecoverySystem
+from .recovery import COMMAND_MODES, RecoverySystem
 from .project import ProjectError, without_source_fields
 from .dynamics import FlightDynamics, unit
 from .diagnostic_features import exposure_integrals
@@ -62,8 +62,14 @@ def integrate_flight(
 ):
     p = without_source_fields(project)
     env = environment or {}
+    if 'burn_time_factor' in env:
+        from .burn_duration import apply_burn_duration
+
+        motor, env = apply_burn_duration(motor, env)
     physics = p["attitude"]["physics"]
     if physics == "legacy16":
+        if p["recovery"]["mode"] in COMMAND_MODES or p.get("separation", {}).get("enabled"):
+            raise ProjectError("1.6 模型不支持上升定高、起飞后定时或分离回收，请切换到标准模型。")
         if observation_times is not None:
             raise ProjectError("1.6 模型只提供原版飞行结果，稠密观测拟合需切换到标准模型。")
         from .legacy16.kernel import integrate_flight as original
@@ -145,6 +151,8 @@ class _Flight:
         if initial_state is not None:
             self.state[: len(initial_state)] = initial_state
         self.deployments = {}
+        self.separation_enabled = p.get("separation", {}).get("enabled", False)
+        self.release_state = self.upper_release_state = self.post_release_state = None
         self.events = []
         self.segments = []
         self.phases = []
@@ -199,7 +207,35 @@ class _Flight:
         self.airborne = self.state[2] > self.clearance
         self.descending_start = self.airborne and self.state[5] <= 0
         self.failed_ascent = False
-        self.altitude_times = {}
+        self.command_times = {}
+        self.trigger_reason = self.trigger_altitude = None
+        self.command_timer = math.inf
+        self.height_command_time = math.inf
+        self.confirmation_time = self.confirmation_altitude = None
+        self.sensor = None
+        self.ascent_threshold = None
+        primary = self.chutes[0] if self.chutes else None
+        if self.lift is not None and primary and primary.mode in COMMAND_MODES:
+            config = p["recovery"]
+            detected = self.lift + config["liftoff_delay_s"]
+            self.command_timer = primary.command_deadline(detected, self.motor.burnout_time)
+            if primary.mode == "ascent_altitude":
+                bias = config["sensor_bias_m"] + env.get("sensor_bias_m", 0.0)
+                self.ascent_threshold = primary.deploy_altitude_m - bias
+                if env.get("probe_sensor"):
+                    self.command_timer = math.inf
+        if self.lift is not None and primary:
+            config = p["recovery"]
+            passive = (primary.mode == "apogee" and config.get("sample_hz", 0.) > 0
+                       and (retain_samples or env.get("record_sensor")))
+            if passive or (primary.mode == "ascent_altitude" and (
+                    config["sample_hz"] or config["time_gain_m_s"] or config["static_pressure_cp"]
+                    or env.get("static_pressure_cp_offset")
+                    or env.get("probe_sensor"))):
+                from .trigger_sensor import HeightSensor
+
+                self.sensor = HeightSensor(config, self.lift, primary.deploy_altitude_m, env, retain_samples,
+                                           dynamics=self.dynamics)
         # OpenRocket 23.09 identifies the peak after a 1 cm drop. Keep the true
         # peak in the output and expose a separate recovery trigger timestamp.
         self.detect_peak = self.physics == "openrocket23" and any(
@@ -222,6 +258,8 @@ class _Flight:
                 speed_m_s=math.sqrt(sum(float(v) ** 2 for v in value[3:6])),
             )
         )
+        if self.separation_enabled:
+            self.events[-1].update(east_m=float(value[0]), north_m=float(value[1]))
         if name == "burnout":
             self.diag.sm_points["burnout_static_margin_cal"] = self.diag.margin(
                 self.dynamics.evaluate(time, value, not self.rail_exited, True)
@@ -277,12 +315,60 @@ class _Flight:
         return None
 
     def due(self, chute):
+        command = self.command_times.get(chute.name)
+        if command is None and chute.mode in COMMAND_MODES:
+            command = min(self.command_timer, self.height_command_time)
         return chute.scheduled_time(
             self.recovery_peak if self.detect_peak else self.apogee,
             self.motor.burnout_time,
             self.p["motor"]["ejection_delay_s"],
-            self.altitude_times.get(chute.name),
+            command,
         )
+
+    def command_recovery(self, reason):
+        self.command_times["primary"] = self.t
+        self.trigger_reason = reason
+        self.trigger_altitude = float(self.state[2])
+        self.event("recovery_trigger_command", self.t, self.state)
+
+    def confirm_height(self):
+        self.confirmation_time = self.t
+        self.confirmation_altitude = float(self.state[2])
+        self.height_command_time = self.t + self.p["recovery"]["filter_delay_s"]
+        if self.height_command_time > self.t:
+            self.event("recovery_threshold_confirmed", self.t, self.state)
+        else:
+            self.command_recovery("ascent_altitude")
+
+    def armed_for_ascent(self):
+        return (
+            self.ascent_threshold is not None
+            and self.confirmation_time is None
+            and "primary" not in self.command_times
+            and self.rail_exited
+            and self.burnout_recorded
+            and self.apogee is None
+            and not self.descending_start
+        )
+
+    def update_command(self, chute):
+        if not self.rail_exited or not self.burnout_recorded or self.t < self.motor.burnout_time:
+            return
+        # A frame before unlock can prime the average but cannot confirm the threshold.
+        if self.armed_for_ascent() and self.state[5] > 0:
+            reached = (self.sensor.confirmed_at is not None if self.sensor is not None
+                       else self.state[2] >= self.ascent_threshold - 1e-8)
+            if reached:
+                self.confirm_height()
+        if chute.name in self.command_times:
+            return
+        # The backup timer can preempt a confirmed height whose filter output
+        # is still pending. Whichever issues the command first latches it.
+        if (self.t >= self.height_command_time - 1e-9
+                and self.height_command_time <= self.command_timer + 1e-9):
+            self.command_recovery("ascent_altitude")
+        elif self.t >= self.command_timer - 1e-9:
+            self.command_recovery("liftoff_timer" if chute.mode == "liftoff_timer" else "fallback_timer")
 
     def advance(self, observe):
         if self.lift is None:
@@ -306,6 +392,8 @@ class _Flight:
             ):
                 self.check_cancel()
                 self.update_deployments()
+                if self.ascent_only and self.apogee is not None:
+                    break  # a separation impulse may reverse vertical velocity
                 target = self.next_boundary()
                 phase = self.phase()
                 if not self.phases or self.phases[-1]["phase"] != phase:
@@ -320,6 +408,16 @@ class _Flight:
                     self.segments.append((self.t, float(sol.t[-1]), sol.sol, on_rail))
                 if self.transition(sol, details, names):
                     break
+            # A command or delayed actuator may be due exactly at the output
+            # horizon. There is no next segment to latch it in that case.
+            if (
+                self.t == self.end
+                and not self.landed
+                and not self.out_of_range
+                and self.chutes
+                and self.chutes[0].mode in COMMAND_MODES
+            ):
+                self.update_deployments()
             status = self.terminal_status()
         return status
 
@@ -330,12 +428,16 @@ class _Flight:
         for chute in self.chutes:
             if chute.name in self.deployments:
                 continue
+            if chute.mode in COMMAND_MODES and chute.name not in self.command_times:
+                self.update_command(chute)
+                if chute.name not in self.command_times:
+                    continue
             if (
                 chute.mode == "altitude"
                 and (self.apogee is not None or self.descending_start)
                 and self.state[2] <= chute.deploy_altitude_m + 1e-8
             ):
-                self.altitude_times.setdefault(chute.name, self.t)
+                self.command_times.setdefault(chute.name, self.t)
             if chute.name == "main" and "primary" not in self.deployments:
                 continue
             if self.t >= self.due(chute) - 1e-9:
@@ -348,6 +450,12 @@ class _Flight:
                 self.event(
                     "deployment" if chute.name == "primary" else "main_deployment", self.t, self.state
                 )
+                if chute.name == "primary" and self.separation_enabled:
+                    from .separation import release_payload
+
+                    release_payload(self)
+                    if self.release_state is not None or self.upper_release_state is not None:
+                        self.post_release_state = self.state.copy()
 
     def next_boundary(self):
         candidates = [self.end]
@@ -360,7 +468,11 @@ class _Flight:
                 if finish > self.t + 1e-9:
                     candidates.append(finish)
             elif chute.name == "primary" or "primary" in self.deployments:
-                scheduled = self.due(chute)
+                scheduled = (
+                    min(self.command_timer, self.height_command_time)
+                    if chute.mode in COMMAND_MODES and chute.name not in self.command_times
+                    else self.due(chute)
+                )
                 if scheduled > self.t + 1e-9:
                     candidates.append(scheduled)
         return min(candidates)
@@ -375,6 +487,8 @@ class _Flight:
             return "rail"
         if inflating:
             return "inflation"
+        if self.deployments and self.apogee is None and not self.descending_start and self.state[5] > 0:
+            return "recovery_ascent"
         if self.deployments or (self.apogee is not None and not self.chutes):
             return "descent"
         if self.apogee is not None:
@@ -414,12 +528,23 @@ class _Flight:
         ):
             add("recovery_trigger", lambda ti, yi: yi[2] - (self.peak_z - 0.01), -1)
         if self.airborne and not self.descending_start and self.apogee is None:
-            add("apogee", lambda ti, yi: yi[5], -1)
+            if self.sensor is None and self.armed_for_ascent():
+                # Both crossings of a near-apex height can fall in one step.
+                # Stop at the first of reaching height or losing upward speed.
+                # A one-second scale converts velocity to a distance; only the
+                # sign matters. np.maximum also handles the fixed solver's batch.
+                add(
+                    "ascent_or_apogee",
+                    lambda ti, yi: np.maximum(yi[2] - self.ascent_threshold, -yi[5]),
+                    1,
+                )
+            else:
+                add("apogee", lambda ti, yi: yi[5], -1)
         for chute in self.chutes:
             if (
                 chute.name not in self.deployments
                 and chute.mode == "altitude"
-                and chute.name not in self.altitude_times
+                and chute.name not in self.command_times
                 and (self.apogee is not None or self.descending_start)
                 and self.state[2] > chute.deploy_altitude_m
             ):
@@ -481,6 +606,23 @@ class _Flight:
         if self.fast and not self.fixed and self.q["method"] == "RK45":
             sol.sol = batch_dense(sol.sol)
         return sol
+
+    def scan_height(self, sol, names):
+        """Consume frames only after a step-size retry can no longer discard the segment."""
+        if (self.sensor is None or self.confirmation_time is not None
+                or "primary" in self.command_times or self.apogee is not None or self.descending_start):
+            return False
+        unlock = self.motor.burnout_time
+        if not self.rail_exited:
+            exiting = "rail_exit" in names and len(sol.t_events[names.index("rail_exit")])
+            unlock = max(unlock, float(sol.t[-1])) if exiting else math.inf
+        hit = self.sensor.scan(sol, unlock, on_rail=not self.rail_exited)
+        if hit is None or hit >= float(sol.t[-1]) - 8*math.ulp(max(1., float(sol.t[-1]))):
+            return False
+        from .trigger_sensor import clip_segment
+
+        clip_segment(sol, hit)
+        return True
 
     def solve(self, target, phase, on_rail, functions, names):
         calls = 0
@@ -546,6 +688,17 @@ class _Flight:
                 retries += 1
                 self.period_retries += 1
                 continue
+            if self.scan_height(sol, names):
+                hit = float(sol.t[-1])
+                i = np.searchsorted(times, hit, side="left")
+                value = sol.y[:, -1]
+                last = (self.fast(hit, value, True) if self.fast and not on_rail
+                        else self.dynamics.evaluate(hit, value, on_rail, True))
+                times = np.r_[times[:i], hit]
+                values = np.column_stack((values[:, :i], value))
+                details = details[:i] + [last]
+                if rotational:
+                    frequency = max(self.diag.max_frequency, max(d["natural_frequency"] for d in details))
             self.friction_nodes += len(getattr(sol, "friction_nodes_s", ()))
             self.diag.max_frequency = frequency
             if rotational:
@@ -564,17 +717,31 @@ class _Flight:
             self.state[6:9] = details[-1]["axis"]
         self.state[9:12] -= np.dot(self.state[9:12], self.state[6:9]) * self.state[6:9]
         triggered = next((names[i] for i, ts in enumerate(sol.t_events) if len(ts)), None)
+        if (triggered is None and self.sensor is not None and self.sensor.confirmed_at == self.t
+                and self.armed_for_ascent()):
+            # A confirmed frame is an event even a few ulps after a motor knot.
+            triggered = "ascent_altitude"
+        if triggered == "ascent_or_apogee":
+            triggered = "ascent_altitude" if self.state[5] > 1e-8 else "apogee"
         if triggered == "clearance":
             self.airborne = True
         elif triggered == "failed_ascent":
             self.failed_ascent = True
             return True
         elif triggered and triggered.startswith("altitude_"):
-            self.altitude_times[triggered[9:]] = self.t
+            self.command_times[triggered[9:]] = self.t
+        elif triggered == "ascent_altitude":
+            self.confirm_height()
         elif triggered:
             self.event(triggered, self.t, self.state)
             if triggered == "rail_exit":
                 self.rail_exited = True
+                # next_boundary coalesces knots within 1 ns. If rail exit is
+                # just before burnout, latch the command at the later instant.
+                if (self.chutes and self.chutes[0].mode in COMMAND_MODES
+                        and self.t < self.motor.burnout_time <= min(self.t + 1e-9, self.end)
+                        and not self.stop_at_rail_exit):
+                    self.t = self.motor.burnout_time
             elif triggered == "apogee":
                 self.apogee = self.t
                 self.peak_z = float(self.state[2])
@@ -651,6 +818,10 @@ class _Flight:
                 ]
             )
             for ti, value, guided in sample_states(sample_times, self.segments, self.rail):
+                # Dense segments end on the pre-impulse state. Use the right-hand
+                # velocity here to match the already reduced mass of the carrier.
+                if self.post_release_state is not None and ti == self.deployments["primary"]:
+                    value = self.post_release_state
                 d = self.dynamics.evaluate(float(ti), value, guided, True)
                 estimate = d["coefficients"].drag
                 mass = d["mass"]
@@ -806,6 +977,29 @@ class _Flight:
                     prefix + "_" + suffix
                 )
         summary["deployment_apogee_offset_s"] = self.deployment_offset(summary["deployment_time_s"])
+        if self.separation_enabled:
+            summary.update(liftoff_time_s=self.lift, initial_mass_kg=self.start["mass"].mass_kg)
+        if self.chutes and self.chutes[0].mode in COMMAND_MODES:
+            detected = None if self.lift is None else self.lift + self.p["recovery"]["liftoff_delay_s"]
+            summary.update(
+                liftoff_detected_time_s=detected if detected is not None and detected <= self.t else None,
+                recovery_confirmation_time_s=self.confirmation_time,
+                recovery_confirmation_altitude_m=self.confirmation_altitude,
+                recovery_filtered_height_m=self.sensor.reading if self.sensor else None,
+                recovery_sample_count=self.sensor.count if self.sensor else 0,
+                recovery_sample_noise_m=self.sensor.sigma if self.sensor else 0.0,
+                recovery_trigger_time_s=self.command_times.get("primary"),
+                recovery_trigger_altitude_m=self.trigger_altitude,
+                recovery_trigger_reason=self.trigger_reason,
+            )
+            if self.sensor and self.sensor.inertial is not None:
+                summary['recovery_inertial_skew_s'] = self.sensor.inertial.skew
+                summary.update(('recovery_'+k, v) for k, v in self.sensor.accelerometer.diagnostics().items())
+            if self.sensor and self.sensor.confirmed_at is not None:
+                summary.update(recovery_threshold_m=self.sensor.decision_threshold,
+                               recovery_compensation_m=self.sensor.decision_compensation,
+                               recovery_pressure_error_m=self.sensor.decision_error,
+                               recovery_elapsed_s=self.sensor.confirmed_at - self.sensor.detected)
         return summary
 
     def deployment_offset(self, deployed):
@@ -845,9 +1039,21 @@ class _Flight:
         ):
             self.warnings.append("马赫数超过2，几何阻力关联式外推，未验证该速度范围。")
         if self.models.recovery.mode != "none" and not self.deployments and self.landed:
-            self.warnings.append("落地前未满足开伞条件。")
+            if self.trigger_reason is None and self.confirmation_time is not None:
+                self.warnings.append("定高已确认，落地时额外滤波延迟尚未结束，未发出开伞指令。")
+            elif self.trigger_reason is None:
+                self.warnings.append("落地前未满足开伞条件。")
+            elif "primary" not in late:
+                self.warnings.append("首伞已触发，落地时尚未部署。")
         stable = self.diag.minimum_margin > 0
         summary = self.summary(late)
+        # Resolve both stages before checking any user-defined altitude limits.
+        # The primary flight's events and trajectory remain section-specific.
+        recovery = dict(summary=summary, warnings=self.warnings, **observed)
+        if self.separation_enabled:
+            from .separation import attach_payload
+
+            attach_payload(self, recovery, observation_times)
         from .validity import assess, messages
         from .risk import assess_flight
 
@@ -880,8 +1086,8 @@ class _Flight:
             self.warnings.insert(
                 0, "OpenRocket 23.09 实验性兼容模式。软件间的一致程度不能代表实飞精度。"
             )
-        return dict(
-            **observed,
+        result = dict(
+            **recovery,
             physics=self.physics,
             calc_path="compiled" if self.used_compiled else "python",
             solver_id="+".join(self.solvers) or "none",
@@ -896,16 +1102,21 @@ class _Flight:
             statically_stable=stable,
             drag_model=getattr(self.models.aerodynamics, "mode", "custom"),
             attitude_mode=self.p["attitude"]["mode"],
-            summary=summary,
             assessment=assessment,
             samples=samples,
             events=self.events,
             phases=self.phases,
-            warnings=self.warnings,
             nfev=self.nfev,
             east_m=float(self.state[0]) if self.landed else None,
             north_m=float(self.state[1]) if self.landed else None,
         )
+        if self.sensor is not None and self.sensor.samples is not None:
+            result["sensor_samples"] = self.sensor.samples
+        if self.separation_enabled:
+            from .recovery_metrics import attach_metrics
+
+            attach_metrics(self.p, result)
+        return result
 
 
 class _Diagnostics:
@@ -943,6 +1154,11 @@ class _Diagnostics:
             ),
         )
         stats["duration_s"] += float(times[-1] - times[0])
+        if (rotational and t < self.dynamics.motor.burnout_time
+                and (self.p.get("separation", {}).get("enabled") or self.p["recovery"]["mode"] in COMMAND_MODES)):
+            from .preflight import record_boost_axis
+
+            record_boost_axis(stats, times, values, self.dynamics.motor.burnout_time)
         peak_q = max(details, key=lambda d: d["q"])
         if peak_q["q"] > self.max_q:
             self.max_q = peak_q["q"]

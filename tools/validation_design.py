@@ -15,7 +15,7 @@ import numpy as np
 from scipy.stats import qmc
 
 from rocket.models import build_models
-from rocket.project import validate_project
+from rocket.project import COMMAND_DEFAULTS, validate_project
 from tools.rules_dataset import ROOT, DATA, digest, write_json, verify_fingerprint
 
 DEST=ROOT/'validation/rules_v3'
@@ -64,8 +64,12 @@ def recreate(name, *, seed=None):
     for i,(shape,count) in enumerate(levels):
         x=list(map(float,geometry[i]))
         base=wind_project(2.,0.)
-        # V3 archives predate the explicit profile selector.
-        if name in SEEDS:base['attitude'].pop('physics',None)
+        # V3 archives predate the profile selector and optional separation.
+        if name in SEEDS:
+            base['attitude'].pop('physics',None)
+            del base['separation']
+            for key in COMMAND_DEFAULTS:
+                del base['recovery'][key]
         # Freeze the historical advisory metadata as well as physical inputs.
         # This presentation-only field was changed after data collection.
         for rule in base['site_rules']['rules']:

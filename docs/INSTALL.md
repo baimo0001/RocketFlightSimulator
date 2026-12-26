@@ -6,27 +6,27 @@
 
 ## 选对下载包
 
-从 [3.1.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0)下载一个 ZIP 和 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/SHA256SUMS.txt)。在 Mac 的苹果菜单中打开“关于本机”，看芯片或处理器名称。
+从 [3.2.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.2.0)下载一个 ZIP 和 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/SHA256SUMS.txt)。在 Mac 的苹果菜单中打开“关于本机”，看芯片或处理器名称。
 
 | 本机 | 下载 |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-Windows-v3.1.0.zip) |
-| Apple M 系列 | [Mac arm64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-arm64-v3.1.0.zip) |
-| Intel Mac | [Mac x86_64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-x86_64-v3.1.0.zip) |
+| Windows x64 | [Windows ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-Windows-v3.2.0.zip) |
+| Apple M 系列 | [Mac arm64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-arm64-v3.2.0.zip) |
+| Intel Mac | [Mac x86_64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-x86_64-v3.2.0.zip) |
 
 ### 核对文件
 
 在下载目录打开终端，计算原始 ZIP 的 SHA-256。Windows 可在 PowerShell 中使用 [Get-FileHash](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.utility/get-filehash)。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v3.1.0.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v3.2.0.zip
 ```
 
 Mac 在“终端”中执行对应芯片的一行。
 
 ```sh
-shasum -a 256 RocketFlightSimulator-macOS-arm64-v3.1.0.zip
-shasum -a 256 RocketFlightSimulator-macOS-x86_64-v3.1.0.zip
+shasum -a 256 RocketFlightSimulator-macOS-arm64-v3.2.0.zip
+shasum -a 256 RocketFlightSimulator-macOS-x86_64-v3.2.0.zip
 ```
 
 与清单中**同名 ZIP** 的 64 位十六进制值逐字核对，字母大小写可忽略。若不一致，停止使用这份文件，从发布页重新下载。摘要一致只能说明与清单所列文件相符。
@@ -34,7 +34,7 @@ shasum -a 256 RocketFlightSimulator-macOS-x86_64-v3.1.0.zip
 ### 首次打开
 
 - **Windows**　完整解压，进入 `RocketFlightSimulator` 目录并运行 `RocketFlightSimulator.exe`。程序未签名。请保留 `_internal`、`examples` 和 `docs` 等同级目录。需要桌面入口时可为程序创建快捷方式。
-- **macOS**　解压后打开 `RocketFlightSimulator.app`。两个包均为临时签名，未经 Apple 公证，发布验证时两台 Mac 的 Gatekeeper 评估均拒绝放行。如遇拦截，请先核对来源和摘要，再参阅 [Apple 的 App 安全说明](https://support.apple.com/zh-cn/102445)。无法确认来源时请勿打开。
+- **macOS**　解压后打开 `RocketFlightSimulator.app`。两个包均为临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。如遇拦截，请先核对来源和摘要，再参阅 [Apple 的 App 安全说明](https://support.apple.com/zh-cn/102445)。无法确认来源时请勿打开。
 
 看到“火箭设计”“发动机与配置”“飞行仿真”三个工作区后，可以直接[运行启动演示](USAGE.md)。项目、报告和修改过的示例请保存到应用目录以外。
 
@@ -44,6 +44,8 @@ Windows 程序旁边有 `examples`。在 Mac 的访达中，按住 Control 点�
 
 | 文件 | 练习 |
 | --- | --- |
+| [上升定高侧面开伞](../examples/上升定高侧面开伞.json) · [起飞定时顶部开伞](../examples/起飞定时顶部开伞.json) · [双段分离回收](../examples/双段分离回收.json) | 在[分离回收页](SEPARATION.md)比较触发与各段轨迹。 |
+| [首飞标定](../examples/首飞标定/) · [六面标定示例](../examples/传感器标定/六面示例.csv) | 用合成记录练习传感器校正和门限反算。 |
 | [教学演示.json](../examples/教学演示.json) | 打开旧项目，复核事件时间。参数与启动演示有差别。 |
 | [半椭圆双伞.json](../examples/半椭圆双伞.json) | 区分首伞和主伞触发事件。 |
 | [抛物线收缩段.json](../examples/抛物线收缩段.json) | 核对变直径箭身与尾翼位置。 |
@@ -66,7 +68,7 @@ Windows 程序旁边有 `examples`。在 Mac 的访达中，按住 Control 点�
 
 ## 从源码运行
 
-下载[发布的源码包](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-Source-v3.1.0.zip)或使用仓库检出的源码。在含 `app.py` 和 `requirements.txt` 的目录打开终端。下例使用 Python 3.12，图形界面还需要 Tk。
+下载[发布的源码包](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-Source-v3.2.0.zip)或使用仓库检出的源码。在含 `app.py` 和 `requirements.txt` 的目录打开终端。下例使用 Python 3.12，图形界面还需要 Tk。
 
 **Windows PowerShell**
 

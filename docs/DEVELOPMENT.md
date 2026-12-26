@@ -28,7 +28,7 @@
 在源码根目录运行。没有桌面会话时，可执行与推送工作流相同的非界面回归。下面两条命令在安装开发依赖并构建扩展后运行。
 
 ```sh
-python -m pytest -q tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py
+python -m pytest -q tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py --ignore=tests/test_port_ui.py --ignore=tests/test_ui_performance.py
 python validate_matrix.py
 ```
 

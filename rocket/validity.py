@@ -16,6 +16,7 @@ FLAG_LABELS = {
     'small_angle_extrapolation': '自由飞行最大攻角超过10°',
     'subsonic_range_exceeded': '最大马赫数达到0.8',
     'nonpositive_static_margin': '静稳定裕度非正',
+    'boost_axis_down': '助推段箭体头部曾朝下，请优先复核姿态稳定性',
     'altitude_range_exceeded': '超出大气高度范围',
     'no_rail_exit': '没有离轨记录',
     'low_rail_speed': '离轨速度低于15 m/s',
@@ -67,6 +68,13 @@ def assess(summary, status, attitude_mode, altitude_exceeded=False, project=None
     if margin is not None and margin <= 0:
         rules.append(dict(id='nonpositive_static_margin', category='safety', metric='minimum_static_margin_cal',
                           value=margin, severity='fail', threshold=0., operator='<=', message='最小静稳定裕度非正'))
+    # The axis crossing the horizontal is a geometric observation only.
+    # Neither the air-relative angle of attack nor the roll angle defines it.
+    tilt = summary.get('phase_metrics', {}).get('free', {}).get('boost_axis_tilt_deg')
+    if attitude_mode == 'B' and tilt is not None and tilt > 90.:
+        rules.append(dict(id='boost_axis_down', category='safety', metric='boost_axis_tilt_deg',
+                          value=tilt, severity='warning', threshold=90., operator='>',
+                          message=FLAG_LABELS['boost_axis_down']))
     active = [r for r in rules if r['severity'] in ('warning', 'fail')]
     model_flags = [r['id'] for r in active if r['category']=='scope' and r['severity']=='fail' and r not in calibration]
     scope_flags = [r['id'] for r in active if r['category']=='scope']

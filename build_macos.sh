@@ -30,7 +30,7 @@ export MPLBACKEND=TkAgg
     --target-architecture "$arch" --osx-bundle-identifier io.github.baimo0001.rocketflightsimulator \
     --hidden-import matplotlib.backends.backend_pdf --hidden-import matplotlib.backends.backend_svg \
     --hidden-import matplotlib.backends.backend_ps --hidden-import matplotlib.backends.backend_pgf \
-    --add-data 'examples:examples' --collect-data jsonschema_specifications --add-data 'build/user-manual/docs:docs' \
+    --add-data 'examples:examples' --collect-data jsonschema_specifications --collect-data scipy.stats --add-data 'build/user-manual/docs:docs' \
     --add-data 'build/user-manual/README.md:.' --add-data 'LICENSE:.' --add-data 'build/user-manual/CHANGELOG.md:.' --add-data 'THIRD_PARTY_NOTICES.md:.' \
     --add-data 'build/plot-index:rocket/assets/mpl' --add-data 'rocket/assets:rocket/assets' app.py
 

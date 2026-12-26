@@ -15,6 +15,7 @@ import numpy as np
 
 from .dispersion_stats import valid_landings, numerical_landings, summarize_trials
 from .report import _figure_class
+from .recovery_metrics import event_rate, sampling_description
 from .notice_rates import channels, table_rows, csv_rows, from_landings, wind_message
 
 
@@ -117,12 +118,13 @@ def _scatter(ax, result, landed):
     # Keep extremely large but finite dimensions representable in Matplotlib.
     axis_unit = 10.0 ** int(log10(extent)) if extent > 1e100 else 1.0
     unit_label = "m" if axis_unit == 1.0 else f"{axis_unit:.0e} m"
+    is_split = any('upper_status' in r for r in result['trials'])
     if landed:
         for state,color,label in [('low',_COLOR,'低敏感度'),('high','#c1660a','高敏感度'),('unassessed','#6e7685','未评估')]:
             subset=[r for r in landed if (r.get('assessment') or {}).get('error_risk','unassessed')==state]
             if subset:
                 ax.scatter([row["east_m"]/axis_unit for row in subset],[row["north_m"]/axis_unit for row in subset],
-                           s=15,alpha=.68,color=color,label=f'{label}（{len(subset)}）')
+                           s=15,alpha=.68,color=color,label=('下段 · ' if is_split else '')+f'{label}（{len(subset)}）')
         extrapolated=[r for r in landed if (r.get('assessment') or {}).get('calibration_state')=='outside']
         if extrapolated:
             ax.scatter([r['east_m']/axis_unit for r in extrapolated],[r['north_m']/axis_unit for r in extrapolated],
@@ -133,6 +135,12 @@ def _scatter(ax, result, landed):
     if diagnostic:
         ax.scatter([r['east_m']/axis_unit for r in diagnostic],[r['north_m']/axis_unit for r in diagnostic],
                    marker='x',s=22,color='#b53333',label=f'模型越界诊断落点（{len(diagnostic)}）')
+    for key, label, marker, color in (('upper','上段','s','#c57828'), ('payload','滑翔机','^','#719c23')):
+        children = [r for r in result['trials'] if r.get(key+'_status') == 'landed']
+        if children:
+            ax.scatter([r[key+'_east_m']/axis_unit for r in children],
+                       [r[key+'_north_m']/axis_unit for r in children],
+                       marker=marker, s=18, alpha=.65, color=color, label=f'{label}（{len(children)}）')
     ax.scatter(0, 0, marker="^", s=55, zorder=4, color="#243c51", label="发射点")
     for ellipse, color, style, name in (
             (summary['all_landings']['ellipse'], '#b53333', '--', '全部数值落点'),
@@ -158,7 +166,8 @@ def _scatter(ax, result, landed):
                 [bounds[k]/axis_unit for k in ('north_min_m','north_min_m','north_max_m','north_max_m','north_min_m')],
                 color='#636b76',linestyle=':',label='全部数值落点范围（100%）')
     selection=summary['selection']
-    ax.set_title('落点散布\n有效比例 '+_display(selection['valid_fraction_completed'],'.1%')+
+    title = '各段落点散布（椭圆和范围仅计首伞段）' if summary.get('recovery_stats') else '落点散布'
+    ax.set_title(title+'\n有效比例 '+_display(selection['valid_fraction_completed'],'.1%')+
                  f"（{len(landed)}/{summary['counts']['completed']} 次已完成）")
     for zone in summary["risks"]:
         center = (zone["east_m"] / axis_unit, zone["north_m"] / axis_unit)
@@ -166,6 +175,17 @@ def _scatter(ax, result, landed):
                             alpha=0.35, edgecolor="#a22b2b", label=zone["name"]))
     ax.set(xlabel=f"东向距离 / {unit_label}", ylabel=f"北向距离 / {unit_label}", aspect="equal")
     ax.autoscale_view()
+    # Preserve equal scales without collapsing a calm or unidirectional
+    # cloud to a single pixel when one coordinate is round-off noise.
+    x0, x1 = ax.get_xlim()
+    y0, y1 = ax.get_ylim()
+    width, height = x1-x0, y1-y0
+    if height < .55*width:
+        center = (y0+y1)/2
+        ax.set_ylim(center-.275*width, center+.275*width)
+    elif width < .55*height:
+        center = (x0+x1)/2
+        ax.set_xlim(center-.275*height, center+.275*height)
     for label in ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), fontsize=8).get_texts():
         label.set_parse_math(False)
     ax.grid(alpha=0.25)
@@ -274,6 +294,20 @@ def _summary_html(result):
           counts["failed"], counts["non_landed"], counts["invalid_model"])],
     )
     output = f"<h2>试验状态</h2><p>{completed_title} · 随机种子 {result['config']['seed']}</p>{count_table}"
+    if sampling := sampling_description(result.get('project', {})):
+        output += '<p>' + html.escape(sampling) + '</p>'
+    if stats := summary.get('recovery_stats'):
+        def metric(key):
+            value = stats.get(key)
+            return '—' if value is None else f'{value:.3f}'
+        output += '<h2>分离回收</h2>' + _table(
+            ('试验数', '平均最高点 / m', '最高点标准差 / m', '平均绝对误差 / m', '最远漂移均值 / m', '最大开伞载荷均值 / N', '未开伞', '定时兜底'),
+            [(stats['count'], metric('mean_height_m'), metric('height_std_m'), metric('mean_error_m'), metric('mean_drift_m'),
+              metric('mean_load_n'), event_rate(stats, 'miss'), event_rate(stats, 'fallback'))])
+        output += (f"<p>漂移统计 {stats['drift_count']} 次，载荷统计 {stats['load_count']} 次。"
+                   "最高点与最远漂移均取箭体各段最大值。下方落点椭圆仅含首伞段。</p>")
+        if stats.get('over_3m_fraction') is not None:
+            output += f"<p>最高点与目标相差超过 3 m 的比例为 {event_rate(stats, 'over_3m')}。</p>"
     from .compatibility import LABELS
     model=result.get('project',{}).get('attitude',{}).get('physics','standard')
     output+='<p>物理模型 · '+LABELS.get(model,'未知')+'</p>'
@@ -466,6 +500,11 @@ def _geographic_features(result):
         kind='landing' if row['valid'] else 'diagnostic'
         add_point(f"试验 {row['index']}"+('（越界诊断）' if not row['valid'] else ''), kind,
                   row["east_m"], row["north_m"], index=row["index"],valid=row['valid'])
+    for row in result['trials']:
+        for key, label in (('upper','上段'), ('payload','滑翔机')):
+            if row.get(key+'_status') == 'landed':
+                add_point(f"试验 {row['index']} · {label}", key, row[key+'_east_m'], row[key+'_north_m'],
+                          index=row['index'])
     summary=_with_population(result)
     for ellipse, kind, name in ((summary['ellipse'],'ellipse','有效样本95%椭圆（条件统计）'),
                                (summary['all_landings']['ellipse'],'all_ellipse','全部数值落点95%椭圆'),
@@ -552,7 +591,7 @@ const span = Math.max(xMax - xMin, yMax - yMin, 0.00005) * 1.2;
 const width = span * 1.35;
 const initial = [(xMin + xMax - width) / 2, (yMin + yMax - span) / 2, width, span];
 const ns = 'http://www.w3.org/2000/svg';
-const colors = {launch:'#243c51', landing:'#087f8c', diagnostic:'#b53333', center:'#b27626', ellipse:'#b27626', all_ellipse:'#b53333', all_bounds:'#636b76', risk:'#b53333'};
+const colors = {upper:'#c57828', payload:'#719c23', launch:'#243c51', landing:'#087f8c', diagnostic:'#b53333', center:'#b27626', ellipse:'#b27626', all_ellipse:'#b53333', all_bounds:'#636b76', risk:'#b53333'};
 for (const {coords, xy, properties} of points) {
   const dot = xy.length === 1;
   const item = document.createElementNS(ns, dot ? 'circle' : 'polyline');
@@ -593,6 +632,10 @@ def _map_html(result, geographic):
     config = result["config"]
     longitude, latitude = config["longitude_deg"], config["latitude_deg"]
     name = html.escape(result["project"]["name"])
+    kinds = {feature['properties']['kind'] for feature in geographic['features']}
+    extra = ''.join(f'<span style="border-color:{color}">{label}</span>'
+                    for key, label, color in (('upper','上段','#c57828'), ('payload','滑翔机','#719c23'))
+                    if key in kinds)
     payload = json.dumps(geographic, ensure_ascii=True, allow_nan=False)
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     return f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -608,7 +651,7 @@ button{{margin-right:8px;padding:5px 12px}}.legend{{display:flex;flex-wrap:wrap;
 <p class="legend"><span style="border-color:#243c51">发射点</span>
 <span style="border-color:#087f8c">有效落点</span><span style="border-color:#b27626">质心及样本覆盖椭圆</span>
 <span style="border-color:#b53333">越界落点及全部样本椭圆</span><span style="border-color:#636b76">全部数值落点范围</span>
-<span style="border-color:#b53333">用户风险区</span></p>
+<span style="border-color:#b53333">用户风险区</span>{extra}</p>
 <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="经纬度落点图"></svg>
 <p><a href="https://www.openstreetmap.org/?mlat={latitude:.6f}&amp;mlon={longitude:.6f}#map=16/{latitude:.6f}/{longitude:.6f}">
 在 OpenStreetMap 查看发射点</a></p>
@@ -650,12 +693,34 @@ def export_dispersion(result, directory):
     (out / "result.json").write_text(json_text, encoding="utf-8")
     with (out / "trials.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
-        writer.writerow(_TRIAL_COLUMNS + _INPUT_COLUMNS)
+        trials, inputs = _TRIAL_COLUMNS, _INPUT_COLUMNS
+        if any('recovery_trigger_time_s' in r or 'peak_height_m' in r for r in result['trials']):
+            trials += ('liftoff_detected_time_s','recovery_confirmation_time_s','recovery_confirmation_altitude_m',
+                       'recovery_filtered_height_m','recovery_sample_count','recovery_sample_noise_m',
+                       'recovery_elapsed_s','recovery_compensation_m','recovery_threshold_m','recovery_pressure_error_m',
+                       'recovery_trigger_time_s','recovery_trigger_altitude_m','recovery_trigger_reason',
+                       'deployment_time_s','canopy_exit_airspeed_m_s','canopy_exit_q_pa','canopy_exit_flow_angle_deg',
+                       'peak_height_m','apogee_time_s','primary_apogee_m','primary_apogee_time_s',
+                       'target_error_m','max_drift_m',
+                       'max_opening_load_n','line_margin_n','bay_margin_n')
+            trials += tuple(part+'_'+field for part in ('upper','payload') for field in
+                            ('status','apogee_m','apogee_time_s','east_m','north_m','landing_time_s','landing_speed_m_s',
+                             'landing_energy_j','opening_load_estimate_n'))
+        if any('recovery_inertial_skew_s' in r for r in result['trials']):
+            trials += ('recovery_inertial_skew_s', 'recovery_accel_bias_m_s2')
+        if any('recovery_accel_errors_enabled' in r for r in result['trials']):
+            trials += ('recovery_accel_errors_enabled', 'recovery_accel_scale_pct',
+                       'recovery_accel_effective_scale_pct', 'recovery_accel_offset_mg',
+                       'recovery_accel_pad_zero', 'recovery_accel_pad_correction_m_s2',
+                       'recovery_accel_rest_error_m_s2')
+        inputs += tuple(key for key in ('inflation_time_offset_s','sensor_bias_m','burn_time_factor','static_pressure_cp_offset')
+                        if any(key in r['inputs'] for r in result['trials']))
+        writer.writerow(trials + inputs)
         for row in result["trials"]:
             fields={**(row.get('assessment') or {}),**row}
             fields.update({'grid_check_'+k:v for k,v in row.get('grid_check',{}).items()})
             fields.update({'reference_check_'+k:v for k,v in row.get('reference_check',{}).items()})
-            values = [fields.get(key) for key in _TRIAL_COLUMNS] + [row["inputs"].get(key) for key in _INPUT_COLUMNS]
+            values = [fields.get(key) for key in trials] + [row["inputs"].get(key) for key in inputs]
             writer.writerow([_csv_cell(value) for value in values])
 
     with (out / "model_sensitivity_by_angle.csv").open("w",encoding="utf-8-sig",newline="") as stream:

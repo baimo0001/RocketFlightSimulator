@@ -29,10 +29,13 @@ def _flight(project, motor, speed, cancel=None):
     from .model_sensitivity import annotate
     flight = integrate_flight(case, motor, {'skip_risk':True}, cancel=cancel, retain_samples=False)
     annotate(flight,reason='disabled')
-    return dict(wind_m_s=float(speed), distance_m=math.hypot(flight['east_m'], flight['north_m'])
-                if flight['east_m'] is not None else None,
+    summary = dict(flight['summary'])
+    distance = math.hypot(flight['east_m'], flight['north_m']) if flight['east_m'] is not None else None
+    if 'peak_height_m' in summary:
+        distance = summary['max_drift_m']
+    return dict(wind_m_s=float(speed), distance_m=distance,
                 status=flight['status'], passed=bool(flight['assessment']['overall_pass'] and flight['status']=='landed'),
-                assessment=flight['assessment'], **flight['summary'])
+                assessment=flight['assessment'], **summary)
 
 
 def _worker(speed):

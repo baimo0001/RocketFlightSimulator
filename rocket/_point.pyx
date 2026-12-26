@@ -10,6 +10,9 @@ include "_drag.pxi"
 include "_loads.pxi"
 
 
+PAYLOAD_SEPARATION = True
+
+
 cdef class Point:
     cdef double re,rn,ru
     cdef Wind wind
@@ -21,6 +24,7 @@ cdef class Point:
     cdef object coefficients
     cdef double scale, area, altitude, rho0, temperature, pressure
     cdef double nozzle, damp, jet, diameter, multiplier
+    cdef double removed, removed_center, removed_inertia
     cdef bint ref, compat, variable
 
     def __init__(self,d):
@@ -31,6 +35,10 @@ cdef class Point:
         self.wind=Wind(d.models.wind)
         self.recovery=Recovery(d)
         self.deployments=d.deployments
+        if d.p.get('separation', {}).get('enabled'):
+            self.removed=d.mass.removed
+            self.removed_center=d.mass.center
+            self.removed_inertia=d.mass.inertia
         self.coefficients=d.aero.coeffs(0.,0.,0.)
         self.scale=d.scale
         self.area=d.area
@@ -74,6 +82,17 @@ cdef class Point:
         cdef double q=.5*density*v*v, mach=v/sqrt(1.4*287.05287*temp)
         cdef MotorState mass=self.motor.at(t)
         cdef double m=mass.mass,cg=mass.cg,inertia=mass.inertia,flow=mass.flow
+        cdef double offset
+        if self.removed and 'primary' in self.deployments and t>=<double>self.deployments['primary']:
+            # Same retained CG and transverse inertia as SeparatingMass.subtract.
+            m-=self.removed
+            if not m>0.:
+                raise ProjectError('分离后箭体质量必须为正。')
+            offset=cg-self.removed_center
+            cg+=self.removed*offset/m
+            inertia=inertia-self.removed_inertia-self.removed*offset*offset*mass.mass/m
+            if not (0.<=cg<=self.motor.length and inertia>0.):
+                raise ProjectError('分离后箭体重心或惯量无效，请核对部件表与分离物的质量和位置。')
         cdef double thrust=mass.thrust,cd=self.drag.total(mach,density,v,temp,thrust>0.)
         if norm<=1.e-15:a,b,c=0.,0.,1.
         else:a,b,c=a/norm,b/norm,c/norm
@@ -93,7 +112,8 @@ cdef class Point:
         cdef bint adjacent=False
         cdef Loads load
         ratio=None
-        if self.deployments:
+        # A replay query before separation must see the intact force law too.
+        if self.deployments and (not self.removed or t+1.e-10>=<double>self.deployments['primary']):
             chute=self.recovery.cda(t)
             if not summary:
                 factor=-.5*density*((0. if self.compat else self.scale*cd*self.area)+chute)*v

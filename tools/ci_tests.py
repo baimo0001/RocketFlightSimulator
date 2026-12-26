@@ -22,7 +22,8 @@ def main():
     core = unittest.TestSuite()
     gui = []
     for test in cases(found):
-        if test.id().startswith(('test_gui.', 'test_dispersion_gui.', 'test_calibration_gui.')):
+        if test.id().startswith(('test_gui.', 'test_dispersion_gui.', 'test_calibration_gui.',
+                                 'test_port_ui.', 'test_ui_performance.')):
             gui.append(test.id())
         else:
             core.addTest(test)

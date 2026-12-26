@@ -28,7 +28,7 @@ METRICS = {
     'max_alpha_all_deg': ('全程最大攻角（含导轨及回收段）', '°'),
     'max_mach': ('最大马赫数', ''),
     'max_dynamic_pressure_pa': ('最大动压', 'Pa'),
-    'launch_thrust_weight_ratio': ('平均推力/起飞重量', ''),
+    'launch_thrust_weight_ratio': ('平均推重比（平均推力/起飞重量）', ''),
     'liftoff_thrust_weight_ratio': ('离地瞬时推重比', ''),
     'deployment_speed_m_s': ('首伞开伞地速', 'm/s'),
     'deployment_airspeed_m_s': ('首伞开伞空速', 'm/s'),
@@ -226,23 +226,44 @@ def display_notice(text):
 
 def rule_lines(assessment):
     lines = ['场地规则 · '+assessment['profile_name'], assessment['profile_notice']]
+    return lines + rule_details(assessment['rules'])
+
+
+def rule_details(rules):
+    """Show the strongest active severity once per check, including user rules."""
+    lines = []
     labels = {'pass': '通过', 'warning': '提示', 'fail': '越界', 'unavailable': '未取得'}
     categories={'scope':'适用范围','safety':'安全','error_warning':'误差预警'}
     rank={'unavailable':0,'pass':1,'warning':2,'fail':3}
     strongest={}
-    for row in assessment['rules']:
+    for row in rules:
         if row['category']=='model_sensitivity':
             continue  # Both deltas are shown together in the paired summary.
         key=(row['category'],row['metric'],row['message'])
         if key not in strongest or rank[row['severity']]>rank[strongest[key]['severity']]:strongest[key]=row
+    labels_by_metric={**METRICS,'max_opening_load_n':('最大开伞载荷','N'),'error_score_apogee_label':('最高点差异预警分数',''),
+                      'error_score_landing_label':('二维落点差异概率',''),
+                      'boost_axis_tilt_deg':('助推段箭轴最大偏角（相对竖直向上）','°')}
     for row in strongest.values():
         if row['metric']=='error_assessment':
             lines.append(f"适用范围 · {labels[row['severity']]} · {row['message']}")
             continue
-        labels_by_metric={**METRICS,'error_score_apogee_label':('最高点差异预警分数',''),
-                          'error_score_landing_label':('二维落点差异概率','')}
         label, unit = labels_by_metric.get(row['metric'], (row['metric'], ''))
         value = '未取得' if row['value'] is None else f"{row['value']:.4g} {unit}".strip()
         threshold = '' if row.get('threshold') is None else f"，触发 {row.get('operator', '>')} {row['threshold']:.4g}"
         lines.append(f"{categories.get(row['category'],row['category'])} · {labels[row['severity']]} · {label} {value}{threshold} · {row['message']}")
     return lines
+
+
+def ascent_profile():
+    """Separate example profile. Retain airspeed warnings pending measured limits."""
+    profile = default_profile()
+    profile.update(name='上升段开伞与分离回收示例',
+                   notice='开伞空速沿用通用示例警戒值，须按实测承载能力复核。'
+                          '不按距最高点的时间判定上升段开伞。')
+    for rule in profile['rules']:
+        if rule['metric'] == 'deployment_apogee_offset_s':
+            rule['enabled'] = False
+        elif rule['metric'] == 'deployment_airspeed_m_s':
+            rule['message'] = '上升开伞空速较高，请核对伞绳、连接点及舱体实测允许载荷'
+    return profile

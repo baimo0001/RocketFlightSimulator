@@ -12,12 +12,15 @@ _PARAMETERS = {
     "wind_east_m_s": "向东风速",
     "wind_north_m_s": "向北风速",
     "thrust_factor": "推力系数",
+    "burn_time_factor": "燃时倍率（总冲不变）",
+    "static_pressure_cp_offset": "静压系数偏差 ΔCp",
     "mass_factor": "质量系数",
     "density_factor": "空气密度系数",
     "tilt_east_deg": "东向导轨倾角",
     "tilt_north_deg": "北向导轨倾角",
     'wind_shear_exponent':'风切指数','gust_sigma_m_s':'阵风标准差',
     'temperature_offset_k':'温度偏差','cg_shift_m':'重心偏差','cd_factor':'轴向阻力倍率',
+    'sensor_bias_m':'触发高度传感器偏差','inflation_time_offset_s':'首伞充气时间偏差',
     'deployment_delay_offset_s':'开伞延时偏差','parachute_factor':'降落伞 CdA 倍率',
     'thrust_tilt_east_deg':'东向推力偏角','thrust_tilt_north_deg':'北向推力偏角',
 }
@@ -249,7 +252,10 @@ def summarize_trials(rows, config):
             damping[law]=dict(count=len(selected), **{
                 k:float(np.mean([r[k] for r in selected])) if selected else None
                 for k in ('east_m','north_m')})
+    from .recovery_metrics import recovery_statistics
+    recovery = recovery_statistics(rows)
     return {
+        **({'recovery_stats': recovery} if recovery else {}),
         'radial_contour':radial_contour(all_points, config.get('seed',0),
             bootstrap=config.get('sampling','random')=='random' and not config.get('auto_stop',False)),
         'damping_groups':damping,

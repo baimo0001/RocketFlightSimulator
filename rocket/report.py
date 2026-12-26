@@ -4,14 +4,212 @@ import html
 import json
 from pathlib import Path
 from .project import save_project
+from .recovery_metrics import accel_description, altimeter_samples
 from . import APP_NAME
 
 EVENT_LABELS = {'ignition':'点火', 'liftoff':'起飞', 'rail_exit':'离轨', 'burnout':'燃尽',
+                'recovery_threshold_confirmed':'定高确认', 'recovery_trigger_command':'首伞触发', 'separation':'分离',
+                'upper_apogee':'上段最高点', 'upper_landing':'上段落地',
+                'payload_apogee':'滑翔机最高点', 'payload_landing':'滑翔机落地',
                 'apogee':'最高点', 'recovery_trigger':'回收计时开始', 'deployment':'首伞开伞', 'main_deployment':'主伞开伞', 'landing':'落地', 'model_limit':'模型高度上限'}
 STATUS_LABELS = {'landed':'已落地', 'apogee':'已到达最高点', 'truncated':'仿真截断', 'no_liftoff':'未起飞', 'failed_ascent':'起飞失败',
                  'no_rail_exit':'未离轨', 'rail_exit':'已离轨', 'model_limit':'达到模型上限'}
 STRUCTURE_LABELS = {'missing':'缺少压力输入，未计算', 'pass':'给定载荷下通过简化校核',
                     'fail':'简化校核不通过', 'not_applicable':'不满足薄壁假设，未计算'}
+RECOVERY_LAYOUTS = {'side':'侧面开伞', 'top':'顶部开伞', 'split':'分离开伞'}
+_TRIGGERS = {'ascent_altitude':'上升定高', 'liftoff_timer':'起飞后定时', 'fallback_timer':'定时兜底'}
+
+
+def report_events(flight):
+    """Merge child events for display/export; leave the primary event record intact."""
+    events = flight['events']
+    extra = []
+    for key in ('upper', 'payload'):
+        child = flight.get(key)
+        if not child or child.get('release_time_s') is None or not child.get('samples'):
+            continue
+        for name in ('apogee', 'landing'):
+            time = child.get(name + '_time_s')
+            if time is None or time < child['release_time_s']:
+                continue  # A shared pre-release peak already appears on the primary.
+            # Child dense output explicitly includes these two solver event times.
+            sample = next((s for s in child['samples'] if s['time_s'] == time), None)
+            if sample is not None:
+                row = {field: sample.get(field) for field in events[0]}
+                row['event'] = key + '_' + name
+                extra.append(row)
+    return sorted(events + extra, key=lambda e: e['time_s']) if extra else events
+
+
+def event_label(flight, event):
+    label = EVENT_LABELS[event['event']]
+    released = flight.get('upper', {}).get('release_time_s')
+    if (event['event'] in ('apogee', 'landing') and released is not None
+            and event['time_s'] >= released):
+        return '下段' + label
+    return label
+
+
+def _sensor_lines(recovery, summary):
+    """Distinguish a confirmed reading, output latency and actuator delay."""
+    lines = []
+    if recovery['mode'] == 'ascent_altitude':
+        hz = recovery.get('sample_hz', 0.)
+        gain = recovery.get('time_gain_m_s', 0.)
+        cp = recovery.get('static_pressure_cp', 0.)
+        if gain:
+            lines.append(f"时间补偿 · 基准门限 {recovery['deploy_altitude_m']:.4f} m"
+                         f"  ·  k = {gain:.5g} m/s  ·  t₀ = {recovery['time_reference_s']:.5g} s")
+            if summary.get('recovery_elapsed_s') is not None:
+                lines.append(f"检测起飞后 {summary['recovery_elapsed_s']:.4f} s"
+                             f"  ·  门限修正 {summary['recovery_compensation_m']:+.3f} m"
+                             f"  ·  确认时门限 {summary['recovery_threshold_m']:.3f} m")
+        if recovery.get('inertial_weight'):
+            lines.append(f"惯性辅助 · 权重 {recovery['inertial_weight']:g}  ·  速度预测 {recovery['inertial_lead_s']:g} s"
+                         "  ·  门限比较量为融合预测值")
+            lines.append(accel_description(recovery))
+            if summary.get('recovery_accel_errors_enabled'):
+                lines.append(f"本次比例误差 {summary['recovery_accel_scale_pct']:+.5g}%"
+                             f" · 校正后 {summary['recovery_accel_effective_scale_pct']:+.5g}%"
+                             f" · 静态零偏 {summary['recovery_accel_offset_mg']:+.5g} mg"
+                             f" · 清零扣除量 {summary['recovery_accel_pad_correction_m_s2']:+.5g} m/s²")
+            if 'recovery_inertial_skew_s' in summary:
+                lines.append(f"本次惯性相对气压延迟 {summary['recovery_inertial_skew_s']*1000:+g} ms"
+                             f"  ·  残余零偏 {summary['recovery_accel_bias_m_s2']:+.4g} m/s²")
+        if cp:
+            error = summary.get('recovery_pressure_error_m')
+            lines.append(f"静压系数 Cp = {cp:g}"
+                         + (f"  ·  确认瞬间静压引起的高度误差 {error:+.3f} m" if error is not None else ''))
+        if hz:
+            lines.append(f"定高采样 {hz:g} Hz  ·  {recovery['average_samples']:g} 点平均"
+                         f"  ·  连续 {recovery['confirm_samples']:g} 帧  ·  共 {summary['recovery_sample_count']} 帧")
+            if recovery['sample_noise_m']:
+                lines.append(f"逐帧噪声 σ  ·  本次 {summary['recovery_sample_noise_m']:g} m"
+                             f"  ·  散布 {recovery['sample_noise_m']:g} m")
+        if (hz or gain or cp or recovery.get('filter_delay_s')) and summary.get('recovery_confirmation_time_s') is not None:
+            reading = summary.get('recovery_filtered_height_m')
+            lines.append(f"定高确认 {summary['recovery_confirmation_time_s']:.4f} s"
+                         f"  ·  真高 {summary['recovery_confirmation_altitude_m']:.3f} m"
+                         + (f"  ·  滤波读数 {reading:.3f} m" if reading is not None else ''))
+        if recovery.get('filter_delay_s'):
+            lines.append(f"额外滤波延迟 {recovery['filter_delay_s']*1000:g} ms"
+                         + ('  ·  兜底先发出指令' if summary.get('recovery_trigger_reason') == 'fallback_timer' else ''))
+    if recovery.get('liftoff_delay_s') and (recovery['mode'] == 'liftoff_timer' or recovery.get('fallback_s')
+                                            or recovery.get('time_gain_m_s')):
+        lines.append(f"计时起点 · 起飞检测延迟 {recovery['liftoff_delay_s']*1000:g} ms")
+    return lines
+
+
+def _recovery_lines(result):
+    """Keep the command, physical opening and resulting peak distinct."""
+    flight = result['flight']
+    summary = flight['summary']
+    config = result['project'].get('separation', {})
+    lines = []
+
+    def fmt(key, unit, values=summary):
+        value = values.get(key)
+        if value is not None and abs(value) < 1e-9:
+            value = 0.
+        return '—' if value is None else f'{value:.4g} {unit}'
+
+    if config.get('enabled'):
+        peak = fmt('peak_height_m', 'm')
+        lines = [f"{RECOVERY_LAYOUTS[config['layout']]} · 箭体最高点 {peak}",
+                 f"目标 {config['target_m']:g} m  ·  高度偏差 {fmt('target_error_m', 'm')}",
+                 f"箭体最远漂移 {fmt('max_drift_m', 'm')}"]
+        if flight.get('upper', {}).get('release_time_s') is not None:
+            lines.insert(1, f"下段最高高度：{fmt('primary_apogee_m', 'm')}  ·  "
+                            f"上段最高高度：{fmt('upper_apogee_m', 'm')}")
+    if flight.get('sensor_samples') and result['project']['recovery']['mode'] == 'apogee':
+        lines.append(f"上升段仅记录 · {len(flight['sensor_samples'])} 帧气压和模拟加速度，仍按最高点模式开伞")
+    if 'recovery_trigger_reason' in summary:
+        lines.extend(_sensor_lines(result['project']['recovery'], summary))
+        reason = _TRIGGERS.get(summary['recovery_trigger_reason'], '未触发')
+        lines.append(f"首伞指令 · {reason}  {fmt('recovery_trigger_time_s', 's')}  "
+                     f"{fmt('recovery_trigger_altitude_m', 'm')}")
+    if lines:
+        lines.append(f"开始充伞 · {fmt('deployment_time_s', 's')}  {fmt('deployment_altitude_m', 'm')}")
+    if config.get('enabled'):
+        lines.append(f"伞包出舱空速 {fmt('canopy_exit_airspeed_m_s', 'm/s')}  ·  "
+                     f"动压 {fmt('canopy_exit_q_pa', 'Pa')}")
+        if summary.get('canopy_exit_flow_angle_deg') is not None:
+            lines.append(f"出舱方向与来流夹角 {fmt('canopy_exit_flow_angle_deg', '°')}")
+        lines.append(f"最大开伞载荷估算 {fmt('max_opening_load_n', 'N')}")
+        for key, label in (('line', '伞绳'), ('bay', '伞舱')):
+            margin = summary.get(key + '_margin_n')
+            if not config[key + '_limit_n']:
+                lines.append(f'{label}未提供许用载荷')
+            elif margin is None:
+                lines.append(f'{label}载荷余量未取得')
+            else:
+                lines.append(f'{label}载荷余量 {margin:.4g} N' + ('【超限】' if margin < 0 else ''))
+        for key, label in (('upper', '独立上段'), ('payload', '滑翔机')):
+            child = flight.get(key)
+            if not child:
+                continue
+            status = {'landed':'已落地', 'truncated':'仿真截断', 'not_released':'未分离',
+                      'model_limit':'达到模型上限'}.get(
+                child['status'], child['status'])
+            lines.append(f"{label} · {status}  最高点 {fmt('apogee_m', 'm', child)}")
+            if child['status'] == 'landed':
+                lines.append(f"落点东 {fmt('east_m', 'm', child)}  北 {fmt('north_m', 'm', child)}")
+                lines.append(f"分离后留空 {fmt('airtime_s', 's', child)}  落地速度 {fmt('landing_speed_m_s', 'm/s', child)}")
+    return lines + [''] if lines else []
+
+
+def _recovery_plot(fig, result):
+    """Plot the primary and each free body on the same time and ENU references."""
+    altitude, ground = fig.subplots(1, 2)
+    flight = result['flight']
+    config = result['project']['separation']
+    altitude.axhline(config['target_m'], color='#899aa8', linestyle=':', linewidth=1,
+                     label=f"目标 {config['target_m']:g} m")
+    body = '下段' if flight.get('upper', {}).get('release_time_s') is not None else '箭体'
+    for trace, label, color, marker in ((flight, body, '#2479b5', 'o'),
+                                        (flight.get('upper'), '上段', '#d08b26', 's'),
+                                        (flight.get('payload'), '滑翔机', '#74a222', '^')):
+        samples = trace.get('samples') if trace else None
+        if not samples:
+            continue
+        altitude.plot([row['time_s'] for row in samples], [row['altitude_m'] for row in samples],
+                      color=color, linewidth=1.6, label=label)
+        ground.plot([row['east_m'] for row in samples], [row['north_m'] for row in samples],
+                    color=color, linewidth=1.6, label=label, markevery=[-1],
+                    marker=marker if trace['status'] == 'landed' else None, markersize=6)
+    if frames := flight.get('sensor_samples'):
+        points = frames[::max(1, len(frames)//400)]
+        altitude.plot([row['time_s'] for row in points], [row['filtered_m'] for row in points],
+                      '.', markersize=2.5, color='#8a539e',
+                      label='融合预测量' if 'barometric_m' in frames[0] else '定高读数')
+        r = result['project']['recovery']
+        if r['mode'] == 'ascent_altitude' and r.get('time_gain_m_s'):
+            armed = [row for row in points if row['armed']]
+            if armed:
+                altitude.plot([row['time_s'] for row in armed], [row['threshold_m'] for row in armed],
+                              '--', linewidth=1.4, color='#b26217', label='补偿门限')
+    for event in flight['events']:
+        if event['event'] in ('recovery_trigger_command', 'deployment'):
+            altitude.plot(event['time_s'], event['altitude_m'], 'o', markersize=4,
+                          color='#c44444' if event['event']=='deployment' else '#899aa8',
+                          label=EVENT_LABELS[event['event']])
+    summary = flight['summary']
+    if summary.get('apogee_time_s') is not None:
+        altitude.plot(summary['apogee_time_s'], summary['apogee_m'], 'D', color='#243c51',
+                      markerfacecolor='white', markersize=5, zorder=5,
+                      label=f"最高点 {summary['apogee_m']:.2f} m")
+    ground.plot(0, 0, '+', color='#243c51', markersize=10, label='发射点')
+    # Nearly axial paths can have only floating-point noise on the other
+    # coordinate. Equal data limits preserve the map even for a vertical flight.
+    east, north, width, height = ground.dataLim.bounds
+    half = max(1., .6*max(width, height))
+    ground.set_xlim(east + width/2 - half, east + width/2 + half)
+    ground.set_ylim(north + height/2 - half, north + height/2 + half)
+    ground.set(xlabel='向东 / m', ylabel='向北 / m', aspect='equal')
+    altitude.set(xlabel='相对点火时间 / s', ylabel='相对高度 / m')
+    for axis in (altitude, ground):
+        axis.grid(alpha=.2)
+        axis.legend(fontsize=9, loc='best')
 
 
 @cache
@@ -33,6 +231,42 @@ def _figure_class():
     return Figure
 
 
+def _sensor_plot(fig, result):
+    """Keep the last frame, even when decimating a high-rate trace for display."""
+    rows = result['flight']['sensor_samples']
+    rows = rows[:-1:max(1, len(rows)//2000)] + [rows[-1]]
+    times = [x['time_s'] for x in rows]
+    top, bottom = fig.subplots(2, 1, sharex=True, gridspec_kw={'height_ratios': [3, 2]})
+    top.plot(times, [x['altitude_m'] for x in rows], color='#2479b5', label='真实高度')
+    assisted = 'barometric_m' in rows[0]
+    if assisted:
+        top.plot(times, [x['barometric_m'] for x in rows], color='#8a539e', alpha=.75, label='原始气压高度')
+    top.plot(times, [x['filtered_m'] for x in rows], color='#087f8c', ls='--',
+             label='融合预测量' if assisted else '滤波读数')
+    top.set_ylabel('相对高度 / m')
+    if result['project']['recovery']['mode'] == 'apogee':
+        top.set_title('最高点模式 · 仅记录上升段')
+        bottom.plot(times, [x['vertical_acceleration_m_s2'] for x in rows], label='垂向加速度')
+        bottom.plot(times, [x['axial_specific_force_m_s2'] for x in rows], label='箭轴比力')
+        bottom.set_ylabel('加速度 / (m/s²)')
+    else:
+        top.set_title('上升定高 · 实际判定使用的采样帧')
+        top.plot(times, [x['threshold_m'] if x['armed'] else None for x in rows],
+                 color='#b26217', label='解锁后门限')
+        bottom.plot(times, [x['compensation_m'] if x['armed'] else None for x in rows],
+                    color='#b26217', label='时间补偿量')
+        bottom.plot(times, [x['pressure_error_m'] for x in rows], color='#8a539e', label='静压高度误差')
+        key = 'inertial_height_m' if assisted else 'filtered_m'
+        bottom.plot(times, [None if x[key] is None else x[key]-x['altitude_m']
+                            for x in rows], color='#087f8c', label='惯性积分高度减真高' if assisted else '滤波读数减真高')
+        bottom.set_ylabel('高度差 / m')
+    bottom.axhline(0., color='#899aa8', ls=':', lw=.8)
+    bottom.set_xlabel('点火后时间 / s')
+    for ax in (top, bottom):
+        ax.grid(alpha=.18)
+        ax.legend(loc='best', frameon=False, ncol=2)
+
+
 def make_figure(result, kind='flight'):
     if kind == 'wind_scan':
         from .wind_scan import make_scan_figure
@@ -49,13 +283,19 @@ def make_figure(result, kind='flight'):
     flight = result['flight']
     samples = flight['samples']
     t = [x['time_s'] for x in samples]
-    if kind == 'calibration':
+    if kind == 'sensor' and flight.get('sensor_samples'):
+        _sensor_plot(fig, result)
+    elif kind == 'separation':
+        _recovery_plot(fig, result)
+    elif kind == 'calibration':
         calibration=result.get('calibration')
         if not calibration:
             ax=fig.subplots();ax.axis('off');ax.text(.5,.5,'导入高度计记录并完成实飞标定后显示对比',ha='center',va='center')
             return fig
         import numpy as np
         measured=calibration['record']['samples']
+        samples=altimeter_samples(flight)
+        t=[s['time_s'] for s in samples]
         mt=[s['time_s'] for s in measured]
         mh=[s['altitude_m'] for s in measured]
         predicted=np.interp(mt,t,[s['altitude_m'] for s in samples],left=np.nan,right=np.nan)
@@ -206,6 +446,11 @@ def summary_text(result, include_overview=True):
     if f.get('assessment'):
         from .validity import flight_lines
         lines = flight_lines(s, f['assessment'])+['']+lines
+    if f.get('upper', {}).get('release_time_s') is not None:
+        lines = [('下段' + line if line.startswith(('落地速度：', '仿真时长：', '着陆动能：'))
+                  else line) for line in lines]
+    from .preflight import priority_lines
+    lines[:0] = priority_lines(f) + _recovery_lines(result)
     if notice := compatibility_notice(result['project']):
         lines.insert(0, notice)
     return '\n'.join(lines)
@@ -218,7 +463,14 @@ def export_report(result, directory):
     d.mkdir(parents=True, exist_ok=True)
     save_project(result['project'], d/'project.json')
     (d/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
-    for filename, rows in [('flight.csv', result['flight']['samples']), ('events.csv', result['flight']['events'])]:
+    events = report_events(result['flight'])
+    tables = [('flight.csv', result['flight']['samples']), ('events.csv', events)]
+    for key in ('upper', 'payload'):
+        if samples := (result['flight'].get(key) or {}).get('samples'):
+            tables.append((key + '.csv', samples))
+    if frames := result['flight'].get('sensor_samples'):
+        tables.append(('sensor.csv', frames))
+    for filename, rows in tables:
         with open(d/filename, 'w', encoding='utf-8-sig', newline='') as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader(); writer.writerows(rows)
@@ -234,10 +486,25 @@ def export_report(result, directory):
     with open(d/'aerodynamics.csv','w',encoding='utf-8-sig',newline='') as stream:
         writer=csv.DictWriter(stream,fieldnames=list(aero_rows[0]));writer.writeheader();writer.writerows(aero_rows)
     extra_html='<h2>阻力模型与分量</h2><img src="aerodynamics.png" alt="Cd随马赫数及分量堆叠图">'
+    plots = ['flight', 'motor', 'stability', 'aerodynamics']
+    if result['project'].get('separation', {}).get('enabled'):
+        plots.append('separation')
+        separate_files = '、'.join(name for name, _ in tables[2:] if name != 'sensor.csv')
+        extra_html = ('<h2>回收轨迹</h2><img src="separation.png" alt="各段高度与地面轨迹">'
+                      + (f'<p>分离后的独立轨迹保存在 {separate_files}。</p>' if separate_files else '')
+                      + extra_html)
+    if frames:
+        plots.append('sensor')
+        passive = result['project']['recovery']['mode'] == 'apogee'
+        note = ('最高点模式仅旁路记录上升段。垂向加速度与箭轴比力均为理想仿真值，'
+                '门限列不控制开伞。' if passive else '逐帧门限按检测到起飞后的时间计算。')
+        extra_html = ('<h2>上升段传感器</h2><p><a href="sensor.csv">逐帧记录</a>含时间、真高、测量值、'
+                      '滑动平均、门限修正、静压误差、环境压力和测压孔压力。'
+                      '平均窗口填满前，滤波读数为空。' + note + '</p><img src="sensor.png" alt="上升段传感器曲线">' + extra_html)
     if 'calibration' in result:
         import numpy as np
         measured=result['calibration']['record']['samples']
-        samples=result['flight']['samples']
+        samples=altimeter_samples(result['flight'])
         time=[s['time_s'] for s in samples];height=[s['altitude_m'] for s in samples]
         with open(d/'comparison.csv','w',encoding='utf-8-sig',newline='') as stream:
             writer=csv.writer(stream);writer.writerow(['time_s','raw_altitude_m','filtered_altitude_m','simulation_altitude_m','simulation_minus_filtered_m'])
@@ -246,14 +513,14 @@ def export_report(result, directory):
                 writer.writerow([row['time_s'],row.get('raw_altitude_m',row['altitude_m']),row['altitude_m'],
                                  '' if value is None else value,'' if value is None else value-row['altitude_m']])
         extra_html+='<h2>实飞与仿真</h2><img src="calibration.png" alt="高度计与仿真曲线及残差"><p>原始及滤波记录、对齐设置、k 和拟合条件保存在 result.json 与 project.json；comparison.csv 含逐点对比。</p>'
-    for kind in ['flight', 'motor', 'stability', 'aerodynamics']+(['calibration'] if 'calibration' in result else []):
+    for kind in plots + (['calibration'] if 'calibration' in result else []):
         fig = make_figure(result, kind)
         FigureCanvasAgg(fig)
         fig.savefig(d/f'{kind}.png', dpi=150)
         fig.clear()
     esc = html.escape
-    rows = ''.join(f"<tr><td>{esc(EVENT_LABELS[e['event']])}</td><td>{e['time_s']:.4f}</td>"
-                   f"<td>{e['altitude_m']:.3f}</td><td>{e['velocity_m_s']:.3f}</td></tr>" for e in result['flight']['events'])
+    rows = ''.join(f"<tr><td>{esc(event_label(result['flight'], e))}</td><td>{e['time_s']:.4f}</td>"
+                   f"<td>{e['altitude_m']:.3f}</td><td>{e['velocity_m_s']:.3f}</td></tr>" for e in events)
     text = f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>{esc(result['project']['name'])} · {APP_NAME}</title>
 <style>body{{font:17px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#193348;max-width:1100px;margin:40px auto;padding:0 24px}}
 h1{{font-size:30px}}h2{{margin-top:32px}}pre{{white-space:pre-wrap;background:#f3f7f8;padding:20px;border-radius:8px}}

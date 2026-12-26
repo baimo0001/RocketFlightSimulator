@@ -11,6 +11,59 @@ from rocket.report import export_report
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_split_report_exports_independent_tracks_and_labels_the_primary_peak(self):
+        from rocket.report import make_figure, report_events, summary_text
+        project = default_project()
+        project['recovery'].update(mode='ascent_altitude', deploy_altitude_m=90., delay_s=.1,
+                                   inflation_time_s=.1, area_m2=.03)
+        project['separation'].update(enabled=True, layout='split', payload_mass_kg=.025,
+                                     glide_m_s=.8, heading_deg=90., canopy_speed_m_s=3.,
+                                     line_limit_n=1., target_m=100.)
+        result = run_project(project, compare_models=False)
+        summary = summary_text(result)
+        for label in ('分离开伞 · 箭体最高点', '下段最高高度', '首伞指令 · 上升定高',
+                      '伞包出舱空速', '伞绳载荷余量', '【超限】', '独立上段', '滑翔机'):
+            self.assertIn(label, summary)
+        # A due-east glide has negligible cross-track noise. Keep a square
+        # ground view even when all bodies travel along a coordinate axis.
+        figure = make_figure(result, 'separation')
+        ground = figure.axes[1]
+        x1, x2 = ground.get_xlim()
+        y1, y2 = ground.get_ylim()
+        self.assertAlmostEqual(x2-x1, y2-y1)
+        self.assertGreater(x2-x1, 1.)
+        figure.clear()
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            html = export_report(result, folder).read_text(encoding='utf-8')
+            for label in ('上段最高点', '下段最高点', '上段落地', '下段落地', '滑翔机落地'):
+                self.assertIn(label, html)
+            with (folder/'events.csv').open(encoding='utf-8-sig', newline='') as stream:
+                events = list(csv.DictReader(stream))
+            self.assertEqual(list(events[0]), list(result['flight']['events'][0]))
+            times = [float(row['time_s']) for row in events]
+            self.assertEqual(times, sorted(times))
+            self.assertEqual(len(events), len(result['flight']['events']) + 4)
+            by_name = {row['event']: row for row in events}
+            self.assertIn('separation.png', html)
+            self.assertGreater((folder/'separation.png').stat().st_size, 10000)
+            for name in ('upper', 'payload'):
+                self.assertIn(name+'.csv', html)
+                with (folder/(name+'.csv')).open(encoding='utf-8-sig', newline='') as stream:
+                    rows = list(csv.DictReader(stream))
+                child = result['flight'][name]
+                for event in ('apogee', 'landing'):
+                    row = by_name[name+'_'+event]
+                    self.assertEqual(float(row['time_s']), child[event+'_time_s'])
+                    self.assertAlmostEqual(float(row['altitude_m']), child['apogee_m'] if event=='apogee' else 0.)
+                self.assertEqual(float(rows[0]['time_s']), child['release_time_s'])
+                self.assertEqual(float(rows[-1]['time_s']), child['landing_time_s'])
+                self.assertAlmostEqual(float(rows[-1]['altitude_m']), 0.)
+                self.assertEqual(len(rows), len(child['samples']))
+        project['recovery'].update(deploy_altitude_m=1000., fallback_s=0.)
+        missed = run_project(project, compare_models=False)['flight']
+        self.assertEqual(report_events(missed), missed['events'])
+
     def test_headless_monte_carlo_cli_runs_spawn_workers_and_exports_snapshot(self):
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / '散布 report'

@@ -70,6 +70,7 @@ def build_models(project, environment=None):
             ramp_height_m=env.get('mean_wind_ramp_m',0.))
     recovery=dict(project['recovery']);recovery['main']=dict(recovery['main'])
     recovery['delay_s']=max(0.,recovery['delay_s']+env.get('deployment_delay_offset_s',0.))
+    recovery['inflation_time_s']=max(0.,recovery.get('inflation_time_s',.5)+env.get('inflation_time_offset_s',0.))
     for config in (recovery,recovery['main']):config['area_m2']*=env.get('parachute_factor',1.)
     return FlightModels(
         Environment.from_project(project,env),wind_model,Aerodynamics(project),RecoverySystem(recovery))

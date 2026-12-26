@@ -2,6 +2,8 @@
 import math
 from dataclasses import dataclass
 
+COMMAND_MODES = ('ascent_altitude', 'liftoff_timer')
+
 
 @dataclass(frozen=True)
 class InstantParachute:
@@ -31,13 +33,27 @@ class Chute:
     drag_coefficient: float
     inflation_time_s: float = .5
     opening_coefficient: float = 1.5
+    timer_s: float = 2.
+    fallback_s: float = 0.
+
+    def command_deadline(self, liftoff, burnout):
+        """Absolute timer expiry. A zero backup disables it, a zero timer fires at unlock."""
+        if self.mode == 'liftoff_timer':
+            return max(liftoff + self.timer_s, burnout)
+        if self.mode == 'ascent_altitude' and self.fallback_s > 0:
+            return max(liftoff + self.fallback_s, burnout)
+        return math.inf
 
     def scheduled_time(self, apogee, burnout, motor_delay, altitude_time=None):
-        trigger={'apogee':apogee, 'altitude':altitude_time,
-                 'motor_delay':None if motor_delay is None else burnout+motor_delay}.get(self.mode)
-        if trigger is not None:
-            return trigger+self.delay_s
-        return math.inf
+        if self.mode == 'apogee':
+            trigger = apogee
+        elif self.mode == 'motor_delay':
+            trigger = None if motor_delay is None else burnout + motor_delay
+        elif self.mode == 'altitude' or self.mode in COMMAND_MODES:
+            trigger = altitude_time  # command latched by the integrator, including timer expiry
+        else:
+            return math.inf
+        return trigger + self.delay_s if trigger is not None else math.inf
 
     def fraction(self, elapsed):
         if elapsed < 0:
@@ -53,7 +69,7 @@ class RecoverySystem:
         self.replace_drogue = config.get('main_replace_drogue', True)
         keys = ('mode','delay_s','deploy_altitude_m','area_m2','drag_coefficient',
                 'inflation_time_s','opening_coefficient')
-        values = {k:config[k] for k in keys if k in config}
+        values = {k: config[k] for k in (*keys, 'timer_s', 'fallback_s') if k in config}
         self.chutes = [Chute('primary', **values)] if self.mode != 'none' else []
         main = config.get('main', {})
         if self.chutes and main.get('enabled', False):

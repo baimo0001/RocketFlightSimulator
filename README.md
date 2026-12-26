@@ -2,7 +2,7 @@
 
 RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、质量和推力曲线，就能查看从离轨到落地的飞行过程、估计落点分布，并用实飞记录标定阻力。
 
-**[下载 3.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.1.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
+**[下载 3.2.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.2.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
 
 ![macOS 设计工作台。左侧为组件树，右侧选择火箭部件，下方侧视图标出重心和压心。](docs/images/workspace-current.png)
 
@@ -10,15 +10,15 @@ RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、�
 
 ## 下载与启动
 
-| 系统 | 3.1.0 便携包 |
+| 系统 | 3.2.0 便携包 |
 | --- | --- |
-| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-Windows-v3.1.0.zip) |
-| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-arm64-v3.1.0.zip) |
-| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/RocketFlightSimulator-macOS-x86_64-v3.1.0.zip) |
+| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-Windows-v3.2.0.zip) |
+| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-arm64-v3.2.0.zip) |
+| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-x86_64-v3.2.0.zip) |
 
 完整解压后，Windows 运行 `RocketFlightSimulator.exe`，保留同目录的 `_internal`。Mac 打开 `RocketFlightSimulator.app`。
 
-Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，测试时 Gatekeeper 均拒绝放行。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.1.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
+Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
 
 ## 第一次仿真
 
@@ -34,16 +34,28 @@ Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，
 
 | 任务 | 从这里开始 |
 | --- | --- |
+| 模拟上升段开伞 | [侧面、顶部与双段分离回收](docs/SEPARATION.md) · [侧面示例](examples/上升定高侧面开伞.json) · [采样滤波与定高反算](examples/采样滤波与定高反算.json) · [时间补偿与静压误差](examples/时间补偿与静压误差.json) |
 | 建一个自己的项目 | [输入顺序与单位](docs/USAGE.md) · [支持的构型](docs/CONFIGURATIONS.md) · [几何阻力](docs/AERODYNAMICS.md) |
 | 用已有文件复算 | [旧项目迁移](docs/V2_MODELS.md) · [导入 OpenRocket](docs/ORK_IMPORT.md) · [界面与字号](docs/UI.md) |
 | 读懂结果和提示 | [模型与适用条件](docs/MODELS.md) · [三维飞行与回收](docs/THREE_DIMENSIONAL_FLIGHT.md) · [参数检查和风速扫描](docs/VALIDITY.md) |
+| 用首飞气压和加速度标定 | [操作说明与 CSV 格式](docs/SEPARATION.md#导入最高点开伞的首飞记录) |
 | 用高度记录标定阻力 | [完整合成示例](examples/end_to_end/README.md) · [标定与留一验证](docs/CALIBRATION.md) |
 | 核对实飞记录 | [匿名数据卡](docs/FLIGHT_CARD.md) · [GPS 落点核对](examples/gps_validation/README.md) · [NDRT 双伞复算](docs/NDRT_RECOVERY.md) |
 | 复核或参与开发 | [验证资料索引](docs/RESEARCH.md) · [开发指南](docs/DEVELOPMENT.md) · [架构](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [历次版本](docs/releases/README.md) |
 
+## 3.2.0 上升段开伞与分离回收
+
+在 **文件 → 回收示例** 打开一个项目，运行后查看 **结果与曲线 → 回收轨迹**。在 **飞行仿真 → 分离回收** 可填写自己的质量、推力曲线与伞参数。
+
+- **比较开伞方式。** 支持侧面开伞、顶部系留和上下两段独立回收，可另加滑翔机。双段最高点自动取两箭段的较大值。
+- **从目标最高点反算。** 首伞可按上升高度或起飞后时间触发，可设定时兜底。反算考虑采样、滤波和机构延迟，可联合标定时间补偿。
+- **用首飞数据校正。** 导入气压和加速度记录，预览静压系数、等效推力和延迟。可按器件开启加速度计误差，支持发射台清零和[六面标定](docs/SEPARATION.md#导入六面标定数据)。
+
+[3.2.0 版本说明](docs/releases/v3.2.0.md) · [回收示例与适用范围](docs/SEPARATION.md) · [首飞标定示例](examples/首飞标定/)
+
 <a name="310-批量散布与实飞核对"></a>
 
-## 3.1.0 有哪些变化
+## 3.1.0 批量散布与实飞核对
 
 - **批量散布默认使用固定网格。** 桌面新建项目的单次仿真仍用快速 LSODA，已有项目保留保存的档位。固定网格适用于编译版内置标准 B 模型。复查旧散布时可指定 `fast`，或选 `project` 跟随单次设置。
 - **批量计算用时缩短。** 三个平台各做 9 组交替计时，每批 1,000 次、4 个进程。与快速档相比，从提交到绘图和导出完成，默认阵风项目的加速中位数为 5.60–6.26 倍，NDRT 双伞为 2.31–2.51 倍。两组均无回退。频繁回退时可能更慢。[逐平台计时与 95% 区间](docs/V31_VALIDATION.md#310-三平台计时)
@@ -51,7 +63,7 @@ Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，
 
 ## 如何理解精度
 
-三平台对 14,000 个不同构型做了[数值对照](docs/V31_RELEASE_CRITERIA.md)。固定网格与自适应 DOP853 的最大水平落点差为 0.04459 mm。这项检查衡量两种数值算法的差异。
+3.1.0 在三个平台对 14,000 个不同构型做了[数值对照](docs/V31_RELEASE_CRITERIA.md)。固定网格与自适应 DOP853 的最大水平落点差为 0.04459 mm。这项检查衡量两种数值算法的差异，不覆盖 3.2.0 新增的分离与传感器模型。
 
 **落点精度未经独立实飞验证。** 12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。最高点误差不能换算成落点误差。模型未包含地形、滚转、科氏力和多级飞行。大攻角下的气动精度仍待验证。散布图和场地规则不能单独作为放飞依据。
 

@@ -21,6 +21,11 @@ def bind(dynamics, custom):
             d.models.atmosphere.ground_pressure_pa is not None or
             d.env.get('ablation')):
         return None
+    if d.p.get('separation', {}).get('enabled'):
+        # Older local extensions still assume the full stack after deployment.
+        from . import _point
+        if not getattr(_point, 'PAYLOAD_SEPARATION', False):
+            return None
     settings=d.p['attitude']
     for side in ('east','north'):
         tilt='thrust_tilt_'+side+'_deg'

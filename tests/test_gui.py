@@ -14,6 +14,337 @@ from rocket.gui import App
 
 
 class GuiTests(unittest.TestCase):
+    def test_bundled_recovery_examples_open_as_unsaved_copies(self):
+        self.app.dirty = True
+        before = self.app.get_project()
+        with patch.object(self.app, '_confirm_discard', return_value=False):
+            self.app.open_project(example='双段分离回收')
+        self.assertEqual(self.app.get_project(), before)
+        with patch.object(self.app, '_confirm_discard', return_value=True):
+            for title, layout in [('双段分离回收','split'), ('上升定高侧面开伞','side'),
+                                  ('起飞定时顶部开伞','top'), ('采样滤波与定高反算', 'side'),
+                                  ('时间补偿与静压误差', 'side')]:
+                self.app.open_project(example=title)
+                self.assertIsNone(self.app.filepath)
+                self.assertEqual(self.app.get_project()['separation']['layout'], layout)
+                self.assertEqual(self.app.sim_tabs.select(), str(self.app.pages['分离回收']))
+
+
+    def test_manual_liftoff_mass_reconciles_only_one_selected_part(self):
+        from rocket.separation_ui import _masses_g
+        from rocket.motor import build_motor
+        from rocket.mass import MassModel
+
+        self.app.open_project(example='时间补偿与静压误差')
+        before = self.app.get_project()
+        self.assertIn('起飞质量 427 g', self.app.recovery_masses.get())
+        self.app.parts_text.insert('1.0', '\n')
+        edit = self.app.edit_liftoff_mass()
+        self.assertIs(edit, self.app.edit_liftoff_mass())
+        edit.target.set('447')
+        self.assertTrue(edit.apply_button.instate(['disabled']))
+        edit.choice.current(1)
+        self.assertIn('80 g → 100 g', edit.preview.get())
+        for value in ('', 'NaN', 'inf', '0', '346'):
+            edit.target.set(value)
+            self.assertTrue(edit.apply_button.instate(['disabled']))
+        edit.target.set('447')
+        self.assertEqual(self.app.get_project(), before)
+        self.app.variables['motor.dry_mass_kg'].set('45')
+        with patch('rocket.separation_ui.messagebox.showerror') as error:
+            edit.apply_button.invoke()
+            error.assert_called_once()
+        self.assertFalse(edit.closed)
+        self.app.variables['motor.dry_mass_kg'].set('40')
+        edit.apply_button.invoke()
+        self.assertTrue(edit.closed)
+        self.wait_for(lambda: '起飞质量 447 g' in self.app.recovery_masses.get())
+        after = self.app.get_project()
+        before['body']['parts'][1]['mass_kg'] = .1
+        self.assertEqual(after, before)
+        for mode in ('curve', 'computed'):
+            after['motor']['mode'] = mode
+            expected = MassModel(after, build_motor(after)).at(0.).mass_kg
+            self.assertAlmostEqual(sum(_masses_g(after)), expected * 1000)
+
+    def test_time_compensation_uses_manual_project_and_explicit_apply(self):
+        from rocket.separation_ui import open_time_calibration
+        self.app.open_project(example='时间补偿与静压误差')
+        variables = self.app.variables
+        variables['motor.dry_mass_kg'].set('46')
+        variables['separation.layout'].set('顶部开伞')
+        variables['recovery.static_pressure_cp'].set('-.01')
+        variables['recovery.time_gain_m_s'].set('7.5')
+        self.assertIn('晚 0.1 s，门限变化 +0.75 m', self.app.time_hint.get())
+        before = self.app.get_project()
+        row = dict(trigger_m=36.2, time_gain_m_s=8.5, time_reference_s=2.15,
+                   nominal_height_m=49.95, baseline_rmse_m=2., calibrated_rmse_m=.5,
+                   thrust_factors=[.92, 1., 1.08], fallback_count=1)
+        with patch('rocket.recovery_search.calibrate_time_gain', return_value=row) as fit:
+            self.app.gain_calibrate_button.invoke()
+            window = open_time_calibration(self.app)
+            self.wait_for(lambda: window.future is None)
+            fit.assert_called_once()
+            self.assertEqual(fit.call_args.args[0], before)
+        self.assertIn('顶部开伞', window.configuration)
+        self.assertIn('433 g', window.configuration)
+        self.assertIn('定时兜底 1 / 3', window.status.get())
+        self.assertEqual(self.app.get_project(), before)
+        variables['separation.layout'].set('侧面开伞')
+        with patch('rocket.separation_ui.messagebox.showerror') as error:
+            window.apply_button.invoke()
+            error.assert_called_once()
+        variables['separation.layout'].set('顶部开伞')
+        window.apply_button.invoke()
+        self.assertTrue(window.closed)
+        before['recovery'].update(deploy_altitude_m=36.2, time_gain_m_s=8.5, time_reference_s=2.15)
+        self.assertEqual(self.app.get_project(), before)
+        self.app.gain_reset_button.invoke()
+        before['recovery'].update(time_gain_m_s=0., time_reference_s=0.)
+        self.assertEqual(self.app.get_project(), before)
+        self.assertIn('固定门限', self.app.time_hint.get())
+
+    def test_assisted_project_and_millisecond_skew_roundtrip(self):
+        self.app.open_project(example='惯性辅助与静压修正')
+        fields = self.app.variables
+        fields['recovery.inertial_skew_s'].set('-15')
+        fields['recovery.inertial_skew_std_s'].set('4')
+        project = self.app.get_project()
+        self.assertEqual(project['recovery']['inertial_weight'], .9)
+        self.assertEqual(project['recovery']['inertial_skew_s'], -.015)
+        self.assertEqual(project['recovery']['inertial_skew_std_s'], .004)
+        self.app.load_into_form(project)
+        self.assertEqual(float(fields['recovery.inertial_skew_s'].get()), -15.)
+        self.assertEqual(float(fields['recovery.inertial_skew_std_s'].get()), 4.)
+
+    def test_accel_toggle_retains_fields_and_applies_selected_six_face_axis(self):
+        from pathlib import Path
+        from rocket.accel_ui import open_six_faces
+        app = self.app
+        self.assertFalse(app.get_project()['recovery']['accel_errors_enabled'])
+        self.assertEqual(app.accel_panel.winfo_manager(), '')
+        app.open_project(example='惯性辅助与静压修正')
+        self.assertTrue(app.get_project()['recovery']['accel_errors_enabled'])
+        self.assertEqual(app.accel_panel.winfo_manager(), 'pack')
+        app.variables['recovery.accel_scale_error_pct'].set('2.5')
+        app.variables['recovery.accel_offset_error_mg'].set('67')
+        app.accel_switch.invoke()
+        self.assertFalse(app.get_project()['recovery']['accel_errors_enabled'])
+        self.assertEqual(app.accel_panel.winfo_manager(), '')
+        app.load_into_form(app.get_project())
+        app.accel_switch.invoke()
+        self.assertEqual(app.get_project()['recovery']['accel_scale_error_pct'], 2.5)
+        self.assertEqual(app.get_project()['recovery']['accel_offset_error_mg'], 67.)
+        before = app.get_project()
+        app.accel_fit_button.invoke()
+        dialog = open_six_faces(app)
+        try:
+            dialog.load_path(Path(__file__).resolve().parents[1]/'examples/传感器标定/六面示例.csv')
+            self.wait_for(lambda: dialog.future is None)
+            self.assertEqual(app.get_project(), before)
+            self.assertEqual(len(dialog.table.get_children()), 3)
+            dialog.axis.set('-Z')
+            dialog.apply_button.invoke()
+            p = app.get_project()['recovery']
+            self.assertAlmostEqual(p['accel_cal_scale_pct'], 2.4)
+            self.assertAlmostEqual(p['accel_offset_mg'], -35.)
+            self.assertEqual(p['accel_offset_mg'], p['accel_cal_offset_mg'])
+            self.assertEqual(p['accel_scale_error_pct'], 2.5)
+        finally:
+            dialog.close()
+
+    def test_real_time_calibration_after_weighing_and_layout_change(self):
+        from rocket.separation_ui import open_time_calibration
+        self.app.open_project(example='时间补偿与静压误差')
+        edit = self.app.edit_liftoff_mass()
+        edit.choice.current(1)
+        edit.target.set('433')
+        edit.apply_button.invoke()
+        self.app.variables['separation.layout'].set('顶部开伞')
+        self.app.variables['recovery.static_pressure_cp'].set('-.01')
+        before = self.app.get_project()
+        window = open_time_calibration(self.app)
+        window.window.withdraw()
+        self.wait_for(lambda: window.future is None, timeout=30)
+        self.assertIsNotNone(window.row, window.status.get())
+        self.assertIn('433 g', window.configuration)
+        self.assertIn('顶部开伞', window.configuration)
+        self.assertEqual(self.app.get_project(), before)
+        window.apply_button.invoke()
+        result = run_project(self.app.get_project(), compare_models=False)
+        self.assertAlmostEqual(result['analysis']['initial_mass_kg'], .433)
+        self.assertAlmostEqual(result['flight']['summary']['peak_height_m'], window.row['nominal_height_m'])
+
+    def test_filter_presets_units_and_discrete_inverse(self):
+        self.app.open_project(example='采样滤波与定高反算')
+        variables = self.app.variables
+        self.assertEqual(float(variables['recovery.filter_delay_s'].get()), 15.)
+        self.assertEqual(float(variables['recovery.liftoff_delay_s'].get()), 25.)
+        for i, expected in enumerate(((0, 1, 1), (50, 1, 1), (50, 1, 3), (50, 5, 1), (50, 10, 1))):
+            self.app.sensor_presets.invoke(i)
+            config = self.app.get_project()['recovery']
+            self.assertEqual(tuple(config[k] for k in ('sample_hz', 'average_samples', 'confirm_samples')), expected)
+            self.assertEqual(config['sample_noise_m'], .5)
+            self.assertEqual(config['filter_delay_s'], .015)
+            self.assertEqual(config['liftoff_delay_s'], .025)
+        self.assertIn('90.0–110.0 ms', self.app.sensor_hint.get())
+        self.app.sensor_presets.invoke(3)
+        window = self.app.open_recovery_search()
+        window.inputs['targets'].set('50')
+        window.inputs['areas'].set('.12')
+        window.inputs['count'].set('1')
+        with patch('tkinter.messagebox.showerror') as error:
+            window.run()
+            self.wait_for(lambda: window.future is None, timeout=30)
+            error.assert_not_called()
+        self.assertIn('标称最高点', window.status.get())
+        self.assertIn('需复核', window.status.get())
+        self.assertIn('采样帧', window.status.get())
+        window.apply()
+        result = run_project(self.app.get_project(), compare_models=False)
+        self.app.apply_result(result)
+        self.assertAlmostEqual(result['flight']['summary']['peak_height_m'], window.rows[0]['nominal_height_m'])
+        self.assertIn('定高确认', self.app.result_text.get('1.0', 'end'))
+
+    def test_recovery_layout_preview_shared_inputs_and_result_plot(self):
+        from pathlib import Path
+        from rocket.project import load_project, save_project
+        from rocket.report import RECOVERY_LAYOUTS
+
+        self.root.geometry('1000x650+20+20')
+        self.root.deiconify()
+        self.app.show_page('分离回收')
+        self.root.update()
+        variables = self.app.variables
+        variables['separation.enabled'].set(True)
+        variables['separation.canopy_speed_m_s'].set('3.2')
+        variables['separation.payload_mass_kg'].set('25')
+        variables['separation.upper_position_m'].set('110')
+        variables['recovery.mode'].set('起飞后定时')
+        variables['recovery.timer_s'].set('1.8')
+        variables['recovery.delay_s'].set('0.1')
+        variables['recovery.fallback_s'].set('2.2')
+        variables['recovery.sensor_bias_m'].set('0.2')
+        variables['recovery.area_m2'].set('0.03')
+        canvas = self.app.recovery_preview
+        self.assertTrue(canvas.winfo_ismapped())
+        for key, tag in (('side', 'hatch'), ('top', 'tether'), ('split', 'canopy')):
+            variables['separation.layout'].set(RECOVERY_LAYOUTS[key])
+            self.assertTrue(canvas.find_withtag(tag))
+            self.assertEqual(len(canvas.find_withtag('canopy')), 2 if key == 'split' else 1)
+            self.assertEqual(self.app.get_project()['separation']['layout'], key)
+        p = self.app.get_project()
+        self.assertEqual(p['separation']['payload_mass_kg'], .025)
+        self.assertEqual(p['separation']['upper_position_m'], .11)
+        self.assertEqual(p['recovery']['mode'], 'liftoff_timer')
+        self.assertEqual(p['recovery']['timer_s'], 1.8)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'recovery.json'
+            save_project(p, path)
+            self.app.load_into_form(load_project(path))
+        for key in ('separation', 'recovery'):
+            self.assertEqual(self.app.get_project()[key], p[key])
+        self.app.show_page('结果')
+        result = run_project(p, compare_models=False)
+        self.app.apply_result(result)
+        text = self.app.result_text.get('1.0', 'end')
+        self.assertIn('首伞指令 · 起飞后定时', text)
+        self.assertIn('独立上段', text)
+        self.assertIn('滑翔机', text)
+        self.assertIn('伞包出舱空速', text)
+        event_labels = {self.app.event_tree.item(item, 'values')[0]
+                        for item in self.app.event_tree.get_children()}
+        self.assertTrue({'上段最高点', '上段落地', '下段最高点', '下段落地', '滑翔机落地'} <= event_labels)
+        peak = result['flight']['summary']['peak_height_m']
+        self.assertEqual(self.app.result_metrics['apogee_m'].get(), f'{peak:.2f} m')
+        frame = self.app.plot_frames['separation']
+        self.app.plot_tabs.select(frame)
+        self.wait_for(lambda: any(c.plot_renderer.kind == 'separation' and c.presented is not None
+                                  for c in self.app.canvases), timeout=12)
+        self.app.load_into_form(default_project())
+        self.assertEqual(self.app.plot_tabs.tab(frame, 'state'), 'hidden')
+        self.assertEqual(self.app.apogee_caption.cget('text'), '最高高度')
+
+    def test_recovery_search_unreachable_target_stale_project_and_explicit_apply(self):
+        import csv
+        from pathlib import Path
+
+        self.app.variables['separation.enabled'].set(True)
+        window = self.app.open_recovery_search()
+        self.assertIs(window, self.app.open_recovery_search())
+        window.inputs['targets'].set('100， 50')
+        window.inputs['areas'].set('.03')
+        window.inputs['count'].set('2')
+        row = dict(target_m=100., area_m2=.03, trigger_m=73., mean_height_m=100.2,
+                   mean_error_m=.3, mean_drift_m=12., mean_load_n=68., miss_fraction=0.)
+        rows = [row, dict(target_m=50., area_m2=.03, trigger_m=None, reason='最早开伞仍达 90 m',
+                          mean_height_m=None, mean_error_m=None, mean_drift_m=None, mean_load_n=None,
+                          miss_fraction=None)]
+        with patch('rocket.recovery_search.optimize', return_value=rows) as optimize:
+            window.run()
+            self.wait_for(lambda: window.future is None)
+            self.assertEqual(optimize.call_args.args[1:], ([100., 50.], [.03]))
+            self.assertEqual(optimize.call_args.kwargs['count'], 2)
+        window.table.selection_set('1')
+        self.root.update()
+        self.assertIn('最早开伞', window.status.get())
+        self.assertTrue(window.apply_button.instate(['disabled']))
+        self.assertEqual(self.app.get_project()['recovery']['mode'], 'apogee')
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'comparison.csv'
+            with patch('rocket.separation_ui.filedialog.asksaveasfilename', return_value=str(path)):
+                window.export()
+            with path.open(encoding='utf-8-sig', newline='') as stream:
+                rows = list(csv.reader(stream))
+            self.assertEqual(rows[2][-1], '最早开伞仍达 90 m')
+        window.table.selection_set('0')
+        self.root.update()
+        self.app.variables['recovery.delay_s'].set('.1')
+        with patch('rocket.separation_ui.messagebox.showerror') as error:
+            window.apply()
+            error.assert_called_once()
+            self.assertFalse(window.closed)
+        self.app.variables['recovery.delay_s'].set('.5')
+        window.apply()
+        self.assertTrue(window.closed)
+        p = self.app.get_project()
+        self.assertEqual(p['recovery']['mode'], 'ascent_altitude')
+        self.assertEqual(p['recovery']['deploy_altitude_m'], 73.)
+        self.assertEqual(p['recovery']['area_m2'], .03)
+        self.assertEqual(p['separation']['target_m'], 100.)
+
+    def test_split_search_round_trips_a_real_solution_before_running(self):
+        from pathlib import Path
+        from rocket.project import load_project, save_project
+
+        self.app.open_project(example='双段分离回收')
+        search = self.app.open_recovery_search()
+        search.window.withdraw()
+        search.inputs['targets'].set('50，75')
+        search.inputs['areas'].set('0.12')
+        search.inputs['count'].set('2')
+        with patch('tkinter.messagebox.showerror') as error:
+            search.run_button.invoke()
+            self.wait_for(lambda: search.future is None, timeout=30)
+            error.assert_not_called()
+            self.assertEqual(len(search.rows), 2)
+            self.assertIsNone(search.rows[1]['trigger_m'])
+            search.apply_button.invoke()
+            self.assertTrue(search.closed)
+            project = self.app.get_project()
+            self.assertAlmostEqual(project['recovery']['deploy_altitude_m'], search.rows[0]['trigger_m'])
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory)/'split.json'
+                save_project(project, path)
+                self.app.load_into_form(load_project(path))
+            self.app.run_button.invoke()
+            self.wait_for(lambda: not self.app.busy, timeout=30)
+            error.assert_not_called()
+        flight = self.app.result['flight']
+        self.assertEqual((flight['status'], flight['upper']['status']), ('landed', 'landed'))
+        self.assertAlmostEqual(flight['summary']['apogee_m'], 50., delta=.01)
+        self.assertEqual(self.app.result_metrics['apogee_m'].get(), '50.00 m')
+
     def test_compatibility_time_warning_is_specific_and_visible_in_results(self):
         from rocket.error_warnings import compatibility_notice
         project = default_project()

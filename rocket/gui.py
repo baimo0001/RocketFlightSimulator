@@ -12,13 +12,15 @@ from pathlib import Path
 from time import monotonic
 
 from .project import default_project, validate_project, load_project, save_project, ProjectError, without_source_fields
-from .report import export_report, summary_text, EVENT_LABELS, STATUS_LABELS
+from .report import export_report, summary_text, event_label, report_events, STATUS_LABELS
 from . import APP_NAME, ui_style as ui
 from .numerics import with_preset
 from .geometry import NOSE_SHAPES, nose_radius, body_radius, contraction
 
 
 log = logging.getLogger(__name__)
+
+PLOT_TYPES = ('flight', 'separation', 'motor', 'stability', 'aerodynamics', 'calibration')
 
 
 COMPONENTS = {
@@ -27,7 +29,7 @@ COMPONENTS = {
     'transition': ('圆台收缩段', '箭体', 'body.transition_length_m'),
     'fins': ('梯形尾翼', '箭体', 'body.fin_root_m'),
     'mass': ('质量部件', '箭体', None),
-    'recovery': ('降落伞', '发射', None),
+    'recovery': ('降落伞', '发射', 'recovery.mode'),
     'motor': ('发动机', '发动机', None),
     'structure': ('壳体与连接件', '结构', None),
 }
@@ -110,6 +112,8 @@ class App:
         self.layout_job = None
         self.plot_job = None
         self.motor_preload_job = None
+        self.plot_preload_job = None
+        self.prepared_plots = {}
         self.split_workspace = None
         self.motor_split_ready = self.results_split_ready = False
         self.active_component = None
@@ -130,6 +134,8 @@ class App:
         self._body_page()
         self._structure_page()
         self._launch_page()
+        from .separation_ui import build_page
+        build_page(self)
         self._results_page()
         self.load_into_form(self.project)
         self.show_page('概览')
@@ -236,7 +242,7 @@ class App:
             self.pages[key] = ttk.Frame(self.page_host)
         self.pages['发动机']=self.motor_tab
         self.sim_tabs=ttk.Notebook(self.simulation_tab);self.sim_tabs.pack(fill='both',expand=True)
-        for key,title in [('发射','仿真条件'),('结果','结果与曲线')]:
+        for key,title in [('发射','仿真条件'),('分离回收','分离回收'),('结果','结果与曲线')]:
             frame=ttk.Frame(self.sim_tabs,padding=6);self.sim_tabs.add(frame,text=title);self.pages[key]=frame
         self.preview=ttk.Frame(self.workspace,padding=(9,7));self.workspace.add(self.preview,weight=3)
         viewbar=ttk.Frame(self.preview);viewbar.pack(fill='x',pady=(0,6))
@@ -252,6 +258,8 @@ class App:
         self.schematic=tk.Canvas(self.preview,height=300,bg=ui.theme.VIEW,highlightthickness=1,highlightbackground=ui.theme.LINE)
         self.schematic.pack(fill='both',expand=True)
         self.schematic.bind('<Configure>', self._queue_schematic)
+        self.schematic.tag_bind('component', '<Double-1>', self._open_preview_component)
+        self._schematic_state = None
         self.results_banner=tk.StringVar(value='尚未运行仿真')
         self.main_tabs.bind('<<NotebookTabChanged>>', self._workspace_changed)
         self.main_tabs.bind('<<NotebookTabChanged>>', self._queue_visible_plot, add='+')
@@ -265,6 +273,10 @@ class App:
         for label, command, key in [('新建项目',self.new_project,'N'),('打开项目…',self.open_project,'O'),
                                     ('保存项目',self.save,'S')]:
             files.add_command(label=label,command=command,accelerator=shortcut+key)
+        examples = tk.Menu(files, tearoff=False)
+        for name in ('上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收', '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
+            examples.add_command(label=name, command=lambda title=name: self.open_project(example=title))
+        files.add_cascade(label='回收示例', menu=examples)
         files.add_separator();files.add_command(label='导入推力曲线…',command=self.import_motor)
         files.add_command(label='导入OpenRocket项目…',command=self.import_ork)
         files.add_command(label='导出仿真报告…',command=self.export)
@@ -285,6 +297,7 @@ class App:
             simulation.add_command(label=label,command=command)
         bar.add_cascade(label='仿真',menu=simulation)
         simulation.add_separator()
+        simulation.add_command(label='分离回收',command=lambda:self.show_page('分离回收'))
         simulation.add_command(label='场地规则档案…',command=self.edit_site_rules)
         simulation.add_command(label='风速扫描…',command=lambda:self.open_analysis('wind'))
         simulation.add_command(label='ORK一键离线对照…',command=lambda:self.open_analysis('ork'))
@@ -323,6 +336,33 @@ class App:
         window=AnalysisWindow(self,mode)
         self.analysis_windows.append(window)
         return window
+
+    def open_recovery_search(self):
+        from .separation_ui import SearchWindow
+        for window in self.analysis_windows:
+            if isinstance(window, SearchWindow) and not window.closed:
+                window.window.lift()
+                return window
+        def open_search():
+            project = self.get_project()
+            if not project['separation']['enabled']:
+                raise ProjectError('请先启用分离回收，再比较目标高度和伞面积。')
+            window = SearchWindow(self, project)
+            self.analysis_windows.append(window)
+            return window
+        return self._guard(open_search)
+
+    def edit_liftoff_mass(self):
+        from .separation_ui import MeasuredMassWindow
+        for window in self.analysis_windows:
+            if isinstance(window, MeasuredMassWindow) and not window.closed:
+                window.window.lift()
+                return window
+        def edit():
+            window = MeasuredMassWindow(self, self.get_project())
+            self.analysis_windows.append(window)
+            return window
+        return self._guard(edit)
 
     def open_calibration(self):
         if self.calibration_window is None:
@@ -396,10 +436,10 @@ class App:
             self.layout_job = self.root.after_idle(self.arrange_panes)
 
     def show_page(self, key, title=None):
-        self._place_workspace_sash(key not in ('发动机', '发射', '结果'))
+        self._place_workspace_sash(key not in ('发动机', '发射', '分离回收', '结果'))
         if key=='发动机':
             self.main_tabs.select(self.motor_tab)
-        elif key in ['发射','结果']:
+        elif key in ['发射','分离回收','结果']:
             self.main_tabs.select(self.simulation_tab);self.sim_tabs.select(self.pages[key])
         else:
             self.main_tabs.select(self.design_tab)
@@ -656,8 +696,12 @@ class App:
                 ('launch_lug_outer_diameter_m','外径 / mm',1000),('launch_lug_inner_diameter_m','内径 / mm',1000),
                 ('launch_lug_length_m','长度 / mm',1000)]:
             self._field(lug,'body.'+key,label,factor)
-        ttk.Label(right, text='整箭干质量分项', style='PanelTitle.TLabel').pack(anchor='w', pady=(0, 8))
-        ttk.Label(right, text='每行：名称, 质量(g), 重心位置(mm), 长度(mm), 半径(mm)\n后两项可省略；惯量按细圆筒近似，不含发动机和推进剂。',
+        top = ttk.Frame(right)
+        top.pack(fill='x', pady=(0, 8))
+        ttk.Label(top, text='箭体质量分项', style='PanelTitle.TLabel').pack(side='left')
+        ttk.Button(top, text='按实称起飞质量换算…', command=self.edit_liftoff_mass).pack(side='right')
+        ttk.Label(right, text='每行填写名称, 质量(g), 重心位置(mm), 长度(mm), 半径(mm)。后两项可省略。'
+                  '计入伞、上段和载荷。发动机和推进剂在“发动机与配置”单独填写。',
                   style='Subtitle.TLabel', wraplength=460).pack(anchor='w', pady=(0, 12))
         self.parts_text = self._text(right, 16, font=ui.BODY_FONT)
         self.parts_text.configure(width=24)
@@ -712,10 +756,19 @@ class App:
         self.wind_table_text=self._text(wind,5);self.wind_table_text.grid(row=1001,column=0,columnspan=2,sticky='ew')
         self.wind_table_text.bind('<<Modified>>',lambda event:self._text_changed(self.wind_table_text))
         group = self._group(inner, '回收装置')
-        self._field(group, 'recovery.mode', '首伞触发', choices={'apogee':'最高点后延时', 'altitude':'下降穿越指定高度', 'motor_delay':'燃尽后发动机延时', 'none':'不使用降落伞'})
-        for path, label in [('delay_s','满足条件后延时 / s'), ('deploy_altitude_m','下降开伞高度 / m（相对发射点）'),
+        self._field(group, 'recovery.mode', '首伞触发', choices={
+            'apogee':'最高点后延时', 'altitude':'下降穿越指定高度',
+            'ascent_altitude':'上升定高', 'liftoff_timer':'起飞后定时',
+            'motor_delay':'燃尽后发动机延时', 'none':'不使用降落伞'})
+        for path, label in [('deploy_altitude_m','上升 / 下降触发高度 / m（相对发射点）'),
+                            ('timer_s','起飞后定时时间 / s'),
+                            ('fallback_s','定高兜底 / s（从检测到起飞计，0 关闭）'),
+                            ('sensor_bias_m','定高固定偏差 / m'),
+                            ('delay_s','触发后机构延迟 / s'),
                             ('area_m2','降落伞有效面积 / m²'), ('drag_coefficient','降落伞阻力系数 Cd')]:
             self._field(group, 'recovery.'+path, label)
+        ui.form_row(group, ttk.Label(group, text='上升定高和起飞后定时均在燃尽且离轨后解锁。'),
+                    ttk.Button(group, text='采样与分离回收…', command=lambda: self.show_page('分离回收')))
         self._field(group,'motor.ejection_delay_s','发动机药包延时 / s（可留空）',optional=True)
         self._field(group,'motor.length_m','发动机长度（惯量）/ mm',1000)
         self._field(group,'motor.diameter_m','发动机直径（惯量）/ mm',1000)
@@ -769,7 +822,10 @@ class App:
             card = ttk.Frame(strip, style='Metric.TFrame', padding=(12, 5))
             card.grid(row=0, column=i, sticky='nsew', padx=(0, 5) if i < 3 else 0)
             strip.columnconfigure(i, weight=1, uniform='metric')
-            ttk.Label(card, text=title, style='MetricCaption.TLabel').pack(anchor='w')
+            caption = ttk.Label(card, text=title, style='MetricCaption.TLabel')
+            caption.pack(anchor='w')
+            if key == 'apogee_m':
+                self.apogee_caption = caption
             value = tk.StringVar(value='—')
             self.result_metrics[key] = value
             ttk.Label(card, textvariable=value, style='MetricValue.TLabel').pack(anchor='w')
@@ -789,7 +845,7 @@ class App:
         self.result_text.pack(fill='both', expand=True, padx=(0, 10))
         self.plot_tabs = ttk.Notebook(right); self.plot_tabs.pack(fill='both', expand=True)
         self.plot_frames = {}
-        for key, title in [('flight','飞行曲线'), ('motor','发动机'), ('stability','静稳定'),
+        for key, title in [('flight','飞行曲线'), ('separation','回收轨迹'), ('motor','发动机'), ('stability','静稳定'),
                            ('aerodynamics','阻力分量'),('calibration','实飞对比'),('events','飞行事件')]:
             f = ttk.Frame(self.plot_tabs)
             f.pack_propagate(False)
@@ -798,6 +854,9 @@ class App:
         self.event_tree = ttk.Treeview(self.plot_frames['events'], columns=('event','time','height','speed'), show='headings')
         for key, label in [('event','事件'), ('time','时间 / s'), ('height','高度 / m'), ('speed','速度 / m/s')]:
             self.event_tree.heading(key, text=label); self.event_tree.column(key, width=110, anchor='center')
+        event_scroll = ttk.Scrollbar(self.plot_frames['events'], command=self.event_tree.yview)
+        event_scroll.pack(side='right', fill='y', pady=10)
+        self.event_tree.configure(yscrollcommand=event_scroll.set)
         self.event_tree.pack(fill='both', expand=True, padx=12, pady=12)
         self.plots_built = set()
         self.plot_tabs.bind('<<NotebookTabChanged>>', self._queue_visible_plot)
@@ -817,6 +876,7 @@ class App:
         if self.loading:
             return
         self._favor_interactive_plot()
+        self._discard_prepared_plots()
         self._stop_comparison()
         self._remove_curve_preview()
         self.revision += 1
@@ -836,7 +896,7 @@ class App:
             self._sync_component_tree()
             self.draw_schematic()
         except ProjectError:
-            pass
+            self.recovery_masses.set('请核对参数后再确认起飞质量。')
 
     def load_into_form(self, p):
         p=without_source_fields(p)
@@ -879,6 +939,8 @@ class App:
         self.root.title(f'{name} - {APP_NAME}')
 
     def _sync_component_tree(self):
+        from .separation_ui import mass_description
+        self.recovery_masses.set(mass_description(self.project))
         self.component_tree.item('rocket', text=' ' + self.project['name'])
         parts = self.project['body']['parts']
         children = self.component_tree.get_children('mass')
@@ -893,15 +955,18 @@ class App:
             self.component_tree.delete(*children[len(parts):])
 
     def clear_results(self):
+        self._schematic_state = None
         self._stop_comparison()
         self._remove_curve_preview()
         self.result=None
+        self.apogee_caption.configure(text='最高高度')
+        self.plot_tabs.hide(self.plot_frames['separation'])
         self.overview_text.set('等待有效的设计参数')
         self.structure_text.set('尚未运行当前项目的结构与静稳定计算。')
         self.result_text.configure(state='normal');self.result_text.delete('1.0','end')
         self.result_text.insert('1.0','尚未运行当前项目。');self.result_text.configure(state='disabled')
         self._clear_plots()
-        for kind in ['flight','motor','stability','aerodynamics','calibration']:
+        for kind in PLOT_TYPES:
             placeholder = ttk.Label(self.plot_frames[kind], text='运行仿真后显示曲线', style='Subtitle.TLabel')
             placeholder.place(relx=.5, rely=.5, anchor='center')
         for child in self.event_tree.get_children():
@@ -972,10 +1037,32 @@ class App:
         p = self.result['project'] if self.result and not self.stale else self.project
         body = p['body']
         c = self.schematic
-        c.delete('all')
         width, height = c.winfo_width(), c.winfo_height()
         if width <= 145 or height < 90:
+            self._schematic_state = None
+            c.delete('all')
             return
+        analysis = self._preview_analysis(p)
+        markers = self.show_markers.get()
+        values = tuple(analysis[k] for k in ('cg_initial_m', 'cp_m', 'initial_mass_kg',
+                                             'stability_initial_cal')) if analysis else None
+        state = (width, height, body.copy(), p['motor']['position_m'], markers, values)
+
+        def paint(key):
+            if self.active_component == key:
+                return {'fill': ui.theme.SELECTED, 'outline': ui.theme.ACCENT, 'width': 2}
+            return {'fill': ui.theme.SURFACE, 'outline': ui.theme.ACCENT, 'width': 1.6}
+
+        # A tree selection may arrive again after the inspector opens. Retain
+        # the ruler and profile, updating only the old and new highlighted parts.
+        if state == self._schematic_state:
+            if self._highlighted_component != self.active_component:
+                for key in (self._highlighted_component, self.active_component):
+                    if key in ('nose', 'tube', 'transition', 'fins'):
+                        c.itemconfigure(key, **paint(key))
+                self._highlighted_component = self.active_component
+            return
+        c.delete('all')
         length = body['length_m']
         radius = body['diameter_m']/2
         extent = radius + body['fin_span_m']
@@ -1005,11 +1092,6 @@ class App:
         c.create_line(27, ruler, width-14, ruler, fill=ui.theme.LINE)
         c.create_line(27, ruler, 27, height-13, fill=ui.theme.LINE)
         c.create_text(9, ruler-8, text='cm', fill=ui.theme.MUTED, anchor='w', font=ui.SMALL_FONT)
-
-        def paint(key):
-            if self.active_component == key:
-                return {'fill': ui.theme.SELECTED, 'outline': ui.theme.ACCENT, 'width': 2}
-            return {'fill': ui.theme.SURFACE, 'outline': ui.theme.ACCENT, 'width': 1.6}
 
         if body.get('nose_shape','conical')=='conical':
             c.create_polygon(x0,y,nose,y-half,nose,y+half,tags=('nose','component'),**paint('nose'))
@@ -1045,12 +1127,10 @@ class App:
         motor_half = min(.04, length / 8)*scale
         c.create_rectangle(max(x0,mx-motor_half), y-half*.6, min(tail,mx+motor_half), y+half*.6,
                            outline=motor_color, dash=(4,3), tags=('motor','component'))
-        c.tag_bind('component', '<Double-1>', self._open_preview_component)
 
         caption = f"全长 {length*1000:g} mm   ·   直径 {body['diameter_m']*1000:g} mm"
         c.create_text(42, 57, text=caption, fill=ui.theme.MUTED, anchor='w', font=ui.SMALL_FONT)
-        analysis = self._preview_analysis(p)
-        if analysis and self.show_markers.get() and height > 105:
+        if analysis and markers and height > 105:
             marks = [(analysis['cg_initial_m'],'重心',ui.theme.ACCENT), (analysis['cp_m'],'压心',ui.theme.WARNING)]
             for index, (position, label, color) in enumerate(marks):
                 xx = x0 + position*scale
@@ -1063,6 +1143,8 @@ class App:
             self.overview_text.set(f"起飞质量 {analysis['initial_mass_kg']*1000:.1f} g   ·   静稳定裕度 {analysis['stability_initial_cal']:.2f} cal")
         else:
             self.overview_text.set('质量与静稳定数据待更新')
+        self._schematic_state = state
+        self._highlighted_component = self.active_component
 
     def _preview_analysis(self, project):
         if self.result and not self.stale:
@@ -1115,18 +1197,24 @@ class App:
         self.show_page('概览')
         self.status.set('已新建项目（参数取自默认模板，可在组件树中逐项修改）')
 
-    def open_project(self):
+    def open_project(self, *, example=None):
         if self.busy:
             return
-        path = filedialog.askopenfilename(filetypes=[('火箭项目','*.json')], parent=self.root)
+        if example:
+            path = Path(__file__).resolve().parents[1]/'examples'/(example+'.json')
+        else:
+            path = filedialog.askopenfilename(filetypes=[('火箭项目','*.json')], parent=self.root)
         if path:
             def action():
                 p = load_project(path)
                 if not self._confirm_discard():
                     return
-                self.filepath = Path(path); self.result = None
+                self.filepath = None if example else Path(path)
+                self.result = None
                 self.load_into_form(p)
-                self.show_page('概览')
+                self.show_page('分离回收' if example else '概览')
+                if example:
+                    self.status.set(f'已载入 {example} · 合成示例，仅供仿真，修改后可另存为新项目。')
             self._guard(action)
 
     def save(self):
@@ -1154,7 +1242,7 @@ class App:
         def action():
             from .motor import build_motor
             from .kernel import integrate_flight
-            from .validity import flight_lines
+            from .preflight import rail_check_lines
 
             p = self.get_project(); m = build_motor(p)
             self.project = p; self.draw_schematic()
@@ -1164,9 +1252,7 @@ class App:
             diagnostic=flight['assessment']
             warning=bool(diagnostic['model_flags'] or diagnostic['launch_flags'] or diagnostic.get('scope_flags') or diagnostic.get('error_flags'))
             self.status.set('发射条件检查完成 · '+('有提示，需复核' if warning else '未触发筛查提示'))
-            text='仅检查至离轨；完整飞行最大攻角和马赫数请运行仿真。\n\n'+'\n'.join(
-                line for line in flight_lines(flight['summary'],diagnostic)
-                if not line.startswith(('自由飞行最大攻角','最大攻角对应动压','最大相对空气马赫数')))
+            text='仅检查至离轨；完整飞行最大攻角和马赫数请运行仿真。\n\n'+'\n'.join(rail_check_lines(flight))
             (messagebox.showwarning if warning else messagebox.showinfo)('发射条件检查',text,parent=self.root)
         self._guard(action)
 
@@ -1461,8 +1547,12 @@ class App:
         self.result=result; self.stale=False
         flight = result['flight']
         self._write_summary(result)
+        separate = result['project'].get('separation', {}).get('enabled')
+        self.apogee_caption.configure(text='箭体最高点' if separate else '最高高度')
+        self.plot_tabs.tab(self.plot_frames['separation'], state='normal' if separate else 'hidden')
         for key, variable in self.result_metrics.items():
-            value = flight['summary'][key]
+            metric = 'peak_height_m' if separate and key == 'apogee_m' else key
+            value = flight['summary'].get(metric)
             unit = {'apogee_m': 'm', 'flight_time_s': 's'}.get(key, 'm/s')
             variable.set(f'{value:.2f} {unit}' if value is not None else '未取得')
         self.popout_button.state(['!disabled'])
@@ -1470,8 +1560,8 @@ class App:
         self._queue_visible_plot()
         for row in self.event_tree.get_children():
             self.event_tree.delete(row)
-        for e in result['flight']['events']:
-            self.event_tree.insert('', 'end', values=(EVENT_LABELS[e['event']],f"{e['time_s']:.4f}",f"{e['altitude_m']:.3f}",f"{e['velocity_m_s']:.3f}"))
+        for e in report_events(flight):
+            self.event_tree.insert('', 'end', values=(event_label(flight, e),f"{e['time_s']:.4f}",f"{e['altitude_m']:.3f}",f"{e['velocity_m_s']:.3f}"))
         a=result['analysis']
         self.structure_text.set(f"压心 {a['cp_m']*1000:.1f} mm；点火/燃尽重心 {a['cg_initial_m']*1000:.1f} / {a['cg_burnout_m']*1000:.1f} mm。\n"
                                 f"结构状态详见结果页。几何壳体参考质量 {a['structure']['shell_mass_kg']*1000:.2f} g（未自动计入质量表）。")
@@ -1481,10 +1571,11 @@ class App:
         self.draw_schematic()
 
     def _clear_plots(self):
+        self._discard_prepared_plots()
         if self.motor_preload_job is not None:
             self.root.after_cancel(self.motor_preload_job)
             self.motor_preload_job = None
-        for kind in ('flight', 'motor', 'stability','aerodynamics','calibration'):
+        for kind in PLOT_TYPES:
             for child in self.plot_frames[kind].winfo_children():
                 if child is not self.curve_preview:
                     child.destroy()
@@ -1506,7 +1597,7 @@ class App:
         self._build_plot(kind)
 
     def _build_plot(self, kind):
-        if kind not in ('flight','motor','stability','aerodynamics','calibration') or kind in self.plots_built or not self.result:
+        if kind not in PLOT_TYPES or kind in self.plots_built or not self.result:
             return
         self.plots_built.add(kind)
         parent=self.plot_frames[kind]
@@ -1561,6 +1652,8 @@ class App:
         toolbar = ChineseToolbar(canvas, parent, pack_toolbar=False)
         toolbar.pack(side='bottom', fill='x')
         canvas.get_tk_widget().pack(fill='both', expand=True)
+        if parent is self.plot_frames[kind] and kind in self.prepared_plots:
+            canvas.use_prepared(self.prepared_plots.pop(kind))
         return canvas
 
     def _queue_motor_preload(self, reference):
@@ -1581,6 +1674,8 @@ class App:
                 or reference.presented != view):
             self._queue_motor_preload(reference)
             return
+        if self.plot_preload_job is None:
+            self.plot_preload_job = self.root.after(180, self._preload_next_plot, reference)
         motor = next((canvas for canvas in self.canvases if canvas.plot_renderer.kind == 'motor'), None)
         if motor is not None:
             if motor.get_tk_widget().winfo_ismapped():
@@ -1595,6 +1690,47 @@ class App:
         if focused is not None:
             focused.focus_set()
 
+    def _discard_prepared_plots(self):
+        if self.plot_preload_job is not None:
+            self.root.after_cancel(self.plot_preload_job)
+            self.plot_preload_job = None
+        for prepared in self.prepared_plots.values():
+            prepared.future.cancel()
+        self.prepared_plots.clear()
+
+    def _preload_next_plot(self, reference):
+        """Use idle time on the flight chart for one adjacent frame at a time."""
+        from .plot_view import PreparedPlot
+
+        self.plot_preload_job = None
+        if (reference.closed or not self.result or self.stale or self.busy
+                or not reference.get_tk_widget().winfo_ismapped()):
+            return
+        view = reference._view()
+        if reference.resize_job is not None or reference.presented != view:
+            return  # The next completed flight view will restart preloading.
+        if (any(c.render_future is not None for c in self.canvases)
+                or any(not p.future.done() for p in self.prepared_plots.values())):
+            self.plot_preload_job = self.root.after(80, self._preload_next_plot, reference)
+            return
+        # Cap speculative RGBA buffers on large/high-DPI displays. Actual
+        # requested plots still render at full resolution at any size.
+        remaining = 4_000_000
+        for kind in ('separation', 'stability', 'aerodynamics'):
+            if kind in self.plots_built or self.plot_tabs.tab(self.plot_frames[kind], 'state') == 'hidden':
+                continue
+            remaining -= view.width * view.height
+            cached = self.prepared_plots.get(kind)
+            if cached:
+                old = cached.view
+                if remaining >= 0 and (old.width, old.height, old.dpi) == (view.width, view.height, view.dpi):
+                    continue
+                del self.prepared_plots[kind]
+            if remaining >= 0:
+                self.prepared_plots[kind] = PreparedPlot.start(self.result, kind, view, self.render_executor)
+                self.plot_preload_job = self.root.after(150, self._preload_next_plot, reference)
+                return
+
     def popout_plot(self):
         if not self.result:
             return
@@ -1603,9 +1739,17 @@ class App:
         if kind=='events':
             kind='flight'
         top=tk.Toplevel(self.root);top.title('仿真图表'+(' · 上次结果（参数已修改）' if self.stale else ''))
-        top.geometry(f"{min(1200, top.winfo_screenwidth()-70)}x{min(720, top.winfo_screenheight()-90)}")
+        width = min(1200, top.winfo_screenwidth()-70)
+        height = min(720, top.winfo_screenheight()-90)
+        top.geometry(f'{width}x{height}')
         top.configure(bg=ui.theme.PANEL)
-        self._mount_plot(top, kind)
+        canvas = self._mount_plot(top, kind)
+        # Let Agg draw while the window manager maps the new window. The
+        # normal resize path still reconciles any actual size/DPI difference.
+        source = next((c for c in self.canvases if c.plot_renderer.kind == canvas.plot_renderer.kind), None)
+        if source is not None and source.presented is not None:
+            from .plot_view import PlotView
+            canvas.preload(PlotView(width, height - source.toolbar.winfo_reqheight(), source.presented.dpi, ()))
 
     def export(self):
         if not self.result or self.stale or self.busy or self.compare_stop is not None or self.export_future is not None:
@@ -1647,6 +1791,7 @@ class App:
         if not self.smoke_path and not self._confirm_discard():
             return
         self.closed = True
+        self._discard_prepared_plots()
         self._stop_comparison()
         if self.result_signal is not None:
             self.result_signal.close()
@@ -1654,7 +1799,7 @@ class App:
         if self.workers is not None:
             self.workers.close()
         self.cancel.set()
-        for window in self.analysis_windows:
+        for window in tuple(self.analysis_windows):
             if not window.closed:window.close()
         if self.dispersion_window is not None:
             self.dispersion_window.close()
@@ -1680,6 +1825,8 @@ class App:
         self.icons.clear()
         self.brand_logo=None
         self.root.nebula_tab_surfaces.clear()
+        if hasattr(self.root, 'nebula_plot_icons'):
+            self.root.nebula_plot_icons.clear()
         self.root.nebula_fonts.clear()
         self.preview_executor.shutdown(wait=False, cancel_futures=True)
         # Plot widgets cancel their obsolete drawing jobs on destruction.

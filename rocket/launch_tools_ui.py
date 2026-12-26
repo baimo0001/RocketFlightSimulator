@@ -61,6 +61,12 @@ def edit_site_rules(app):
         ttk.Button(dialog,text='保存规则',command=commit,style='Primary.TButton').grid(row=5,column=1,padx=12,pady=12,sticky='e')
     table.bind('<Double-1>',edit)
     actions=ttk.Frame(window,padding=12);actions.pack(fill='x')
+    def ascent():
+        from .launch_rules import ascent_profile
+        profile.clear();profile.update(ascent_profile())
+        name.set(profile['name']);notice.set(display_notice(profile['notice']))
+        detail.set('请核对场地阈值。仅在点击“应用到项目”后替换当前档案。')
+        refresh()
     def load():
         path=filedialog.askopenfilename(parent=window,filetypes=[('场地规则','*.json')])
         if path:
@@ -81,7 +87,7 @@ def edit_site_rules(app):
         try:
             profile['name']=name.get();app.project['site_rules']=validate_profile(profile);app.invalidate();window.destroy()
         except ProjectError as error:messagebox.showerror('规则无效',str(error),parent=window)
-    for label,command in [('编辑选中规则',edit),('载入档案',load),('保存档案',save),('应用到项目',apply)]:
+    for label,command in [('编辑选中规则',edit),('载入档案',load),('上升段示例',ascent),('保存档案',save),('应用到项目',apply)]:
         ttk.Button(actions,text=label,command=command).pack(side='left',padx=5)
     refresh()
     return window

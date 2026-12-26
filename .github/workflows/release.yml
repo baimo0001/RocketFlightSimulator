@@ -58,7 +58,7 @@ jobs:
         run: python tools/build_native.py build_ext --inplace
       - name: Run the complete non-GUI regression suite including pytest functions
         timeout-minutes: 95
-        run: python -m pytest -q -rs tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py
+        run: python -m pytest -q -rs tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py --ignore=tests/test_port_ui.py --ignore=tests/test_ui_performance.py
       - name: Run each Tk test in a separate process
         timeout-minutes: 55
         run: python -m tools.ci_tests --gui-only

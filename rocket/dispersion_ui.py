@@ -47,9 +47,10 @@ ADVANCED_FIELDS=(('numerical_preset','数值档位（fixed 仅编译标准 B）'
 CONFIG_FIELDS = RUN_FIELDS + UNCERTAINTY_FIELDS + LOCATION_FIELDS + ADVANCED_FIELDS
 PARAMETER_LABELS=dict(density_factor='空气密度倍率',rail_east_error_deg='东向导轨偏差（度）',rail_north_error_deg='北向导轨偏差（度）',wind_speed_m_s='测风风速（m/s）',wind_direction_deg='风来向（度）',
     wind_shear_exponent='风切指数',gust_fraction='阵风强度比例',temperature_offset_k='温度偏差（K）',
-    rail_tilt_deg='导轨倾角（度）',rail_azimuth_deg='导轨方位（度）',thrust_factor='总冲倍率',
+    rail_tilt_deg='导轨倾角（度）',rail_azimuth_deg='导轨方位（度）',thrust_factor='总冲倍率',burn_time_factor='燃时倍率（总冲不变）',
     mass_factor='质量倍率',cg_shift_m='重心偏移（m）',cd_factor='已标定 k 的倍率',
     deployment_delay_offset_s='开伞延时偏差（s）',parachute_factor='降落伞 CdA 倍率',
+    inflation_time_offset_s='首伞充气时间偏差（s）',sensor_bias_m='定高固定偏差（m）',static_pressure_cp_offset='静压系数偏差 ΔCp',
     thrust_tilt_east_deg='局部东向推力偏角（度）',thrust_tilt_north_deg='局部北向推力偏角（度）')
 ZONE_COLUMNS = ('name', 'east_m', 'north_m', 'radius_m')
 PLOT_TABS = (
@@ -88,6 +89,7 @@ from .error_warnings import EXPERIMENTAL_NOTICE, compatibility_notice
 
 
 def _summary(result):
+    from .recovery_metrics import event_rate, sampling_description
     from .validity import dispersion_lines
     from .dispersion_stats import summarize_trials
     config = result['config']
@@ -202,6 +204,18 @@ def _summary(result):
     for zone in full['risks']:
         scope.append(f"全部数值落点命中 · {zone['name']}  ·  {zone['hits']}/{zone['total']}  ·  {_percent(zone['fraction'])}")
     lines[0:0]=scope+['']
+    if recovery := stats.get('recovery_stats'):
+        lines[:0] = [f"分离回收 · 箭体各段（{recovery['count']} 次数值试验）",
+                     f"平均最高点 {_number(recovery['mean_height_m'])} m  ·  "
+                     f"标准差 {_number(recovery.get('height_std_m'))} m  ·  "
+                     f"平均绝对误差 {_number(recovery['mean_error_m'])} m",
+                     f"最高点偏离目标超过 3 m 的比例 {event_rate(recovery, 'over_3m')}",
+                     f"最远漂移均值 {_number(recovery['mean_drift_m'])} m（{recovery['drift_count']} 次）  ·  "
+                     f"最大开伞载荷均值 {_number(recovery['mean_load_n'])} N（{recovery['load_count']} 次）",
+                     f"未开伞 {event_rate(recovery, 'miss')}  ·  "
+                     f"定时兜底 {event_rate(recovery, 'fallback')}", '']
+    if sampling := sampling_description(result['project']):
+        lines.insert(0, sampling)
     return '\n'.join(lines)
 
 
@@ -322,12 +336,18 @@ class DispersionWindow:
         self.risk_text = self._text_panel(location, height=5)
         parameters=ttk.Frame(tabs,padding=10);tabs.add(parameters,text='完整参数表')
         buttons=ttk.Frame(parameters);buttons.pack(fill='x')
-        for label,name in [('标准预设','standard'),('实测后预设','measured'),('零不确定度','zero')]:
+        for label,name in [('标准预设','standard'),('实测后预设','measured'),('本表标准差归零','zero')]:
             ttk.Button(buttons,text=label,command=lambda value=name:self._load_parameter_preset(value)).pack(side='left',padx=(0,5))
-        ttk.Button(buttons,text='查看合并后的完整表',command=self._show_effective).pack(side='left')
+        extra = ttk.Frame(parameters)
+        extra.pack(fill='x', pady=(4, 0))
+        ttk.Button(extra, text='燃时、风与静压示例',
+                   command=lambda: self._load_parameter_preset('recovery')).pack(side='left', padx=(0, 5))
+        ttk.Button(extra, text='查看合并后的完整表', command=self._show_effective).pack(side='left')
         self._note(parameters,'每行：参数, 分布（正态/均匀）, 均值, 标准差, 下界, 上界；无界留空。'
             '只覆盖列出的参数，其他变量继承基础设置。固定变量需显式填 0 标准差。'
-            'k 使用相对已标定值的倍率，标准差应采用标定不确定度。').pack(fill='x',pady=6)
+            'k 使用相对已标定值的倍率，标准差应采用标定不确定度。'
+            '定高固定偏差每次飞行抽取一次，逐帧噪声在“分离回收”中另设。'
+            '燃时、风与静压示例仅替换燃时 ±10%、风速 0–4 m/s、全风向和 ΔCp ±0.02，推力及其余设置保留。').pack(fill='x',pady=6)
         self.parameters_text=self._text_panel(parameters,height=15)
         convergence=ttk.Frame(tabs);tabs.add(convergence,text='姿态与收敛')
         form=self._scrollable_form(convergence);self._form_fields(form,ADVANCED_FIELDS)
@@ -365,8 +385,16 @@ class DispersionWindow:
         box.pack(fill='both',expand=True)
 
     def _load_parameter_preset(self,name):
-        from .dispersion import parameter_preset
-        self._write_parameter_table(parameter_preset(self.app.get_project(include_montecarlo=False),name))
+        from .dispersion import parameter_preset, recovery_spread_example
+        if name == 'recovery':
+            try:
+                rows = recovery_spread_example(self.get_config(persist=False)['parameters'])
+            except ProjectError as exc:
+                messagebox.showerror('请先核对散布配置', str(exc), parent=self.window)
+                return
+        else:
+            rows = parameter_preset(self.app.get_project(include_montecarlo=False), name)
+        self._write_parameter_table(rows)
         self._config_changed()
 
     def _write_parameter_table(self,parameters):

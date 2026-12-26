@@ -1,6 +1,7 @@
 """Render complete Matplotlib frames off the Tk event loop."""
 
 from copy import deepcopy
+from concurrent.futures import Future
 from dataclasses import dataclass
 import logging
 from pathlib import Path
@@ -19,6 +20,99 @@ from .report import make_figure
 log = logging.getLogger(__name__)
 
 
+def _arrange_short_pane(figure, kind, short):
+    """Fit two stacked plots (or the motor grid) into a wide, short pane."""
+    from matplotlib.ticker import AutoLocator, MaxNLocator
+
+    width, height = figure.get_size_inches()
+    count = len(figure.axes)
+    top = .22
+    if figure._suptitle is not None:
+        top = .42
+        figure._suptitle.set_fontsize(8 if short else 12)
+        if short:
+            figure._suptitle.set_position((.5, .995))
+    figure.set_layout_engine('none' if short else 'constrained')
+    for index, axis in enumerate(figure.axes):
+        if short:
+            left = .39 if kind == 'motor' else .47
+            if not axis.axison:
+                left = .02
+            right = 1.2 if kind == 'aerodynamics' else .09
+            axis.set_position((index/count + left/width, .36/height,
+                               1/count - (left+right)/width, 1-(top+.36)/height))
+        else:
+            axis.set_in_layout(True)
+        for text in axis.texts:
+            text.set_fontsize(8 if short else 12)
+        if not axis.axison:
+            continue
+        # Above the plot there is room for an unabridged vertical-axis label.
+        axis.yaxis.label.set_visible(not short)
+        axis.set_title(axis.get_ylabel() if short else '', fontsize=8 if short else 12, pad=2)
+        if index == 0 and kind != 'motor':
+            axis.set_xlabel(figure.axes[1].get_xlabel() if short else '')
+            axis.tick_params(labelbottom=short or kind == 'stability')
+        axis.xaxis.label.set_size(8 if short else 11)
+        axis.xaxis.labelpad = 1 if short else 4
+        axis.tick_params(labelsize=7 if short else 10, pad=1 if short else 3.5)
+        axis.xaxis.set_major_locator(MaxNLocator(max(2, int(width/count*1.6))) if short else AutoLocator())
+        axis.yaxis.set_major_locator(MaxNLocator(max(2, int(height*2))) if short else AutoLocator())
+        if kind == 'aerodynamics':
+            if short:
+                axis.legend(loc='center left', bbox_to_anchor=(1., .5), fontsize=7, frameon=False,
+                            labelcolor=ui.theme.TEXT, handlelength=1., handletextpad=.4, labelspacing=.15)
+            else:
+                legend = axis.legend(loc='upper left' if index else 'best', ncol=3 if index else 1,
+                                     fontsize=10, labelcolor=ui.theme.TEXT)
+                legend.get_frame().set_facecolor(ui.theme.PANEL)
+                legend.get_frame().set_edgecolor(ui.theme.LINE)
+        elif axis.get_legend():
+            for text in axis.get_legend().get_texts():
+                text.set_fontsize(7 if short else 10)
+
+
+def _arrange_recovery(figure):
+    """Reserve a square for the ground track even in a short desktop pane."""
+    from matplotlib.ticker import MaxNLocator
+
+    width, height = figure.get_size_inches()
+    if width < 3.2 or height < .8:
+        return
+    altitude, ground = figure.axes
+    figure.set_layout_engine('none')
+    compact = height < 2.2 or width < 6.
+    left = .53 if compact else .65
+    bottom = .41 if compact else .52
+    space = height - bottom - .12
+    side = min(space, .28*width)
+    legend_width = min(width*.26, 1.1 if compact else 1.7)
+    right = width - left - side
+    split = right - legend_width
+    altitude.set_position([left/width, bottom/height, (split-left)/width, space/height])
+    ground.set_position([right/width, (bottom+(space-side)/2)/height, side/width, side/height])
+    ground.yaxis.tick_right()
+    ground.yaxis.set_label_position('right')
+    if ground.get_legend():
+        ground.get_legend().remove()
+    for axis in (altitude, ground):
+        axis.tick_params(labelsize=8 if compact else 10, pad=2)
+        axis.xaxis.label.set_size(8 if compact else 10)
+        axis.yaxis.label.set_size(8 if compact else 10)
+        axis.xaxis.set_major_locator(MaxNLocator(max(2, int(axis.get_position().width*width*1.6))))
+        axis.yaxis.set_major_locator(MaxNLocator(max(2, int(axis.get_position().height*height*2.5))))
+    handles, labels = altitude.get_legend_handles_labels()
+    # Keep the three trajectories readable without covering the curves.
+    if compact:
+        pairs = [(h, text) for h, text in zip(handles, labels, strict=True)
+                 if text in ('箭体', '下段', '上段', '滑翔机')]
+        if pairs:
+            handles, labels = zip(*pairs, strict=True)
+    altitude.legend(handles, labels, loc='center left', bbox_to_anchor=(1.02, .5),
+                    borderaxespad=0, frameon=False, labelcolor=ui.theme.TEXT,
+                    fontsize=8 if compact else 9, handlelength=1.4, handletextpad=.4, labelspacing=.4)
+
+
 @dataclass(frozen=True)
 class PlotView:
     width: int
@@ -34,6 +128,8 @@ class PlotRenderer:
         self.result = result
         self.kind = kind
         self.canvas = None
+        self.layout_size = None
+        self.short = False
 
     def prepare(self):
         if self.canvas is None:
@@ -47,13 +143,30 @@ class PlotRenderer:
         figure = self.canvas.figure
         figure.set_dpi(view.dpi)
         figure.set_size_inches(view.width / view.dpi, view.height / view.dpi, forward=False)
-        if self.kind=='flight_combined' and not view.limits:
+        size = (view.width, view.height, view.dpi)
+        if self.kind == 'separation' and self.layout_size != size:
+            _arrange_recovery(figure)
+        if self.kind in ('motor', 'stability', 'aerodynamics') and self.layout_size != size:
+            w, h = figure.get_size_inches()
+            short = w >= 4.5 and .8 <= h < 2.8
+            if short or self.short:
+                _arrange_short_pane(figure, self.kind, short)
+            self.short = short
+        if self.kind == 'flight_combined' and self.layout_size != size:
             # The dual-axis layout is fixed. Reserve physical space for both
             # labels once rather than solve constrained layout on every draw.
             w,h = figure.get_size_inches()
             if w>=4.5 and h>=2.4:
                 figure.set_layout_engine('none')
-                figure.subplots_adjust(left=.87/w,right=1.-.94/w,bottom=.62/h,top=1.-.22/h)
+                # Disabling constrained layout leaves a placeholder engine
+                # that rejects subplots_adjust on recent Matplotlib versions.
+                for axis in figure.axes:
+                    axis.set_position((.87/w, .62/h, 1.-1.81/w, 1.-.84/h))
+            elif self.layout_size is not None:
+                for axis in figure.axes:
+                    axis.set_in_layout(True)
+                figure.set_layout_engine('constrained')
+        self.layout_size = size
         for axis, limits in zip(figure.axes, view.limits, strict=False):
             axis._set_view(limits)
         return figure
@@ -76,6 +189,20 @@ class PlotRenderer:
         self._prepare(view).savefig(path, format=file_format)
 
 
+@dataclass
+class PreparedPlot:
+    """One worker-owned frame, with no Tk resources until its tab opens."""
+    renderer: PlotRenderer
+    view: PlotView
+    future: Future
+
+    @classmethod
+    def start(cls, result, kind, reference, executor):
+        renderer = PlotRenderer(result, kind)
+        view = PlotView(reference.width, reference.height, reference.dpi, ())
+        return cls(renderer, view, executor.submit(renderer.render, view))
+
+
 class PlotCanvas(FigureCanvasTkAgg):
     """Keep the previous Tk image on screen until a new frame is ready."""
 
@@ -84,7 +211,9 @@ class PlotCanvas(FigureCanvasTkAgg):
         self.on_ready = on_ready
         self.preload_view = None
         self.plot_renderer = PlotRenderer(result, kind)
-        self.prepare_future = executor.submit(self.plot_renderer.prepare)
+        # Start work once the widget has a usable size. Preparing a figure
+        # while building its toolbar contends with Tk and wastes work on
+        # fast switches where the page never becomes visible.
         self.request = self.presented = None
         self.render_future = self.save_future = None
         self.resize_job = self.poll_job = None
@@ -97,6 +226,14 @@ class PlotCanvas(FigureCanvasTkAgg):
         self.loading = widget.create_text(0, 0, text='正在生成曲线…', fill=ui.theme.MUTED)
         widget.bind('<Map>', self.resize, add='+')
         self.mpl_connect('close_event', self._close_plot)
+
+    def use_prepared(self, prepared):
+        """Transfer ownership of an idle render, including its navigation axes."""
+        self.plot_renderer = prepared.renderer
+        self._set_device_pixel_ratio(prepared.view.dpi / self.figure._original_dpi)
+        self.preload_view = self.request = self.rendering = prepared.view
+        self.render_future = prepared.future
+        self._poll()
 
     def preload(self, reference_view):
         """Prepare this tab's first frame using the visible sibling's size."""
@@ -113,6 +250,9 @@ class PlotCanvas(FigureCanvasTkAgg):
             widget.coords(self.loading, widget.winfo_width() / 2, widget.winfo_height() / 2)
         if self.resize_job is not None:
             widget.after_cancel(self.resize_job)
+            self.resize_job = None
+        if self.request is not None and self.request == self._view():
+            return
         self.resize_job = widget.after(3 if self.loading is not None else 55, self._draw_after_resize)
 
     def _draw_after_resize(self):
@@ -160,7 +300,7 @@ class PlotCanvas(FigureCanvasTkAgg):
             if self.rendering != self.request and (mapped or self.preload_view == self.request):
                 self._start_render()
             elif (frame is not None and self.rendering == self.request
-                  and ((mapped and self.rendering == self._view())
+                  and ((self.rendering == self._view())
                        or (not mapped and self.rendering == self.preload_view))):
                 self._present(*frame)
             else:
@@ -217,7 +357,6 @@ class PlotCanvas(FigureCanvasTkAgg):
         for job in (self.resize_job, self.poll_job, self._idle_draw_id):
             if job is not None:
                 widget.after_cancel(job)
-        self.prepare_future.cancel()
         if self.render_future is not None:
             self.render_future.cancel()
         # Destroy Tk resources on their owning thread, before the remaining
@@ -238,6 +377,8 @@ class ChineseToolbar(NavigationToolbar2Tk):
                  (None, None, None, None), ('Save', '保存当前图表', 'filesave', 'save_figure'))
 
     def __init__(self, *args, **kwargs):
+        # Matplotlib creates its label font after constructing the buttons.
+        self._label_font = 'TkDefaultFont'
         super().__init__(*args, **kwargs)
         self.configure(bg=ui.theme.PANEL, bd=0)
         for child in self.winfo_children():
@@ -245,11 +386,15 @@ class ChineseToolbar(NavigationToolbar2Tk):
             if isinstance(child, tk.Label):
                 child.configure(foreground=ui.theme.MUTED)
         for button in self._buttons.values():
-            # Matplotlib's constructor calls its base image setter directly;
-            # apply our dark-background version after its widgets exist.
             self._set_image_for_button(button)
             button.configure(state='disabled')
         self._label_font.configure(size=11)
+
+    def _Button(self, text, image_file, toggle, command):
+        # Avoid loading both the default and themed icons for every toolbar.
+        button = super()._Button(text, None, toggle, command)
+        button._image_file = image_file
+        return button
 
     def set_message(self, message):
         message=str(message).replace('pan/zoom','平移视图').replace('zoom rect','框选缩放')
@@ -282,7 +427,21 @@ class ChineseToolbar(NavigationToolbar2Tk):
                          activeforeground=ui.theme.TEXT, highlightthickness=0)
         if isinstance(button, tk.Checkbutton):
             button.configure(selectcolor=ui.theme.SELECTED)
-        super()._set_image_for_button(button)
+        # PhotoImages can only be reused in the same Tcl interpreter.
+        root = self._root()
+        if not hasattr(root, 'nebula_plot_icons'):
+            root.nebula_plot_icons = {}
+        key = (button._image_file, button.winfo_pixels('18p'), ui.theme.is_dark)
+        icons = root.nebula_plot_icons
+        if key not in icons:
+            super()._set_image_for_button(button)
+            options = {'image': button.cget('image')}
+            if isinstance(button, tk.Checkbutton):
+                options['selectimage'] = button.cget('selectimage')
+            icons[key] = button._ntimage, button._ntimage_alt, options
+        else:
+            button._ntimage, button._ntimage_alt, options = icons[key]
+            button.configure(**options, height='18p', width='18p')
 
     def save_figure(self, *args):
         formats = self.canvas.get_supported_filetypes_grouped()

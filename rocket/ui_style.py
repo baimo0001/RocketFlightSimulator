@@ -98,19 +98,33 @@ def _arrange_form(parent):
         width = 600
     scale = getattr(parent.winfo_toplevel(), 'nebula_text_scale',
                     getattr(parent._root(), 'nebula_text_scale', 1.))
-    state=(width,scale,len(parent.nebula_form_rows))
-    if getattr(parent,'nebula_form_layout',None)==state:
-        return
-    parent.nebula_form_layout=state
     stacked = width < 510*scale
-    parent.columnconfigure(0, weight=1 if stacked else 0)
-    parent.columnconfigure(1, weight=0 if stacked else 1)
-    for index, (label, control) in enumerate(parent.nebula_form_rows):
+    field_width = max(8, round(18/scale))
+    wrap = max(120, width-32) if stacked else min(250, int(width*.47))
+    rows = parent.nebula_form_rows
+    state = (stacked, field_width, wrap, len(rows))
+    previous = getattr(parent, 'nebula_form_layout', None)
+    if previous == state:
+        return
+    parent.nebula_form_layout = state
+    # Building a form adds rows individually. Lay out only new rows until
+    # the pane crosses a breakpoint or the effective sizing actually changes.
+    regrid = previous is None or previous[0] != stacked
+    if regrid:
+        parent.columnconfigure(0, weight=1 if stacked else 0)
+        parent.columnconfigure(1, weight=0 if stacked else 1)
+    start = previous[3] if previous and previous[:3] == state[:3] else 0
+    for index in range(start, len(rows)):
+        label, control = rows[index]
         if not label.winfo_exists() or not control.winfo_exists():
             continue
-        if isinstance(control,(ttk.Entry,ttk.Combobox)):
-            control.configure(width=max(8,round(18/scale)))
-        label.configure(wraplength=max(120, width-32) if stacked else min(250, int(width*.47)))
+        added = previous is None or index >= previous[3]
+        if (added or field_width != previous[1]) and isinstance(control, (ttk.Entry, ttk.Combobox)):
+            control.configure(width=field_width)
+        if added or wrap != previous[2]:
+            label.configure(wraplength=wrap)
+        if not (added or regrid):
+            continue
         label.grid(row=2*index, column=0, columnspan=2 if stacked else 1,
                    sticky='w', padx=(0, 0 if stacked else 16), pady=(8, 3))
         control.grid(row=2*index+1 if stacked else 2*index, column=0 if stacked else 1,

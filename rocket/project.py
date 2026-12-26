@@ -12,6 +12,23 @@ ATTITUDE_DEFAULTS = dict(physics='standard', mode='B', freeze_speed_m_s=.5, max_
     pitch_damping_factor=1., jet_damping_factor=1.,
     thrust_tilt_east_deg=0., thrust_tilt_north_deg=0.,
     thrust_offset_east_m=0., thrust_offset_north_m=0.)
+ACCEL_DEFAULTS = dict(accel_errors_enabled=False, accel_scale_bias_pct=0., accel_scale_error_pct=0.,
+                      accel_offset_mg=0., accel_offset_error_mg=0.,
+                      accel_cal_scale_pct=0., accel_cal_offset_mg=0.,
+                      accel_pad_zero=True, accel_pad_samples=0)
+SENSOR_DEFAULTS = dict(**ACCEL_DEFAULTS, sample_hz=0., average_samples=1, confirm_samples=1,
+                       time_gain_m_s=0., time_reference_s=0., static_pressure_cp=0.,
+                       sample_noise_m=0., filter_delay_s=0., liftoff_delay_s=0.,
+                       inertial_weight=0., inertial_lead_s=.5,
+                       accel_noise_m_s2=.3, accel_bias_std_m_s2=.1,
+                       inertial_skew_s=0., inertial_skew_std_s=0.)
+COMMAND_DEFAULTS = dict(timer_s=2., fallback_s=0., sensor_bias_m=0., **SENSOR_DEFAULTS)
+SEPARATION_DEFAULTS = dict(
+    enabled=False, layout='side', target_m=50.,
+    payload_mass_kg=0., payload_position_m=.27,
+    sink_m_s=1.5, glide_m_s=0., heading_deg=0., ejection_speed_m_s=0., canopy_speed_m_s=0.,
+    upper_mass_kg=.025, upper_position_m=.11, split_area_m2=.03, split_cd=1.2,
+    line_limit_n=0., bay_limit_n=0.)
 MAIN_DEFAULTS = dict(enabled=False, mode='altitude', delay_s=0., deploy_altitude_m=80.,
                      area_m2=.12, drag_coefficient=1.2, inflation_time_s=.5, opening_coefficient=1.5)
 
@@ -60,7 +77,8 @@ def default_project():
                    'rail_tilt_deg':0., 'rail_azimuth_deg':0.},
         'wind':copy.deepcopy(WIND_DEFAULTS), 'attitude':dict(ATTITUDE_DEFAULTS),
         'montecarlo':{}, 'site_rules':default_profile(),
-        'recovery': {'mode': 'apogee', 'delay_s': .5, 'deploy_altitude_m': 80.,
+        'separation': dict(SEPARATION_DEFAULTS),
+        'recovery': {**COMMAND_DEFAULTS, 'mode': 'apogee', 'delay_s': .5, 'deploy_altitude_m': 80.,
                      'area_m2': .12, 'drag_coefficient': 1.2, 'inflation_time_s':.5,
                      'opening_coefficient':1.5, 'main_replace_drogue':True,
                      'main':dict(MAIN_DEFAULTS)},
@@ -106,6 +124,8 @@ def validate_project(p):
     _validate_parts(b,m)
     _validate_structure(s,positive)
     _validate_recovery(r,m,positive)
+    _validate_sensor(r, p['solver'], positive)
+    _validate_separation(p,positive)
     _validate_nozzle(m,b,positive)
     _validate_launch(l,positive)
     _validate_wind(p)
@@ -223,10 +243,10 @@ def _validate_structure(s,positive):
 
 
 def _validate_recovery(r,m,positive):
-    if r['mode'] not in ['none', 'apogee', 'altitude', 'motor_delay']:
+    if r['mode'] not in ['none', 'apogee', 'altitude', 'motor_delay', 'ascent_altitude', 'liftoff_timer']:
         raise ProjectError('recovery.mode：不支持的开伞模式')
     positive('recovery', 'area_m2', 'drag_coefficient')
-    positive('recovery', 'delay_s', 'deploy_altitude_m', zero=True)
+    positive('recovery', 'delay_s', 'deploy_altitude_m', 'timer_s', 'fallback_s', zero=True)
     positive('recovery', 'inflation_time_s', zero=True)
     positive('recovery', 'opening_coefficient')
     main = r['main']
@@ -243,6 +263,55 @@ def _validate_recovery(r,m,positive):
         raise ProjectError('发动机延时须为有限非负秒数或留空')
     if (r['mode']=='motor_delay' or main['enabled'] and main['mode']=='motor_delay') and delay is None:
         raise ProjectError('发动机延时触发需要先选择 .eng 延时或手动填写延时秒数')
+
+
+def _validate_sensor(r, solver, positive):
+    positive('recovery', 'sample_hz', 'sample_noise_m', 'filter_delay_s', 'liftoff_delay_s',
+             'time_reference_s', 'inertial_lead_s', 'accel_noise_m_s2', 'accel_bias_std_m_s2',
+             'inertial_skew_std_s', 'accel_offset_error_mg', 'accel_scale_error_pct', zero=True)
+    if (r['accel_scale_bias_pct'] - r['accel_scale_error_pct'] <= -100.
+            or r['accel_cal_scale_pct'] <= -100.):
+        raise ProjectError('加速度计比例误差下界与六面标定比例均须大于 −100%')
+    if not all(math.isfinite(abs(r[center])+r[width]) for center, width in (
+            ('accel_scale_bias_pct', 'accel_scale_error_pct'), ('accel_offset_mg', 'accel_offset_error_mg'))):
+        raise ProjectError('加速度计比例或零偏范围过大')
+    count = r['accel_pad_samples']
+    if not 0 <= count <= 1000000 or int(count) != count:
+        raise ProjectError('发射台清零帧数须为 0 至 100 万的整数，0 表示理想静态均值')
+    if not 0. <= r['inertial_weight'] <= 1.:
+        raise ProjectError('惯性权重须在 0 至 1 之间')
+    if r['inertial_weight'] and r['mode'] == 'ascent_altitude' and not r['sample_hz']:
+        raise ProjectError('惯性辅助需要正的采样频率，请设置采样频率或将惯性权重设为 0')
+    for key, name in (('average_samples', '滑动平均窗口'), ('confirm_samples', '连续确认帧数')):
+        if not 1 <= r[key] <= 10000 or int(r[key]) != r[key]:
+            raise ProjectError(f'{name}须为 1 至 10000 的整数（recovery.{key}）')
+    if r['mode'] in ('ascent_altitude', 'apogee') and r['sample_hz']*solver['max_time_s'] > 1000000:
+        raise ProjectError('采样频率与仿真时长的乘积超过 100 万，请降低采样频率或缩短最长仿真时间')
+    if not math.isfinite(abs(r['time_gain_m_s'])*(solver['max_time_s']+r['time_reference_s']+r['liftoff_delay_s'])):
+        raise ProjectError('时间补偿超出可计算范围，请检查增益和参考时刻')
+
+
+def _validate_separation(p, positive):
+    c, r = p['separation'], p['recovery']
+    if p['attitude']['physics']=='legacy16' and (
+            c['enabled'] or r['mode'] in ('ascent_altitude','liftoff_timer')):
+        raise ProjectError('1.6 复现模式不支持新触发和分离回收')
+    if c['layout'] not in ('side','top','split'):
+        raise ProjectError('开伞构型无效')
+    if not c['enabled']:
+        return
+    if r['mode']=='none':
+        raise ProjectError('分离回收需要启用首伞')
+    positive('separation','target_m')
+    positive('separation','payload_mass_kg',zero=True)
+    if c['payload_mass_kg']:
+        positive('separation','sink_m_s')
+    positive('separation','glide_m_s','line_limit_n','bay_limit_n','ejection_speed_m_s','canopy_speed_m_s',zero=True)
+    if c['layout']=='split':
+        positive('separation','upper_mass_kg','split_area_m2','split_cd')
+    if c['layout']=='split' or c['payload_mass_kg']:
+        from .mass import validate_separation_mass
+        validate_separation_mass(p)
 
 
 def _validate_nozzle(m,b,positive):
@@ -388,8 +457,13 @@ def without_source_fields(project):
     elif isinstance(updated['site_rules'],dict) and updated['site_rules'].get('version')==1:
         from .launch_rules import migrate_profile
         updated['site_rules']=migrate_profile(updated['site_rules'])
+    separation = updated.get('separation', {})
+    if isinstance(separation,dict):
+        updated['separation'] = {**SEPARATION_DEFAULTS, **separation}
     if isinstance(updated.get('recovery'),dict):
-        updated['recovery']={'inflation_time_s':0. if legacy else .5,'opening_coefficient':1.5,
+        # Projects predating the switch already sampled noise when IMU fusion was active.
+        legacy_errors = bool(updated['recovery'].get('inertial_weight'))
+        updated['recovery']={**COMMAND_DEFAULTS, 'accel_errors_enabled':legacy_errors,'inflation_time_s':0. if legacy else .5,'opening_coefficient':1.5,
                              'main_replace_drogue':True,**updated['recovery']}
         main=updated['recovery'].get('main',{})
         updated['recovery']['main']={**MAIN_DEFAULTS,**main} if isinstance(main,dict) else main

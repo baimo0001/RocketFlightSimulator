@@ -8,6 +8,7 @@ import os
 from time import perf_counter
 
 from . import __version__
+from .burn_duration import BURN_TIME_LIMITS
 from .project import ProjectError, validate_project, without_source_fields
 
 
@@ -63,6 +64,10 @@ PARAMETER_LIMITS = {
     'rail_azimuth_deg':(None,None),'thrust_factor':(.01,5.),'mass_factor':(.01,5.),
     'cg_shift_m':(-1.,1.),'cd_factor':(.001,100.),'deployment_delay_offset_s':(-60.,60.),
     'parachute_factor':(.001,10.),'thrust_tilt_east_deg':(-10.,10.),'thrust_tilt_north_deg':(-10.,10.)}
+RECOVERY_LIMITS = {'sensor_bias_m':(-100.,100.),'inflation_time_offset_s':(-60.,60.)}
+PARAMETER_LIMITS.update(RECOVERY_LIMITS)
+EXTRA_LIMITS = {'burn_time_factor': BURN_TIME_LIMITS, 'static_pressure_cp_offset': (-2., 2.)}
+PARAMETER_LIMITS.update(EXTRA_LIMITS)
 
 
 def parameter_preset(project, name='standard'):
@@ -84,11 +89,25 @@ def parameter_preset(project, name='standard'):
     if name=='measured':sigmas.update(thrust_factor=.01,mass_factor=.005,cg_shift_m=.001)
     if project['body'].get('drag_scale_std') is not None:
         sigmas['cd_factor']=project['body']['drag_scale_std']/project['body']['drag_scale']
+    if project.get('separation',{}).get('enabled') or project['recovery']['mode'] in ('ascent_altitude','liftoff_timer'):
+        means.update(sensor_bias_m=0.,inflation_time_offset_s=0.,burn_time_factor=1.,static_pressure_cp_offset=0.)
+        sigmas.update(sensor_bias_m=.5,inflation_time_offset_s=.05,burn_time_factor=0.,static_pressure_cp_offset=0.)
     if name=='zero':
         means.update(density_factor=1.,rail_east_error_deg=0.,rail_north_error_deg=0.,gust_fraction=0.)
         sigmas={k:0. for k in means}
     return [dict(name=key,distribution='normal',mean=value,sigma=sigmas[key],
                  lower=PARAMETER_LIMITS[key][0],upper=PARAMETER_LIMITS[key][1]) for key,value in means.items()]
+
+
+def recovery_spread_example(parameters):
+    """Only replace the four indicated fields. Preserve the user's thrust/mass inputs."""
+    bounds = {'burn_time_factor': (.9, 1.1), 'wind_speed_m_s': (0., 4.),
+              'wind_direction_deg': (0., 360.), 'static_pressure_cp_offset': (-.02, .02)}
+    rows = [dict(row) for row in parameters if row['name'] not in bounds]
+    for name, (lo, hi) in bounds.items():
+        rows.append(dict(name=name, distribution='uniform', mean=(lo+hi)/2,
+                         sigma=(hi-lo)/math.sqrt(12), lower=lo, upper=hi))
+    return rows
 
 
 def validate_config(config=None):
@@ -267,16 +286,32 @@ def iter_sample_inputs(config):
 # Stable coordinate order independent of override ordering and zero variances.
 SOBOL_NAMES = ('wind_speed_m_s','wind_direction_deg','rail_east_error_deg','rail_north_error_deg',
                'thrust_factor','mass_factor','density_factor','cd_factor')
-SOBOL_NAMES += tuple(k for k in PARAMETER_LIMITS if k not in SOBOL_NAMES)
+SOBOL_NAMES += tuple(k for k in PARAMETER_LIMITS if k not in SOBOL_NAMES
+                     and k not in RECOVERY_LIMITS and k not in EXTRA_LIMITS)
 
 
 def _sobol_rows(config, specs):
     import numpy as np
     from scipy.stats import qmc
     n = config['trials']
-    sampler = qmc.Sobol(d=len(SOBOL_NAMES)+2, scramble=True, seed=config['seed'])
+    # Preserve the original dimension (and thus scramble) for old projects.
+    names = SOBOL_NAMES
+    if any(s['name'] in RECOVERY_LIMITS for s in specs):
+        names += tuple(RECOVERY_LIMITS)
+    sampler = qmc.Sobol(d=len(names)+2, scramble=True, seed=config['seed'])
     points = sampler.random_base2(n.bit_length()-1)
-    cols = {s['name']:draw_parameter(s,None,n,unit=points[:,SOBOL_NAMES.index(s['name'])]) for s in specs}
+    # Changing d changes SciPy's scramble for every column. Only take new
+    # coordinates from the extended net, after historical gust and damping.
+    extra = {}
+    if any(s['name'] in EXTRA_LIMITS and s['sigma'] for s in specs):
+        extended = qmc.Sobol(d=len(names)+2+len(EXTRA_LIMITS), scramble=True, seed=config['seed'])
+        additions = extended.random_base2(n.bit_length()-1)[:, len(names)+2:].copy()
+        extra = dict(zip(EXTRA_LIMITS, additions.T, strict=True))
+    cols = {}
+    for spec in specs:
+        key = spec['name']
+        unit = extra.get(key) if key in EXTRA_LIMITS else points[:, names.index(key)]
+        cols[key] = draw_parameter(spec, None, n, unit=unit)
     gust = (points[:,-2]*2**32).astype(np.uint32)
     laws = (points[:,-1]>=.5).astype(int) if config['damping_uncertainty'] else None
     yield from _sample_rows(cols,gust,laws)

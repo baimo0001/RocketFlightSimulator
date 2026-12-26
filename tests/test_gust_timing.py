@@ -5,7 +5,7 @@ import json
 import unittest
 
 from tools.ci.fixed_gust import PROTOCOL, ROOT
-from tools.research.gust_timing import PAIR, summary
+from tools.research.gust_timing import PAIR, physical_digest, summary
 from tools.rules_dataset import verify_fingerprint
 
 
@@ -13,6 +13,22 @@ class GustTiming(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.data = json.loads((ROOT / "gust_abba_128.json").read_bytes())
+
+    def test_original_digest_only_for_default_recovery_extensions(self):
+        from rocket.project import COMMAND_DEFAULTS, default_project
+        from tools.rules_dataset import digest
+
+        p = default_project()
+        old = {k: p[k] for k in ("body", "attitude", "motor", "recovery", "launch", "wind")}
+        old["recovery"] = {k: v for k, v in p["recovery"].items() if k not in COMMAND_DEFAULTS}
+        original = digest(old)
+        self.assertEqual(physical_digest(old), original)
+        self.assertEqual(physical_digest(p), original)
+        for section, key in (("recovery", "sample_hz"), ("recovery", "accel_errors_enabled"),
+                             ("separation", "enabled"), ("recovery", "delay_s")):
+            changed = deepcopy(p)
+            changed[section][key] = True if key.endswith("enabled") else 50.
+            self.assertNotEqual(physical_digest(changed), original)
 
     def test_abba_replay(self):
         self.assertEqual(self.data["protocol"], PROTOCOL)

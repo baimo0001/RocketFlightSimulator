@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from rocket.kernel import integrate_flight,FlightStatus
-from rocket.project import default_project,validate_project
+from rocket.project import COMMAND_DEFAULTS,default_project,validate_project
 from rocket.motor import build_motor
 from tools.rules_dataset import digest
 from tools.v2_validation import write_table
@@ -23,6 +23,11 @@ def fixture(i, profile='mixed'):
     rng=np.random.default_rng(np.random.SeedSequence([SEED,i,47]))
     u=rng.uniform
     p=default_project()
+    # Keep the original project bytes for the archived v2/v3 input digests.
+    # The normal project reader supplies the disabled recovery extensions.
+    del p['separation']
+    for key in COMMAND_DEFAULTS:
+        del p['recovery'][key]
     p['attitude'].update(mode='B',physics='openrocket23' if i%2 else 'standard')
     b=p['body']
     b.update(diameter_m=u(.045,.06),nose_shape=('conical','parabolic','ellipsoid')[i%3],

@@ -2,7 +2,7 @@
 
 [文档首页](README.md) · [项目输入](USAGE.md) · [阻力分量](AERODYNAMICS.md) · [构型矩阵](validation/configuration-matrix.md)
 
-3.1.0 沿用 v1.6.0 引入的 schema 3。这里列的是本程序可建立的单级构型。从 `.ork` 文件导入时还要满足[导入器的限制](ORK_IMPORT.md)。
+3.2.0 沿用 v1.6.0 引入的 schema 3。这里列的是本程序可建立的单级构型。从 `.ork` 文件导入时还要满足[导入器的限制](ORK_IMPORT.md)。
 
 ## 用两个示例核对尺寸
 

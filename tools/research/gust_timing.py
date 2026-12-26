@@ -11,6 +11,7 @@ from statistics import median
 import subprocess
 import sys
 
+from rocket.project import COMMAND_DEFAULTS, SEPARATION_DEFAULTS
 from tools.ci.fixed_gust import PROTOCOL, metadata
 from tools.rules_dataset import digest
 
@@ -70,6 +71,19 @@ def summary(rows, trials, schedule=ORDER):
     for key in ("wall_s", "compute_s"):
         result["ratio_" + key] = result["lsoda"][key] / result["fixed"][key]
     return result
+
+
+def physical_digest(project):
+    """Match pre-3.2 exports only when all added recovery settings are defaults."""
+    physical = {k: project[k] for k in ("body", "attitude", "motor", "recovery", "launch", "wind")}
+    if project.get("separation", SEPARATION_DEFAULTS) != SEPARATION_DEFAULTS:
+        physical["separation"] = project["separation"]
+    physical["recovery"] = {
+        key: value
+        for key, value in project["recovery"].items()
+        if key not in COMMAND_DEFAULTS or value != COMMAND_DEFAULTS[key]
+    }
+    return digest(physical)
 
 
 def read_export(path, engine, trials):
@@ -134,9 +148,7 @@ def read_export(path, engine, trials):
         > 0
         for r in values
     )
-    row["physical_sha256"] = digest(
-        {k: p[k] for k in ("body", "attitude", "motor", "recovery", "launch", "wind")}
-    )
+    row["physical_sha256"] = physical_digest(p)
     row["report_sha256"] = hashlib.sha256(raw).hexdigest()
     row["report_time"] = report["created_at"]
     check_run(row, engine, trials)

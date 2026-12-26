@@ -8,8 +8,9 @@ import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
 from .measurements import align_altimeter
-from .project import ProjectError, validate_project, without_source_fields
+from .project import ACCEL_DEFAULTS, COMMAND_DEFAULTS, SENSOR_DEFAULTS, ProjectError, validate_project, without_source_fields
 from .aerodynamics import MODEL_VERSIONS
+from .recovery_metrics import altimeter_samples
 
 
 def project_signature(project):
@@ -22,14 +23,42 @@ def project_signature(project):
         if isinstance(value, (float, int)) and not isinstance(value, bool):
             return format(value, '.8g')
         return value
-    text = json.dumps(stable(without_source_fields(project)), sort_keys=True, ensure_ascii=False, allow_nan=False)
+    # Preserve saved fits when the new optional controls have no physical effect.
+    normalized = without_source_fields(project)
+    if not normalized['separation']['enabled']:
+        del normalized['separation']
+    recovery = normalized['recovery']
+    if recovery['mode'] not in ('ascent_altitude', 'liftoff_timer'):
+        for key in COMMAND_DEFAULTS:
+            recovery.pop(key)
+    else:
+        # Frame noise is sampled in dispersion only. Omit default additions so
+        # previously saved command-mode calibrations retain their signatures.
+        gain = recovery['time_gain_m_s']
+        assisted = recovery['inertial_weight']
+        pad_zero = recovery['accel_pad_zero']
+        active_errors = assisted and recovery['accel_errors_enabled']
+        for key, value in SENSOR_DEFAULTS.items():
+            if (recovery[key] == value or key in ('sample_noise_m', 'accel_noise_m_s2', 'accel_bias_std_m_s2',
+                                                  'inertial_skew_std_s', 'accel_scale_error_pct',
+                                                  'accel_offset_error_mg', 'accel_pad_samples')
+                    or key == 'accel_errors_enabled' or key in ACCEL_DEFAULTS and not active_errors
+                    or key in ('accel_offset_mg', 'accel_cal_offset_mg') and pad_zero
+                    or key in ('inertial_lead_s', 'inertial_skew_s') and not assisted
+                    or key == 'time_reference_s' and not gain
+                    or recovery['mode'] == 'liftoff_timer' and key != 'liftoff_delay_s'):
+                recovery.pop(key)
+    text = json.dumps(stable(normalized), sort_keys=True, ensure_ascii=False, allow_nan=False)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
 def comparison_metrics(flight, record):
     measured = record['samples']
-    samples = flight['samples']
-    simulated_apogee_time = next(e['time_s'] for e in flight['events'] if e['event'] == 'apogee')
+    simulated_apogee_time = flight['summary'].get('apogee_time_s')
+    if simulated_apogee_time is None:
+        if 'upper' in flight:
+            raise ProjectError('未取得完整的箭体最高点，无法对比高度计记录')
+        simulated_apogee_time = next(e['time_s'] for e in flight['events'] if e['event'] == 'apogee')
     ascent_end = min(simulated_apogee_time, record['measured_apogee_time_s'])
     paired = [row for row in measured if 0 <= row['time_s'] <= ascent_end]
     if 'observed_heights_m' in flight:
@@ -37,7 +66,7 @@ def comparison_metrics(flight, record):
     else:
         # Older serialized results do not retain the integrator interpolants.
         from scipy.interpolate import CubicHermiteSpline
-        unique={s['time_s']:s for s in samples}
+        unique={s['time_s']:s for s in altimeter_samples(flight)}
         spline=CubicHermiteSpline(list(unique),[s['altitude_m'] for s in unique.values()],
                                    [s['velocity_m_s'] for s in unique.values()])
         prediction=spline([row['time_s'] for row in paired])
@@ -111,7 +140,8 @@ def fit_drag_scale(project, record, k_bounds=(.05, 5.), launch_time_s=None,
         p['body']['drag_scale'] = float(k)
         flight = integrate_flight(p,motor,cancel=cancel,environment=dict(environment or {},skip_risk=True),retain_samples=False,
                                   ascent_only=not full,observation_times=times if full else None)
-        if not any(e['event']=='apogee' for e in flight['events']) or flight['status'] in ('no_liftoff','no_rail_exit','model_limit'):
+        if (flight['summary'].get('apogee_time_s') is None
+                or flight['status'] in ('no_liftoff','no_rail_exit','model_limit')):
             raise ProjectError('标定工况未正常离轨并到达最高点，请检查推力、质量和最大仿真时间')
         evaluations += 1
         if progress:
@@ -247,7 +277,7 @@ sets minimize the mean squared relative apogee residual across their projects.
                     p,motor,record,_=prepared[index]
                     p['body']['drag_scale']=float(k)
                     flight=integrate_flight(p,motor,retain_samples=False,ascent_only=True)
-                    if flight['status']!='apogee':
+                    if flight['status']!='apogee' or flight['summary'].get('apogee_time_s') is None:
                         raise ProjectError('训练飞行未正常达到最高点')
                     errors.append((flight['summary']['apogee_m']/record['measured_apogee_m']-1)**2)
                 return sum(errors)/len(errors)

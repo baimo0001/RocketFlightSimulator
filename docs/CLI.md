@@ -4,6 +4,10 @@
 
 以下命令从含 `app.py` 的源码根目录执行，使用已激活的虚拟环境。每行是一条完整命令。用 `python app.py --help` 查看本版参数。路径含空格时用双引号括起来。每次实验使用新的输出目录，避免同名报告被覆盖。
 
+## 原始加速度记录的校正
+
+用 `--calibrate-port` 导入原始箭轴比力时，可追加 `--correct-raw-accel`，按当前项目的六面标定比例与零偏校正输入。需要工程已启用加速度计传感器误差并填写校正值。数据须以箭头向上为正。已经校正、已经去重力或使用垂向净加速度时请省略此选项。详见[加速度计设置](SEPARATION.md#加速度计误差与清零)。
+
 ## 两种演示输入
 
 ```sh
@@ -47,7 +51,7 @@ python app.py --project examples/教学演示.json --mc-config outputs/disp-100/
 1. 命令行 `--preset`。
 2. `--mc-config` 的 `numerical_preset`。
 3. 项目 `montecarlo.numerical_preset`。
-4. 3.1.0 默认值 `fixed`。
+4. 3.2.0 默认值 `fixed`。
 
 | 参数值 | 作用 |
 | --- | --- |
