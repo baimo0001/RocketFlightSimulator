@@ -69,27 +69,39 @@ def _draw_fit(canvas, rows):
     """Only thin the displayed trace. All residuals remain available on export."""
     canvas.delete('all')
     w, h = canvas.winfo_width(), canvas.winfo_height()
-    if not rows or w < 200 or h < 130:
+    if not rows or w < 200 or h < 72:
         return
     data = rows[:-1:max(1, len(rows)//max(w*2, 1))]+[rows[-1]]
     start, end = data[0]['time_s'], data[-1]['time_s']
-    left, right = 75, w-18
+    compact = h < 158
+    left, right = (84 if compact else 75), w-18
     x = [left+(right-left)*(r['time_s']-start)/(end-start) for r in data]
     for i, (key, label) in enumerate((('pressure_pa', '气压 / Pa'), ('acceleration_m_s2', '加速度 / (m/s²)'))):
-        top, bottom = i*(h-26)/2+29, (i+1)*(h-26)/2-9
-        canvas.create_text(left, top-17, text=label, fill=ui.theme.TEXT, font=ui.SMALL_FONT, anchor='w')
+        if compact:
+            # Keep both signals visible even at the minimum window height
+            # with Windows text scaling. Place units beside the trace.
+            band = (h-20)/2
+            top, bottom = i*band+4, (i+1)*band-4
+            unit = 'Pa' if i == 0 else 'm/s²'
+            canvas.create_text(left-8, (top+bottom)/2, text=unit, fill=ui.theme.TEXT,
+                               font=ui.SMALL_FONT, anchor='e')
+        else:
+            top, bottom = i*(h-26)/2+29, (i+1)*(h-26)/2-9
+            canvas.create_text(left, top-17, text=label, fill=ui.theme.TEXT, font=ui.SMALL_FONT, anchor='w')
         observed = [r[key] for r in data]
         fitted = [r['fitted_'+key] for r in data]
         low, high = min(observed+fitted), max(observed+fitted)
         for v, y in ((high, top), (low, bottom)):
             canvas.create_line(left, y, right, y, fill=ui.theme.LINE)
-            canvas.create_text(left-6, y, text=f'{v:.6g}', font=ui.SMALL_FONT, fill=ui.theme.MUTED, anchor='e')
+            if not compact:
+                canvas.create_text(left-6, y, text=f'{v:.6g}', font=ui.SMALL_FONT, fill=ui.theme.MUTED, anchor='e')
         for values, color, width in ((observed, ui.theme.MUTED, 1), (fitted, ui.theme.GREEN, 2)):
             points = [(u, bottom-(bottom-top)*(v-low)/max(1.e-9, high-low))
                       for u, v in zip(x, values, strict=True)]
             canvas.create_line(points, fill=color, width=width, tags='signal')
     for t, u, anchor in ((start, left, 'w'), (end, right, 'e')):
-        canvas.create_text(u, h-14, text=f'{t:.3f} s', anchor=anchor, fill=ui.theme.MUTED, font=ui.SMALL_FONT)
+        canvas.create_text(u, h-(10 if compact else 14), text=f'{t:.3f} s', anchor=anchor,
+                           fill=ui.theme.MUTED, font=ui.SMALL_FONT)
 
 
 class PortCalibrationWindow(_RecoveryWindow):

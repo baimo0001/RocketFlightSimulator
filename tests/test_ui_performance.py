@@ -11,7 +11,7 @@ from unittest.mock import patch
 from rocket import ui_style as ui
 from rocket.gui import App
 from rocket.pipeline import run_project
-from rocket.project import load_project
+from rocket.project import default_project, load_project
 
 
 class UiPerformanceTests(unittest.TestCase):
@@ -38,7 +38,10 @@ class UiPerformanceTests(unittest.TestCase):
                 return
             self.root.after(8, self.root.quit)
             self.root.mainloop()
-        self.fail('The expected Tk frame was never presented')
+        app = self.app
+        self.fail(f'Frame not presented: stale={app.stale}, busy={app.busy}, '
+                  f'built={app.plots_built}, prepared={list(app.prepared_plots)}, '
+                  f'jobs={(app.motor_preload_job, app.plot_preload_job)}')
 
     def test_highlighting_keeps_the_profile_and_one_double_click_binding(self):
         app = self.app
@@ -82,9 +85,19 @@ class UiPerformanceTests(unittest.TestCase):
     def test_idle_frames_transfer_once_and_are_discarded_on_replacement(self):
         app = self.app
         path = Path(__file__).resolve().parents[1] / 'examples' / '双段分离回收.json'
-        result = run_project(load_project(path), compare_models=False)
+        app.load_into_form(load_project(path))
+        self.root.update()
+        result = run_project(app.get_project(), compare_models=False)
         app.show_page('结果')
         app.apply_result(result)
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented is not None)
+        flight = app.canvases[0]
+        # A pending resize that ends without another frame must not lose the
+        # queued work. Exercise this transition without relying on OS timing.
+        app._discard_prepared_plots()
+        with patch.object(flight, 'resize_job', 'pending'):
+            app._preload_next_plot(flight)
+            self.assertIsNotNone(app.plot_preload_job)
         self.wait_for(lambda: 'stability' in app.prepared_plots
                       and app.prepared_plots['stability'].future.done())
         frame = app.prepared_plots['separation']
@@ -99,7 +112,7 @@ class UiPerformanceTests(unittest.TestCase):
         self.assertEqual(len(graph.figure.axes), 2)
         self.assertEqual(graph.presented.width, graph.get_tk_widget().winfo_width())
         self.assertIsNotNone(app.prepared_plots.get('stability'))
-        app.apply_result(run_project(app.get_project(), compare_models=False))
+        app.apply_result(run_project(default_project(), compare_models=False))
         self.assertTrue(graph.closed)
         self.assertEqual(app.prepared_plots, {})
         self.assertIsNone(app.plot_preload_job)

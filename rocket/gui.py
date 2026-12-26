@@ -1707,11 +1707,15 @@ class App:
                 or not reference.get_tk_widget().winfo_ismapped()):
             return
         view = reference._view()
-        if reference.resize_job is not None or reference.presented != view:
-            return  # The next completed flight view will restart preloading.
-        if (any(c.render_future is not None for c in self.canvases)
+        # A resize can settle back to the previous size and skip draw().
+        # In that case no new presentation callback will restart this queue.
+        if (reference.resize_job is not None
+                or any(c.render_future is not None for c in self.canvases)
                 or any(not p.future.done() for p in self.prepared_plots.values())):
             self.plot_preload_job = self.root.after(80, self._preload_next_plot, reference)
+            return
+        if reference.presented != view:
+            reference.draw()
             return
         # Cap speculative RGBA buffers on large/high-DPI displays. Actual
         # requested plots still render at full resolution at any size.

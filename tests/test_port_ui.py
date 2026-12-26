@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from rocket.gui import App
-from rocket.port_ui import open_port_calibration
+from rocket.port_ui import _draw_fit, open_port_calibration
 from rocket.project import load_project
 
 
@@ -47,6 +47,19 @@ class PortWindowTests(unittest.TestCase):
             self.root.after(15, tick.set, True)
             self.root.wait_variable(tick)
         self.assertIsNone(self.dialog.future)
+
+    def test_compact_preview_draws_both_pairs_at_windows_minimum(self):
+        canvas = self.dialog.plot
+        rows = [dict(time_s=t, pressure_pa=101320-t, fitted_pressure_pa=101319-t,
+                     acceleration_m_s2=t, fitted_acceleration_m_s2=t+0.1) for t in (0., 1.)]
+        with patch.object(canvas, 'winfo_width', return_value=326), \
+                patch.object(canvas, 'winfo_height', return_value=95):
+            _draw_fit(canvas, rows)
+            traces = [canvas.coords(i) for i in canvas.find_withtag('signal')]
+            self.assertEqual(len(traces), 4)
+            self.assertTrue(all(0 <= y < 75 for row in traces for y in row[1::2]))
+            self.assertLess(max(y for row in traces[:2] for y in row[1::2]),
+                            min(y for row in traces[2:] for y in row[1::2]))
 
     def test_manual_columns_and_events_are_checked_and_cleared_on_reload(self):
         d = self.dialog
