@@ -23,6 +23,9 @@ def run_project(project, cancel=None, models=None, observation_times=None, *, co
                                and 0<=s.get('time_s',-1)<=rec.get('measured_apogee_time_s',-1)]
     flight = simulate(p, motor, cancel, models=models,observation_times=observation_times,
                       compare_models=compare_models)
+    if 'boosters' in p:
+        from .stages import Stack
+        motor = Stack(p, motor)
     warnings = motor.warnings+flight['warnings']
     if min(analysis['stability_initial_cal'], analysis['stability_burnout_cal']) <= 0:
         warnings.append('点火或燃尽静稳定裕度非正；A 档准静态近似失效，B 档可用于检查姿态偏离。')

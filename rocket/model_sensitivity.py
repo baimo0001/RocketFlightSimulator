@@ -35,7 +35,8 @@ def pair(a, b):
 
 
 def applicable(p, f, custom=False):
-    return (not custom and p['attitude']['mode']=='B' and p['attitude']['physics'] in PROFILES
+    return (not custom and not any(k in p for k in ('rigid_body','boosters','terrain'))
+            and p['attitude']['mode']=='B' and p['attitude']['physics'] in PROFILES
             and not p['body'].get('crossflow_enabled') and f['status']=='landed')
 
 

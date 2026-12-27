@@ -13,7 +13,7 @@ from .project import ProjectError, validate_project, without_source_fields
 
 
 MODEL_DESCRIPTION = ('共享 ENU 三维平动与箭轴姿态内核。默认 B 档，A 档落点不可靠。'
-                     '模型包括风廓线、固定种子的 OU 阵风和渐进双伞回收，不含地形、滚转、科氏力或多级。'
+                     '可选六自由度、局部地形和串联动力级。未模拟科氏力。'
                      '分别统计全部数值落点、适用范围内的落点和其中的低风险子集。'
                      '样本内覆盖率不能替代独立预测检验或实际安全评估。')
 
@@ -549,7 +549,7 @@ def run_dispersion(project, config=None, cancel=None, progress=None, models_fact
     rows.sort(key=lambda row: row['index'])
     return dict(version=__version__, created_at=datetime.now().astimezone().isoformat(),
                 project=p, config=c, model=MODEL_DESCRIPTION, trials=rows,
-                summary={**summarize_trials(rows, c), **diagnostics}, requested=c['trials'], completed=len(rows),
+                summary={**summarize_trials(rows, c, project=p), **diagnostics}, requested=c['trials'], completed=len(rows),
                 cancelled=bool(cancelled()),converged=bool(converged),convergence=convergence,
                 stop_reason='cancelled' if cancelled() else 'ellipse_converged' if converged else 'maximum_trials',
                 elapsed_s=perf_counter()-started, workers=workers)

@@ -89,6 +89,7 @@ class App:
         self.closed = False
         self.dispersion_window = None
         self.calibration_window = None
+        self.advanced_window = None
         self.analysis_windows = []
         self.loading = False
         self.busy = False
@@ -259,6 +260,7 @@ class App:
         self.schematic.pack(fill='both',expand=True)
         self.schematic.bind('<Configure>', self._queue_schematic)
         self.schematic.tag_bind('component', '<Double-1>', self._open_preview_component)
+        self.schematic.tag_bind('booster', '<Double-1>', self._open_preview_stage)
         self._schematic_state = None
         self.results_banner=tk.StringVar(value='尚未运行仿真')
         self.main_tabs.bind('<<NotebookTabChanged>>', self._workspace_changed)
@@ -274,9 +276,10 @@ class App:
                                     ('保存项目',self.save,'S')]:
             files.add_command(label=label,command=command,accelerator=shortcut+key)
         examples = tk.Menu(files, tearoff=False)
-        for name in ('上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收', '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
+        for name in ('山谷两级与六自由度', '山谷三级与分段回收', '上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收',
+                     '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
             examples.add_command(label=name, command=lambda title=name: self.open_project(example=title))
-        files.add_cascade(label='回收示例', menu=examples)
+        files.add_cascade(label='仿真示例', menu=examples)
         files.add_separator();files.add_command(label='导入推力曲线…',command=self.import_motor)
         files.add_command(label='导入OpenRocket项目…',command=self.import_ork)
         files.add_command(label='导出仿真报告…',command=self.export)
@@ -297,6 +300,9 @@ class App:
             simulation.add_command(label=label,command=command)
         bar.add_cascade(label='仿真',menu=simulation)
         simulation.add_separator()
+        simulation.add_command(label='六自由度、地形与多级动力…', command=self.open_advanced)
+        simulation.add_command(label='独立回收段姿态…', command=lambda: self.open_advanced(3))
+        simulation.add_command(label='多方案对比…', command=self.open_scenarios)
         simulation.add_command(label='分离回收',command=lambda:self.show_page('分离回收'))
         simulation.add_command(label='场地规则档案…',command=self.edit_site_rules)
         simulation.add_command(label='风速扫描…',command=lambda:self.open_analysis('wind'))
@@ -311,9 +317,36 @@ class App:
 
     def _show_help(self):
         messagebox.showinfo('模型说明',
-                            '普通仿真与落点散布共用东北天三维平动和箭轴姿态内核。\n'
-                            'A 档快速预估，落点不可靠。B 档五自由度，未建模滚转。\n'
+                            '普通仿真与落点散布共用东北天坐标。A 档快速预估，落点不可靠。\n'
+                            '标准 B 档默认五自由度，可启用六自由度、地形与多级动力。\n'
+                            '六自由度开启时，整箭、分离后的助推级、独立上段和滑翔载荷分别求解姿态。\n'
                             '模型假设及公式见应用附带的模型说明。', parent=self.root)
+
+    def open_advanced(self, tab=0, *, stage=None, section=None):
+        if self.busy:
+            self.status.set('仿真中，请在计算完成后修改飞行模型。')
+            return
+        from .advanced_ui import AdvancedDialog
+        dialog = self.advanced_window
+        if dialog is None or not dialog.window.winfo_exists():
+            self.advanced_window = dialog = self._guard(lambda: AdvancedDialog(self))
+        if dialog:
+            dialog.tabs.select(tab)
+            if stage is not None:
+                dialog._show_stage(stage)
+            if section is not None:
+                dialog.section_tabs.select(section)
+            dialog.window.lift()
+        return dialog
+
+    def open_scenarios(self):
+        from .scenario_ui import open_scenarios
+        return self._guard(lambda: open_scenarios(self))
+
+    def open_replay(self):
+        if self.result and not self.stale and not self.busy:
+            from .replay import open_replay
+            return self._guard(lambda: open_replay(self.result))
 
     def open_dispersion(self):
         if self.dispersion_window is None:
@@ -727,6 +760,11 @@ class App:
 
     def _launch_page(self):
         inner = self._scroll(self.pages['发射'])
+        options = ttk.Frame(inner)
+        options.pack(fill='x', pady=(0, 10))
+        ttk.Button(options, text='六自由度、地形与多级动力…', command=self.open_advanced).pack(side='left')
+        self.advanced_label = tk.StringVar()
+        ttk.Label(options, textvariable=self.advanced_label, style='Subtitle.TLabel').pack(side='left', padx=10)
         group = self._group(inner, '发射条件 · 东北天坐标')
         for path, label, factor in [('altitude_m','发射点绝对海拔 / m',1), ('rail_length_m','有效导轨长度 / m（0=无导轨）',1),
                                     ('temperature_k','海平面基准温度 / K',1), ('sea_level_pressure_pa','海平面基准压力 / kPa',.001)]:
@@ -803,7 +841,7 @@ class App:
                             ('rtol','积分相对容差'), ('max_time_s','最大仿真时间 / s')]:
             self._field(group, 'solver.'+path, label)
         self._field(group,'solver.atol','积分绝对容差')
-        ttk.Label(inner, text='高度相对发射点；大气与重力按绝对海拔计算，开伞后切回点质量。开伞载荷为经验系数 × 动压 × 有效 CdA。',
+        ttk.Label(inner, text='高度相对发射点。大气与重力按绝对海拔计算。开伞载荷为经验系数 × 动压 × 有效 CdA。',
                   wraplength=990, style='Subtitle.TLabel').pack(anchor='w')
 
     def _results_page(self):
@@ -812,6 +850,8 @@ class App:
         ttk.Label(row, textvariable=self.results_banner, style='Subtitle.TLabel').pack(side='left')
         self.popout_button = self.tool_button(row, '打开图表窗口', self.popout_plot, 'fit', state='disabled')
         self.popout_button.pack(side='right')
+        self.replay_button = ttk.Button(row, text='三维回放', command=self.open_replay, state='disabled')
+        self.replay_button.pack(side='right', padx=8)
         strip = ttk.Frame(self.pages['结果'])
         strip.pack(fill='x', pady=(0, 8))
         self.result_metrics = {}
@@ -882,6 +922,7 @@ class App:
         self.revision += 1
         self.dirty = True
         self.stale = True
+        self.replay_button.state(['disabled'])
         self.export_button.state(['disabled'])
         self.status.set('参数已修改，运行仿真可更新结果。')
         self.results_banner.set('参数已修改 · 以下数据来自上次仿真' if self.result else '等待运行仿真')
@@ -898,11 +939,20 @@ class App:
         except ProjectError:
             self.recovery_masses.set('请核对参数后再确认起飞质量。')
 
+    def _advanced_summary(self, p):
+        _, modes, _, _, _, widget = self.fields['attitude.mode']
+        modes['B'] = 'B 档 · 六自由度' if 'rigid_body' in p else 'B 档 · 五自由度'
+        widget.configure(values=list(modes.values()))
+        terrain = '网格地形' if 'terrain' in p else '平地'
+        self.advanced_label.set(' · '.join((('六自由度' if 'rigid_body' in p else '基础姿态'),
+                                            terrain, f"{1+len(p.get('boosters', []))} 级动力")))
+
     def load_into_form(self, p):
         p=without_source_fields(p)
         self.loading = True
         self.clear_results()
         self.project = copy.deepcopy(p)
+        self._advanced_summary(p)
         if getattr(self,'dispersion_window',None) is not None and not self.dispersion_window.closed:
             from .dispersion import project_config
             self.dispersion_window._set_config(project_config(p))
@@ -973,10 +1023,11 @@ class App:
             self.event_tree.delete(child)
         self.results_banner.set('等待运行仿真')
         self.popout_button.state(['disabled'])
+        self.replay_button.state(['disabled'])
         for value in self.result_metrics.values():
             value.set('—')
 
-    def get_project(self,include_montecarlo=True):
+    def get_project(self,include_montecarlo=True, *, validate=True):
         p = copy.deepcopy(self.project)
         defaults = default_project()
         for path, variable in self.variables.items():
@@ -1020,7 +1071,8 @@ class App:
             p['montecarlo']=self.dispersion_window.get_config(persist=False)
         try:p['wind']['table']=[[float(v.strip()) for v in line.split(',')] for line in self.wind_table_text.get('1.0','end').splitlines() if line.strip()]
         except ValueError as error:raise ProjectError('高空风表需要每行高度、东风速、北风速') from error
-        validate_project(p)
+        if validate:
+            validate_project(p)
         return p
 
     def _queue_schematic(self, event=None):
@@ -1046,7 +1098,8 @@ class App:
         markers = self.show_markers.get()
         values = tuple(analysis[k] for k in ('cg_initial_m', 'cp_m', 'initial_mass_kg',
                                              'stability_initial_cal')) if analysis else None
-        state = (width, height, body.copy(), p['motor']['position_m'], markers, values)
+        boosters = tuple(stage['length_m'] for stage in p.get('boosters', ()))
+        state = (width, height, body.copy(), p['motor']['position_m'], markers, values, boosters)
 
         def paint(key):
             if self.active_component == key:
@@ -1063,7 +1116,8 @@ class App:
                 self._highlighted_component = self.active_component
             return
         c.delete('all')
-        length = body['length_m']
+        extra = sum(boosters)
+        length = body['length_m'] + extra
         radius = body['diameter_m']/2
         extent = radius + body['fin_span_m']
         scale = min((width - 145)/length, max(40, height - 98)/(2*extent))
@@ -1071,7 +1125,7 @@ class App:
         x0, y = (width - visible_length)/2, height/2 + 8
         half = radius * scale
         nose = x0 + body['nose_length_m'] * scale
-        tail = x0 + visible_length
+        tail = x0 + body['length_m'] * scale
         # Pick a readable ruler interval and use the same scale on both axes.
         desired = 96 / scale
         decade = 10 ** math.floor(math.log10(desired))
@@ -1083,7 +1137,7 @@ class App:
             major = tick % 5 == 0
             c.create_line(xx, ruler, xx, height-13, fill=ui.theme.LINE if major else ui.theme.SURFACE)
             c.create_line(xx, ruler, xx, ruler+(8 if major else 4), fill=ui.theme.DIM if major else ui.theme.LINE)
-            if major:
+            if major and 52 <= xx <= width-25:
                 c.create_text(xx, ruler-8, text=f'{tick*minor*100:g}', fill=ui.theme.MUTED, font=ui.SMALL_FONT)
         for tick in range(math.ceil((ruler-y)/(minor*scale)), math.floor((height-13-y)/(minor*scale))+1):
             yy = y + tick * minor * scale
@@ -1111,7 +1165,15 @@ class App:
                 c.create_rectangle(end,y-aft_half,tail,y+aft_half,tags=('tube','component'),**paint('tube'))
         else:
             c.create_rectangle(nose,y-half,tail,y+half,tags=('tube','component'),**paint('tube'))
-        fx = x0 + body['fin_position_m'] * scale
+        # Stack.geometry places the equivalent fins on the aftmost stage.
+        edge = x0 + visible_length
+        for index, size in enumerate(boosters):
+            start = edge - size*scale
+            c.create_rectangle(start, y-half, edge, y+half, tags=('booster', f'stage{index+1}'),
+                               outline=ui.theme.ACCENT, fill=ui.theme.SELECTED if index%2 == 0 else ui.theme.SURFACE,
+                               width=1.6)
+            edge = start
+        fx = x0 + (body['fin_position_m'] + extra) * scale
         root = body['fin_root_m'] * scale
         sweep = body['fin_sweep_m'] * scale
         tip = body['fin_tip_m'] * scale
@@ -1124,11 +1186,13 @@ class App:
         c.create_line(27,y,width-14,y,fill='#52657f',dash=(8,6))
         mx = x0 + p['motor']['position_m'] * scale
         motor_color = ui.theme.WARNING
-        motor_half = min(.04, length / 8)*scale
+        motor_half = min(.04, body['length_m'] / 8)*scale
         c.create_rectangle(max(x0,mx-motor_half), y-half*.6, min(tail,mx+motor_half), y+half*.6,
                            outline=motor_color, dash=(4,3), tags=('motor','component'))
 
         caption = f"全长 {length*1000:g} mm   ·   直径 {body['diameter_m']*1000:g} mm"
+        if boosters:
+            caption += f'   ·   {1+len(boosters)} 级动力'
         c.create_text(42, 57, text=caption, fill=ui.theme.MUTED, anchor='w', font=ui.SMALL_FONT)
         if analysis and markers and height > 105:
             marks = [(analysis['cg_initial_m'],'重心',ui.theme.ACCENT), (analysis['cp_m'],'压心',ui.theme.WARNING)]
@@ -1173,6 +1237,11 @@ class App:
         if current:
             self.open_component(self.schematic.gettags(current[0])[0])
 
+    def _open_preview_stage(self, event):
+        for tag in self.schematic.gettags('current'):
+            if tag.startswith('stage') and tag[5:].isdigit():
+                return self.open_advanced(2, stage=int(tag[5:])-1)
+
     def _guard(self, function):
         try:
             return function()
@@ -1212,7 +1281,7 @@ class App:
                 self.filepath = None if example else Path(path)
                 self.result = None
                 self.load_into_form(p)
-                self.show_page('分离回收' if example else '概览')
+                self.show_page(('发射' if 'boosters' in p else '分离回收') if example else '概览')
                 if example:
                     self.status.set(f'已载入 {example} · 合成示例，仅供仿真，修改后可另存为新项目。')
             self._guard(action)
@@ -1401,6 +1470,7 @@ class App:
             self.plot_tabs.select(self.plot_frames['flight'])
         self.results_banner.set('计算中 · 已有数据来自上次仿真' if self.result else '计算中')
         self.popout_button.state(['disabled'])
+        self.replay_button.state(['disabled'])
         self.run_button.state(['disabled']); self.cancel_button.state(['!disabled']); self.export_button.state(['disabled'])
         self.cancel_button.pack(side='right', padx=(6, 6), before=self.run_button)
         self.progress.pack(side='right', padx=(6, 3))
@@ -1505,6 +1575,8 @@ class App:
                     self._finish_smoke()
             else:
                 self._remove_curve_preview()
+                if self.result and not self.stale:
+                    self.replay_button.state(['!disabled'])
                 self.results_banner.set('计算未完成 · 已有数据来自上次仿真')
                 self.status.set(payload)
                 if self.smoke_path:
@@ -1556,6 +1628,7 @@ class App:
             unit = {'apogee_m': 'm', 'flight_time_s': 's'}.get(key, 'm/s')
             variable.set(f'{value:.2f} {unit}' if value is not None else '未取得')
         self.popout_button.state(['!disabled'])
+        self.replay_button.state(['!disabled'])
         self._clear_plots()
         self._queue_visible_plot()
         for row in self.event_tree.get_children():
@@ -1803,6 +1876,8 @@ class App:
         if self.workers is not None:
             self.workers.close()
         self.cancel.set()
+        if self.advanced_window is not None and self.advanced_window.window.winfo_exists():
+            self.advanced_window.close()
         for window in tuple(self.analysis_windows):
             if not window.closed:window.close()
         if self.dispersion_window is not None:

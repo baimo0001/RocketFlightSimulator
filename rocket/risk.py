@@ -78,7 +78,8 @@ def assess_flight(p,motor,environment,summary,status,east,north,cancel,custom=Fa
         return dict(state='unassessed',reason=reason,outputs={})
     if environment.get('skip_risk'):return abstain('disabled')
     # The calibration set contains no payload recoil or separated trajectories.
-    if ('aero_damping' in environment or p.get('separation', {}).get('enabled')
+    if (any(k in p for k in ('rigid_body', 'terrain', 'boosters'))
+            or 'aero_damping' in environment or p.get('separation', {}).get('enabled')
             or p['recovery']['mode'] in ('ascent_altitude', 'liftoff_timer')):
         return abstain('unsupported_model')
     model=p['attitude'].get('physics','standard')

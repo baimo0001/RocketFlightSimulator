@@ -46,6 +46,7 @@ class FlightStatus(str, Enum):
     RAIL_EXIT = "rail_exit"
     APOGEE = "apogee"
     LANDED = "landed"
+    TERRAIN_LIMIT = "terrain_limit"
 
 
 def integrate_flight(
@@ -62,6 +63,14 @@ def integrate_flight(
 ):
     p = without_source_fields(project)
     env = environment or {}
+    if 'boosters' in p:
+        from .stages import Stack
+        if models is not None or initial_state is not None:
+            raise ProjectError('串联动力级仅支持从发射台起飞的内置模型。')
+        if 'burn_time_factor' in env:
+            from .burn_duration import apply_burn_duration
+            motor, env = apply_burn_duration(motor, env)
+        motor = Stack(p, motor, (environment or {}).get('burn_time_factor', 1.))
     if 'burn_time_factor' in env:
         from .burn_duration import apply_burn_duration
 
@@ -135,6 +144,15 @@ class _Flight:
         self.launch, self.q, self.physics = p["launch"], p["solver"], p["attitude"]["physics"]
         self.custom = models is not None or initial_state is not None
         self.models = models or build_models(p, env)
+        self.rigid = 'rigid_body' in p
+        self.staged = 'boosters' in p
+        self.terrain = None
+        self.terrain_limit = False
+        if 'terrain' in p:
+            from dataclasses import replace
+            from .terrain import GroundWind, Terrain
+            self.terrain = Terrain(p['terrain'], self.launch['altitude_m'])
+            self.models = replace(self.models, wind=GroundWind(self.models.wind, self.terrain))
         tilt, az = (
             math.radians(self.launch["rail_tilt_deg"]),
             math.radians(self.launch["rail_azimuth_deg"]),
@@ -147,6 +165,12 @@ class _Flight:
                 1.0,
             )
         self.state = np.array([0.0] * 6 + list(self.rail) + [0.0] * 3)
+        if self.rigid:
+            from .rigid import initial
+            q = initial(self.rail, p['rigid_body'].get('roll_deg', 0.))
+            self.state = np.array([0.]*6 + list(q) + [0.]*3)
+            if initial_state is not None and len(initial_state) not in (6, 13):
+                raise ProjectError('六自由度初值需要位置、速度，以及可选的四元数和机体系角速度。')
         self.rail_exited = initial_state is not None
         if initial_state is not None:
             self.state[: len(initial_state)] = initial_state
@@ -154,13 +178,19 @@ class _Flight:
         self.separation_enabled = p.get("separation", {}).get("enabled", False)
         self.release_state = self.upper_release_state = self.post_release_state = None
         self.events = []
+        self.separation_checks, self.post_stage_states = [], {}
         self.segments = []
         self.phases = []
         self.warnings = []
-        self.dynamics = FlightDynamics(
+        driver = FlightDynamics
+        if self.staged:
+            from .stages import StagedDynamics
+            driver = StagedDynamics
+            self.dropped, self.spent, self.ignited = {}, set(), set()
+        self.dynamics = driver(
             self.p, self.motor, self.env, self.models, self.rail, self.deployments
         )
-        self.fast = bind(self.dynamics, self.custom)
+        self.fast = None if self.rigid or self.staged or self.terrain else bind(self.dynamics, self.custom)
         self.solvers = {}
         self.used_compiled = False
         self.period_caps = self.period_retries = 0
@@ -180,6 +210,8 @@ class _Flight:
         if self.fixed_fallback:
             self.q = dict(self.q, method="LSODA")
             self.warnings.append("固定网格仅支持当前编译版标准 B 内置模型，本次回退 LSODA。")
+        if self.rigid or self.staged or self.terrain:
+            self.warnings.append("4.0 扩展模型用于数值研究，未通过独立实飞验证。")
         self.start = self.dynamics.evaluate(0.0, self.state, True, True)
         self.chutes = (
             self.models.recovery.chutes
@@ -192,7 +224,8 @@ class _Flight:
         self.event("ignition", 0.0, self.state)
         self.check_cancel()
         self.end = self.q["max_time_s"]
-        self.knots = sorted(set(map(float, self.motor.time)) | {self.motor.burnout_time})
+        self.knots = (self.motor.boundaries if self.staged else
+                      sorted(set(map(float, self.motor.time)) | {self.motor.burnout_time}))
         self.lift = 0.0 if initial_state is not None else None
         if self.lift is None:
             self.lift = self.liftoff_time()
@@ -258,13 +291,17 @@ class _Flight:
                 speed_m_s=math.sqrt(sum(float(v) ** 2 for v in value[3:6])),
             )
         )
-        if self.separation_enabled:
+        if self.terrain:
+            self.events[-1].update(self.terrain.fields(value))
+        if self.separation_enabled or self.staged or self.terrain:
             self.events[-1].update(east_m=float(value[0]), north_m=float(value[1]))
         if name == "burnout":
             self.diag.sm_points["burnout_static_margin_cal"] = self.diag.margin(
                 self.dynamics.evaluate(time, value, not self.rail_exited, True)
             )
         if name == "rail_exit":
+            if self.rigid:
+                self.state[12] = math.radians(self.p["rigid_body"].get("spin_deg_s", 0.))
             # Evaluate before releasing the guide: A must not erase exit AoA.
             detail = self.dynamics.evaluate(time, value, True, True)
             wind = self.models.wind.velocity(time, tuple(map(float, value[:3])))
@@ -308,6 +345,8 @@ class _Flight:
         ):
             if node == 0:
                 continue
+            if self.staged and node > min(self.motor.releases[0], self.motor.stops[0]):
+                break
             force = surplus(node)
             if force > 0:
                 return brentq(surplus, last, node, xtol=1e-13) if last_force <= 0 else last
@@ -373,7 +412,10 @@ class _Flight:
     def advance(self, observe):
         if self.lift is None:
             status = "no_liftoff"
-            self.t = min(self.end, self.motor.duration)
+            self.t = min(self.end, min(self.motor.stops[0], self.motor.releases[0]) if self.staged
+                         else self.motor.duration)
+            if self.staged and self.t >= self.motor.stops[0]:
+                self.event('stage_1_burnout', self.t, self.state)
             self.warnings.append("推力未克服重量，未起飞、未离轨。")
         elif self.lift >= self.end:
             status = "truncated"
@@ -422,6 +464,9 @@ class _Flight:
         return status
 
     def update_deployments(self):
+        if self.staged:
+            from .stages import stage_events
+            stage_events(self)
         if not self.burnout_recorded and self.t >= self.motor.burnout_time - 1e-9:
             self.event("burnout", self.motor.burnout_time, self.state)
             self.burnout_recorded = True
@@ -446,7 +491,8 @@ class _Flight:
                         self.t, self.state, not self.rail_exited, True
                     )["axis"]
                 self.deployments[chute.name] = self.t
-                self.state[9:12] = 0.0
+                if not self.rigid:
+                    self.state[9:12] = 0.0
                 self.event(
                     "deployment" if chute.name == "primary" else "main_deployment", self.t, self.state
                 )
@@ -460,6 +506,10 @@ class _Flight:
     def next_boundary(self):
         candidates = [self.end]
         i = bisect.bisect_right(self.knots, self.t + 1e-9)
+        if self.staged:
+            # A physical handoff cannot be coalesced with a nearby curve node.
+            candidates.extend(t for t in (*self.motor.releases, *self.motor.starts, *self.motor.stops)
+                              if self.t < t <= self.end)
         if i < len(self.knots):
             candidates.append(self.knots[i])
         for chute in self.chutes:
@@ -493,6 +543,9 @@ class _Flight:
             return "descent"
         if self.apogee is not None:
             return "delay"
+        if self.staged:
+            i = self.motor.index(self.t)
+            return 'boost' if self.motor.starts[i] <= self.t < self.motor.stops[i] else 'coast'
         return "boost" if self.t < self.motor.burnout_time else "coast"
 
     def events_for_segment(self, on_rail):
@@ -505,8 +558,10 @@ class _Flight:
             functions.append(function)
             names.append(name)
 
+        if self.terrain:
+            add("terrain_limit", lambda ti, yi: self.terrain.edge(ti, yi), -1)
         if self.airborne:
-            add("landing", lambda ti, yi: yi[2], -1)
+            add("landing", lambda ti, yi: self.terrain.clearance(ti, yi) if self.terrain else yi[2], -1)
         else:
             add("clearance", lambda ti, yi: yi[2] - self.clearance, 1)
             add("failed_ascent", lambda ti, yi: yi[2] + self.clearance, -1)
@@ -603,6 +658,8 @@ class _Flight:
         self.check_cancel()
         if not sol.success:
             raise ProjectError("飞行积分未收敛：" + sol.message)
+        if self.terrain and "landing" in names:
+            self.terrain.first_contact(sol, names.index("landing"))
         if self.fast and not self.fixed and self.q["method"] == "RK45":
             sol.sol = batch_dense(sol.sol)
         return sol
@@ -634,6 +691,8 @@ class _Flight:
                 self.check_cancel()
             if self.fast and not on_rail:
                 return self.fast(ti, yi)
+            if self.staged and ti >= target and target in self.motor.releases:
+                ti = math.nextafter(target, -math.inf)
             return self.dynamics.evaluate(ti, yi, on_rail)
 
         step = self.q["max_step_s"]
@@ -668,7 +727,7 @@ class _Flight:
                 ]
             else:
                 details = [
-                    self.dynamics.evaluate(float(ti), value, on_rail, True)
+                    self.dynamics.evaluate(self.attached_time(float(ti)), value, on_rail, True)
                     for ti, value in zip(times, values.T, strict=True)
                 ]
             frequency = (
@@ -712,10 +771,14 @@ class _Flight:
         previous = self.t
         self.t = float(sol.t[-1])
         self.state = sol.y[:, -1].copy()
-        self.state[6:9] = unit(*self.state[6:9])
-        if self.p["attitude"]["mode"] == "A" and not self.deployments:
-            self.state[6:9] = details[-1]["axis"]
-        self.state[9:12] -= np.dot(self.state[9:12], self.state[6:9]) * self.state[6:9]
+        if self.rigid:
+            from .rigid import normalized
+            self.state[6:10] = normalized(self.state[6:10])
+        else:
+            self.state[6:9] = unit(*self.state[6:9])
+            if self.p["attitude"]["mode"] == "A" and not self.deployments:
+                self.state[6:9] = details[-1]["axis"]
+            self.state[9:12] -= np.dot(self.state[9:12], self.state[6:9]) * self.state[6:9]
         triggered = next((names[i] for i, ts in enumerate(sol.t_events) if len(ts)), None)
         if (triggered is None and self.sensor is not None and self.sensor.confirmed_at == self.t
                 and self.armed_for_ascent()):
@@ -743,6 +806,8 @@ class _Flight:
                         and not self.stop_at_rail_exit):
                     self.t = self.motor.burnout_time
             elif triggered == "apogee":
+                if self.staged and self.t < self.motor.starts[-1]:
+                    raise ProjectError("末级点火前已到达最高点，超出连续上升分级模型范围。")
                 self.apogee = self.t
                 self.peak_z = float(self.state[2])
                 if self.ascent_only:
@@ -753,11 +818,17 @@ class _Flight:
                 self.landed = True
             elif triggered == "model_limit":
                 self.out_of_range = True
+            elif triggered == "terrain_limit":
+                self.terrain_limit = True
+                return True
         if self.t <= previous + 1e-12 and triggered is None:
             raise ProjectError("飞行积分未推进")
         return False
 
     def terminal_status(self):
+        if self.terrain_limit:
+            self.warnings.append("轨迹离开地形网格，未外推落点。")
+            return FlightStatus.TERRAIN_LIMIT.value
         status = (
             "rail_exit"
             if self.stop_at_rail_exit and self.rail_exited
@@ -777,7 +848,7 @@ class _Flight:
         elif self.landed and not (
             self.diag.peak_height > 0
             and self.t > self.lift
-            and (self.descending_start or self.apogee is not None and self.lift < self.apogee < self.t)
+            and (self.terrain or self.descending_start or self.apogee is not None and self.lift < self.apogee < self.t)
         ):
             self.landed = False
             status = FlightStatus.FAILED_ASCENT.value
@@ -803,9 +874,19 @@ class _Flight:
             for begin, finish, dense, _ in self.segments:
                 inside = (observation_times >= begin) & (observation_times <= finish)
                 if inside.any():
-                    heights[inside] = np.maximum(0.0, dense(observation_times[inside])[2])
+                    z = dense(observation_times[inside])[2]
+                    heights[inside] = z if self.terrain else np.maximum(0., z)
+            if self.terrain and self.landed:
+                heights[observation_times > self.t] = self.state[2]
             observed["observed_heights_m"] = heights.tolist()
         return observed
+
+    def attached_time(self, time):
+        # Until the event is latched the stage is still attached. This also
+        # covers the last sample when the vehicle never leaves its support.
+        if self.staged and time in self.motor.releases and time not in self.post_stage_states:
+            return math.nextafter(time, -math.inf)
+        return time
 
     def samples(self):
         samples = []
@@ -820,9 +901,17 @@ class _Flight:
             for ti, value, guided in sample_states(sample_times, self.segments, self.rail):
                 # Dense segments end on the pre-impulse state. Use the right-hand
                 # velocity here to match the already reduced mass of the carrier.
+                if ti in self.post_stage_states:
+                    value = self.post_stage_states[ti]
                 if self.post_release_state is not None and ti == self.deployments["primary"]:
                     value = self.post_release_state
-                d = self.dynamics.evaluate(float(ti), value, guided, True)
+                if self.rigid and guided and len(value) == 13 and any(
+                    e['event'] == 'rail_exit' and e['time_s'] == ti for e in self.events
+                ):
+                    value = value.copy()
+                    value[12] = math.radians(self.p['rigid_body'].get('spin_deg_s', 0.))
+                model_time = self.attached_time(float(ti))
+                d = self.dynamics.evaluate(model_time, value, guided, True)
                 estimate = d["coefficients"].drag
                 mass = d["mass"]
                 row = dict(
@@ -843,7 +932,8 @@ class _Flight:
                     pressure_pa=d["pressure"],
                     remaining_propellant_kg=d["remaining"],
                     cd_model=estimate.total,
-                    cd_body=self.dynamics.scale * d["coefficients"].axial,
+                    cd_body=(self.dynamics.phases[self.motor.index(model_time)].scale if self.staged
+                             else self.dynamics.scale)*d["coefficients"].axial,
                     reynolds=d["reynolds"],
                     east_m=float(value[0]),
                     north_m=float(value[1]),
@@ -880,6 +970,13 @@ class _Flight:
                     row["cd_" + name] = self.dynamics.scale * getattr(estimate, name, 0.0)
                 if self.landed and abs(ti - self.t) < 1e-8:
                     row["altitude_m"] = 0.0
+                if self.terrain:
+                    row.update(self.terrain.fields(value))
+                if self.rigid:
+                    row.update(d["rigid"])
+                if self.staged:
+                    row["stage"] = 1+self.motor.index(model_time)
+                    row["cp_m"] = d["coefficients"].cp_m
                 samples.append(row)
         return samples
 
@@ -1016,7 +1113,10 @@ class _Flight:
         return abs(deployed - self.apogee)
 
     def result(self, status, observation_times):
-        if self.t >= self.motor.burnout_time and not self.burnout_recorded:
+        if self.staged and self.lift is not None and not self.landed and not self.terrain_limit and not self.failed_ascent:
+            from .stages import stage_events
+            stage_events(self)
+        if self.t >= self.motor.burnout_time and not self.burnout_recorded and not (self.staged and self.lift is None):
             self.event("burnout", self.motor.burnout_time, self.state)
         self.events.sort(key=lambda e: e["time_s"])
         late = [
@@ -1054,6 +1154,15 @@ class _Flight:
             from .separation import attach_payload
 
             attach_payload(self, recovery, observation_times)
+        if self.terrain:
+            summary['landing_ground_m'] = self.terrain.height(*self.state[:2]) if self.landed else None
+        if self.rigid:
+            summary['degrees_of_freedom'] = 6
+        if self.staged:
+            from .stages import attach_stages
+            attach_stages(self, recovery, observation_times)
+        if self.rigid:
+            recovery['separation_checks'] = self.separation_checks
         from .validity import assess, messages
         from .risk import assess_flight
 
@@ -1116,6 +1225,20 @@ class _Flight:
             from .recovery_metrics import attach_metrics
 
             attach_metrics(self.p, result)
+        if self.staged:
+            from .stages import check_recovery
+            check_recovery(self.p, result)
+            parts = [result, *result['boosters']]
+            if 'upper' in result:
+                parts.append(result['upper'])
+            active = [part for part in parts if part['status'] != 'not_released']
+            # The primary recovery hardware margins use its configured line
+            # limits. Report the largest estimated opening load across rockets.
+            loads = [summary['opening_load_estimate_n'] if self.deployments else None,
+                     *(part.get('opening_load_estimate_n') for part in active[1:])]
+            summary['max_opening_load_n'] = max((v for v in loads if v is not None), default=None)
+            summary['max_drift_m'] = (max(math.hypot(part['east_m'], part['north_m']) for part in active)
+                                      if all(part['status']=='landed' for part in active) else None)
         return result
 
 
@@ -1158,6 +1281,9 @@ class _Diagnostics:
                 and (self.p.get("separation", {}).get("enabled") or self.p["recovery"]["mode"] in COMMAND_MODES)):
             from .preflight import record_boost_axis
 
+            if 'rigid_body' in self.p:
+                values = values.copy()
+                values[6:9] = np.array([d['axis'] for d in details]).T
             record_boost_axis(stats, times, values, self.dynamics.motor.burnout_time)
         peak_q = max(details, key=lambda d: d["q"])
         if peak_q["q"] > self.max_q:

@@ -41,9 +41,12 @@ def altimeter_samples(flight):
     """Common ascent and the single section which reached the higher peak."""
     summary = flight['summary']
     if summary.get('primary_apogee_m', summary['apogee_m']) < summary['apogee_m']:
-        upper = flight['upper']
-        shared = [s for s in flight['samples'] if s['time_s'] < upper['release_time_s']]
-        return shared + upper['samples']
+        sections = list(flight.get('boosters', []))
+        if 'upper' in flight:
+            sections.append(flight['upper'])
+        highest = max(sections, key=lambda s: s.get('apogee_m') or 0.)
+        shared = [s for s in flight['samples'] if s['time_s'] < highest['release_time_s']]
+        return shared + highest['samples']
     return flight['samples']
 
 

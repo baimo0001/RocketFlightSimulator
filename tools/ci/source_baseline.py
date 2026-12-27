@@ -7,6 +7,13 @@ from tools.v2_audit import ARCHIVE, ROOT, check, read, release_file, source_chan
 
 BASELINE = ROOT / "validation/development/kernel_312.json"
 EXTRA = (
+    "rocket/rigid.py",
+    "rocket/terrain.py",
+    "rocket/stages.py",
+    "rocket/section_model.py",
+    "rocket/section_loads.py",
+    "rocket/section_flight.py",
+    "rocket/scenarios.py",
     "rocket/_providers.pxi",
     "rocket/_loads.pxi",
     "rocket/_drag.pxi",

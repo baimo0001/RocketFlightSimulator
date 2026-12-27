@@ -44,6 +44,7 @@ def main():
     mode.add_argument('--platform-check', action='store_true', help='离线复算 100 组标准工况并核对平台差异')
     parser.add_argument('--check-output', type=Path, help='平台自检结果另存为新 JSON 文件')
     mode.add_argument('--run', action='store_true', help='无界面竖直飞行计算')
+    parser.add_argument('--compare-variants', action='store_true', help='用相同随机工况与项目内的方案配对比较')
     mode.add_argument('--monte-carlo', type=int, metavar='N', help='无界面落点散布仿真次数')
     mode.add_argument('--calibrate-port', type=Path, metavar='CSV', help='用最高点开伞首飞的气压和加速度标定回收参数')
     parser.add_argument('--correct-raw-accel', action='store_true', help='按项目六面标定值校正首飞原始箭轴比力')
@@ -96,6 +97,8 @@ def main():
         parser.error('--port-events 需要和 --calibrate-port 一起使用')
     if args.calibrate_port and not (args.project or args.import_ork):
         parser.error('首飞标定需要提供首飞工程 --project 或 --import-ork')
+    if args.compare_variants and (args.monte_carlo is None or args.trials_jsonl):
+        parser.error('--compare-variants 需要 --monte-carlo 且不能与 --trials-jsonl 同用')
     if args.trials_jsonl and (args.monte_carlo is None or args.export):
         parser.error('--trials-jsonl 只适用于 --monte-carlo，不能与 --export 同用')
     if args.check_output and not args.platform_check:
@@ -248,7 +251,10 @@ def main():
             cancel = threading.Event()
             previous_signal = signal.signal(signal.SIGINT, lambda *_: cancel.set())
             try:
-                if args.trials_jsonl:
+                if args.compare_variants:
+                    from rocket.scenarios import compare
+                    result = compare(p, config, cancel=cancel)
+                elif args.trials_jsonl:
                     config['auto_stop'] = False
                     with args.trials_jsonl.open('x', encoding='utf-8', newline='\n') as stream:
                         def emit_trial(row):
@@ -259,7 +265,10 @@ def main():
                     result = run_dispersion(p, config, cancel=cancel)
             finally:
                 signal.signal(signal.SIGINT, previous_signal)
-            if args.export:
+            if args.export and args.compare_variants:
+                from rocket.scenarios import export_comparison
+                export_comparison(result, args.export)
+            elif args.export:
                 from rocket.dispersion_report import export_dispersion
                 export_dispersion(result, args.export)
             if sys.stdout:

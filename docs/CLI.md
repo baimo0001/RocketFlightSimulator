@@ -1,5 +1,7 @@
 # 命令行复算与批量导出
 
+[4.0.0 扩展工程和配对比较命令](releases/v4.0.0.md#命令行复现)
+
 [文档首页](README.md) · [配置 Python 3.12](INSTALL.md#从源码运行) · [图形界面](USAGE.md) · [开发工具](../tools/README.md)
 
 以下命令从含 `app.py` 的源码根目录执行，使用已激活的虚拟环境。每行是一条完整命令。用 `python app.py --help` 查看本版参数。路径含空格时用双引号括起来。每次实验使用新的输出目录，避免同名报告被覆盖。
@@ -21,6 +23,15 @@ python app.py --project examples/教学演示.json --run --export outputs/demo-f
 | `--project examples/教学演示.json` | 最高点约 246.14 m，落地约 56.98 s | 沿用文件里的重力、回收和求解设置 |
 
 `--run` 执行单次仿真。未传 `--project` 时从内置模板开始。命令行单次复算若要匹配桌面新建的快速档，请显式传 `--preset fast`。打开输出目录的 `report.html` 看图，或比较两份 `events.csv` 的 `apogee`、`deployment` 和 `landing` 行。程序把文件直接写进 `--export` 指定的目录。
+
+## 六自由度多级工程
+
+```sh
+python app.py --project examples/山谷三级与分段回收.json --run --export outputs/valley-three
+python app.py --project examples/山谷三级与分段回收.json --monte-carlo 32 --compare-variants --seed 12345 --workers 2 --export outputs/valley-paired
+```
+
+第一条命令生成分段曲线和离线 `replay.html`。检查 `flight.csv`、`booster_1.csv`、`booster_2.csv`、`upper.csv` 和 `payload.csv` 时，用 `time_s` 对齐同一时刻。各段只在自己的飞行区间内有记录。第二条命令读取工程中的对照快照，输出 `paired.json` 和 `paired.csv`。六自由度、地形或多级动力启用时，建议选择自适应积分。请求固定网格会回退至 LSODA。
 
 ## 用相同输入跑 100 次散布
 
@@ -51,7 +62,7 @@ python app.py --project examples/教学演示.json --mc-config outputs/disp-100/
 1. 命令行 `--preset`。
 2. `--mc-config` 的 `numerical_preset`。
 3. 项目 `montecarlo.numerical_preset`。
-4. 3.2.0 默认值 `fixed`。
+4. 默认值 `fixed`。
 
 | 参数值 | 作用 |
 | --- | --- |

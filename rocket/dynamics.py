@@ -1,4 +1,4 @@
-"""Scalar translation and non-rolling attitude equations, with injected models."""
+"""Translation and axis or quaternion attitude dynamics with injected models."""
 import math
 import inspect
 from .aerodynamics import AeroCoefficients, DragEstimate, stability_coefficients
@@ -19,11 +19,16 @@ class FlightDynamics:
         self.p,self.motor,self.env,self.models=p,motor,env,models
         self.rail,self.deployments=rail,deployments
         self.mass=models.mass or MassModel(p,motor,env.get('mass_factor',1.),env.get('cg_shift_m',0.))
+        self.loaded = self.mass
         if p.get('separation', {}).get('enabled'):
             self.mass = SeparatingMass(self.mass, p, env, deployments)
         self.area=math.pi*p['body']['diameter_m']**2/4
         self.scale=p['body']['drag_scale']*env.get('cd_factor',1.)
         self.tf=env.get('thrust_factor',1.);self.mode=p['attitude']['mode']
+        self.rigid = None
+        if 'rigid_body' in p:
+            from .rigid import RigidBody
+            self.rigid = RigidBody(p, env)
         self.cna,self.cp=stability_coefficients(p['body'])
         from .aerodynamics import ConstantDrag
         from .crossflow import BodyLift
@@ -112,11 +117,37 @@ class FlightDynamics:
             fe,fn,fu=-axial*ae+ne,-axial*an+nn,-axial*au+nu
         return fe,fn,fu,cn,pitch,signed_axial
 
+    def principal(self, t, mass, fuel, before_recovery=False):
+        released = not before_recovery and t >= self.deployments.get('primary', math.inf)
+        primary, extra_z = None, 0.
+        if hasattr(self.motor, 'roll_components'):
+            fuel, extra_z = self.motor.roll_components(t, self.rigid.diameter)
+            extra_z *= self.rigid.factor
+            primary = self.loaded.mass.at(t-self.motor.starts[-1]).inertia_kg_m2*self.rigid.factor
+        elif released and self.rigid.removable:
+            primary = self.loaded.at(t).inertia_kg_m2
+        return self.rigid.inertia(mass, fuel, extra_z, primary=primary, released=released)
+
+    def body_at(self, t, before_recovery=False):
+        from .section_model import Body
+        mass = (self.loaded if before_recovery else self.mass).at(t)
+        inertia = self.principal(t, mass, self.motor.at(t)[1], before_recovery)
+        return Body(mass.mass_kg, mass.cg_m, inertia)
+
     def evaluate(self,t,y,on_rail=False,details=False):
         p,models=self.p,self.models
-        x,n,z,vx,vy,vz,ae,an,au,we,wn,wu=map(float,y)
-        ae,an,au=unit(ae,an,au);parallel=we*ae+wn*an+wu*au
-        we,wn,wu=we-parallel*ae,wn-parallel*an,wu-parallel*au
+        if self.rigid:
+            from .rigid import basis, initial
+            x,n,z,vx,vy,vz=map(float,y[:6])
+            quaternion = tuple(map(float,y[6:10])) if len(y)==13 else initial(self.rail,self.rigid.config['roll_deg'])
+            omega = tuple(map(float,y[10:13])) if len(y)==13 else (0.,0.,0.)
+            axes = basis(quaternion)
+            (be,bn,bu),(ce,basis_n,cu),(ae,an,au)=axes
+            we,wn,wu=(math.sumprod(row,omega) for row in zip(*axes,strict=True))
+        else:
+            x,n,z,vx,vy,vz,ae,an,au,we,wn,wu=map(float,y)
+            ae,an,au=unit(ae,an,au);parallel=we*ae+wn*an+wu*au
+            we,wn,wu=we-parallel*ae,wn-parallel*an,wu-parallel*au
         air=models.atmosphere.at(min(20000.,max(-500.,p['launch']['altitude_m']+z)))
         wind=models.wind.velocity(t,(x,n,z));re,rn,ru=vx-wind[0],vy-wind[1],vz-wind[2]
         speed=math.sqrt(re*re+rn*rn+ru*ru);q=.5*air.density*speed*speed
@@ -133,8 +164,9 @@ class FlightDynamics:
         gravity=getattr(models.atmosphere,'gravity',lambda h:G0)(p['launch']['altitude_m']+z)
         recovery=models.recovery
         chute=recovery.cd_area_at(t,self.deployments) if hasattr(recovery,'cd_area_at') else recovery.cd_area(t-self.deployments.get('primary',math.inf))
-        be,bn,bu=unit(1-ae*ae,-ae*an,-ae*au)
-        ce,basis_n,cu=an*bu-au*bn,au*be-ae*bu,ae*bn-an*be
+        if not self.rigid:
+            be,bn,bu=unit(1-ae*ae,-ae*an,-ae*au)
+            ce,basis_n,cu=an*bu-au*bn,au*be-ae*bu,ae*bn-an*be
         settings=p['attitude']
         te=math.tan(math.radians(settings['thrust_tilt_east_deg']+self.env.get('thrust_tilt_east_deg',0.)))
         tn=math.tan(math.radians(settings['thrust_tilt_north_deg']+self.env.get('thrust_tilt_north_deg',0.)))
@@ -144,6 +176,7 @@ class FlightDynamics:
             q,(ae,an,au),(re,rn,ru),(pe,pn,pu))
         ax,ay,az=(tx+fe)/mass.mass_kg,(ty+fn)/mass.mass_kg,(tz+fu)/mass.mass_kg-gravity
         dae=dan=dau=dwe=dwn=dwu=0.
+        me=mn=mu=0.
         rotation,natural,nozzle=self._rotation(
             q,speed,mach,reynolds,alpha,mass,settings,coeff,details,deployed,on_rail)
         if not on_rail and not deployed:
@@ -176,8 +209,19 @@ class FlightDynamics:
             if x*e+n*north+z*up<=0 and velocity<=0 and along<=0:vx=vy=vz=ax=ay=az=0.
             else:vx,vy,vz=velocity*e,velocity*north,velocity*up;ax,ay,az=along*e,along*north,along*up
         derivative=(vx,vy,vz,ax,ay,az,dae,dan,dau,dwe,dwn,dwu)
+        extra = {}
+        if self.rigid:
+            inertia = self.principal(t, mass, remaining)
+            if on_rail:
+                rates, moments = (0.,)*7, (0.,)*3
+            else:
+                rates, moments = self.rigid.rates(quaternion, omega, axes, (me,mn,mu),
+                    rotation.damping_nms_rad, q*self.area, speed, inertia, deployed)
+            derivative=derivative[:6]+rates
+            if details:
+                extra['rigid'] = self.rigid.fields(quaternion, omega, inertia, moments, rates[4:])
         if not details:return derivative
-        return dict(air=air,speed=speed,q=q,mach=mach,reynolds=reynolds,coefficients=coeff,mass=mass,
+        return dict(**extra,air=air,speed=speed,q=q,mach=mach,reynolds=reynolds,coefficients=coeff,mass=mass,
             thrust=thrust,pressure=pressure,remaining=remaining,cda=chute,alpha=alpha,axis=(ae,an,au),
             omega=(we,wn,wu),derivative=derivative,drag_vertical=fu,natural_frequency=natural,
             frequency_adjacent_discontinuity=(self.compatible and not deployed and not on_rail

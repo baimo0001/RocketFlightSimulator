@@ -88,8 +88,8 @@ def default_project():
 
 
 def validate_project(p):
-    if not isinstance(p, dict) or isinstance(p.get('schema_version'),bool) or p.get('schema_version') not in (1,2,3):
-        raise ProjectError('项目版本不支持（需要 schema_version=1、2 或 3）')
+    if not isinstance(p, dict) or isinstance(p.get('schema_version'),bool) or p.get('schema_version') not in (1,2,3,4):
+        raise ProjectError('项目版本不支持（需要 schema_version=1 至 4）')
     p = without_source_fields(p)
 
     def walk(value, template, path=''):
@@ -131,6 +131,7 @@ def validate_project(p):
     _validate_wind(p)
     _validate_attitude(p,b)
     _validate_solver(p,positive)
+    _validate_extensions(p)
     if p['montecarlo']:
         from .dispersion import validate_config
         validate_config(p['montecarlo'])
@@ -140,6 +141,28 @@ def validate_project(p):
         from .launch_rules import validate_calibration_envelope
         validate_calibration_envelope(p['flight_calibration'])
 
+
+
+def _validate_extensions(p):
+    if any(k in p for k in ('rigid_body', 'terrain', 'boosters')):
+        if p['attitude']['physics'] != 'standard' or p['attitude']['mode'] != 'B':
+            raise ProjectError('六自由度、地形和多级动力需要标准 B 档。')
+    if 'rigid_body' in p:
+        from .rigid import validate
+        validate(p['rigid_body'])
+    if 'boosters' in p:
+        from .stages import validate_boosters
+        validate_boosters(p['boosters'], p)
+    for name in ('upper', 'payload'):
+        if name+'_body' in p['separation']:
+            from .section_model import section_config
+            section_config(p, name)
+    if 'terrain' in p:
+        from .terrain import Terrain
+        Terrain(p['terrain'], p['launch']['altitude_m'])
+    if 'variants' in p:
+        from .scenarios import validate_variants
+        validate_variants(p)
 
 
 def _validate_motor(m,g,positive):
@@ -416,6 +439,9 @@ def _restore_options(project):
 
 def _project_file(project):
     stored = without_source_fields(project)
+    # Old readers accept unknown keys but cannot simulate a detached body.
+    if stored['separation']['enabled']:
+        stored['schema_version'] = 4
     solver = stored['solver']
     if solver['method'] == 'fixed-DOP853':
         solver.update(method='LSODA', preset='fixed')
@@ -432,7 +458,7 @@ def without_source_fields(project):
     """Migrate only newly introduced fields; missing original inputs stay errors."""
     updated = dict(project)
     legacy = project.get('schema_version',1)==1
-    updated['schema_version']=3
+    updated['schema_version'] = 4 if any(k in project for k in ('terrain','boosters','rigid_body','variants')) else 3
     if isinstance(project.get('body'), dict):
         updated['body'] = {**AERO_DEFAULTS, **GEOMETRY_DEFAULTS, **project['body']}
     for group in ('motor', 'structure'):

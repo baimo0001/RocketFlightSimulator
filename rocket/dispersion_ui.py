@@ -58,7 +58,7 @@ PLOT_TABS = (
     ('dispersion_deployment', '开伞高度'),
     ('dispersion_sensitivity', '敏感性'),
 )
-MODEL_NOTE = ('共享三维平动与箭轴姿态内核，包含风廓线、OU 阵风和渐进双伞；不含地形、滚转、科氏力和多级。')
+MODEL_NOTE = ('支持风廓线、OU 阵风和渐进双伞，可选六自由度、局部地形和串联动力级。未模拟科氏力。')
 
 
 def _coordinate_run(project, config, cancel, messages, preview_load):
@@ -88,12 +88,40 @@ def _percent(value):
 from .error_warnings import EXPERIMENTAL_NOTICE, compatibility_notice
 
 
+def _section_lines(sections):
+    joint = sections['joint']
+    lines = ['各段落点与联合范围（含越界诊断点）',
+             f"已知落点 {joint['count']} 个  ·  试验完整 {joint['complete_trials']}/{joint['trials']} 次"
+             f"  ·  存在未知落点 {joint['incomplete_trials']} 次"]
+    if bounds := joint['bounds']:
+        lines.append(f"东向 {bounds['east_min_m']:.2f} 至 {bounds['east_max_m']:.2f} m  ·  "
+                     f"北向 {bounds['north_min_m']:.2f} 至 {bounds['north_max_m']:.2f} m  ·  "
+                     f"最远 {joint['max_distance_m']:.2f} m")
+    for zone in joint['risks']:
+        lines += [f"联合命中 · {zone['name']}  ·  命中 {zone['hits']}  ·  未命中 {zone['misses']}"
+                  f"  ·  未知 {zone['unknown']}  ·  可判定试验中占 {_percent(zone['fraction'])}",
+                  f"全部已完成试验的比例范围 {_percent(zone['min_fraction'])} 至 {_percent(zone['max_fraction'])}"]
+    if joint['risks']:
+        lines.append('每区每次试验只计一次。没有已知命中且落点不完整时计为未知。')
+    for part in sections['parts'].values():
+        lines.append(f"{part['label']}  ·  已知 {part['count']}  ·  未分离 {part['not_released']}  ·  未知 {part['unknown']}"
+                     f"  ·  最远 {_number(part['max_distance_m'])} m  ·  P95 半径 {_number(part['radius95_m'])} m")
+        if ellipse := part['ellipse']:
+            method = '拆分保形估计' if ellipse['predictive'] else '仅描述'
+            lines.append(f"  椭圆半轴 {ellipse['semi_major_m']:.2f} × {ellipse['semi_minor_m']:.2f} m"
+                         f"  ·  样本内覆盖 {_percent(ellipse['coverage'])}（{method}）")
+        for zone in part['risks']:
+            lines.append(f"  {zone['name']}  ·  命中 {zone['hits']}/{zone['total']}  ·  {_percent(zone['fraction'])}")
+    lines += ['各段椭圆独立统计，未分离部分不重复计点。自动停止只检查主段收敛。', '']
+    return lines
+
+
 def _summary(result):
     from .recovery_metrics import event_rate, sampling_description
     from .validity import dispersion_lines
-    from .dispersion_stats import summarize_trials
+    from .dispersion_stats import display_summary
     config = result['config']
-    stats = result['summary'] if 'low_risk' in result['summary'] else summarize_trials(result['trials'],config)
+    stats = display_summary(result)
     counts = stats['counts']
     lines = [
         f"项目快照 · {result['project']['name']}",
@@ -203,9 +231,11 @@ def _summary(result):
     scope += ['失败、未落地及未完成试验不在范围内；越界点的位置仍有模型不确定性。']
     for zone in full['risks']:
         scope.append(f"全部数值落点命中 · {zone['name']}  ·  {zone['hits']}/{zone['total']}  ·  {_percent(zone['fraction'])}")
+    if 'section_landings' in stats:
+        scope.insert(0, '主段诊断 · 以下落点、开伞、敏感性和风险区统计仅针对主段')
     lines[0:0]=scope+['']
     if recovery := stats.get('recovery_stats'):
-        lines[:0] = [f"分离回收 · 箭体各段（{recovery['count']} 次数值试验）",
+        lines[:0] = [f"分离回收 · 漂移与载荷取主段和独立上段（{recovery['count']} 次数值试验）",
                      f"平均最高点 {_number(recovery['mean_height_m'])} m  ·  "
                      f"标准差 {_number(recovery.get('height_std_m'))} m  ·  "
                      f"平均绝对误差 {_number(recovery['mean_error_m'])} m",
@@ -214,6 +244,8 @@ def _summary(result):
                      f"最大开伞载荷均值 {_number(recovery['mean_load_n'])} N（{recovery['load_count']} 次）",
                      f"未开伞 {event_rate(recovery, 'miss')}  ·  "
                      f"定时兜底 {event_rate(recovery, 'fallback')}", '']
+    if sections := stats.get('section_landings'):
+        lines[:0] = _section_lines(sections)
     if sampling := sampling_description(result['project']):
         lines.insert(0, sampling)
     return '\n'.join(lines)

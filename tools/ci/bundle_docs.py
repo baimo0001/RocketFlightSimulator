@@ -51,6 +51,7 @@ MANUALS = {
     "docs/releases/v3.1.0rc1.md",
     "docs/releases/v3.1.0.md",
     "docs/releases/v3.2.0.md",
+    "docs/releases/v4.0.0.md",
     "docs/V3_REVIEW.md",
     "docs/V3_PROTOCOL.md",
     "docs/FLIGHT_PREREGISTRATION.md",

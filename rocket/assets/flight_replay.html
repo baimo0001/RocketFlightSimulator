@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>三维飞行回放 · RocketFlightSimulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07131e;color:#eaf6fa;font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1740px;margin:auto;padding:18px 26px}header,.row,.tools,.wrap,.transport,.metrics{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;margin:0 0 16px}h1,h2{font-size:22px;font-weight:650;letter-spacing:.04em;margin:0}h2{font-size:15px}
+#summary,.help,small,footer{color:#95afc0;font-size:12px}#summary{margin-top:3px}
+button,select{border:1px solid #304958;border-radius:8px;padding:8px 12px;background:#132939;color:#dbeaf1;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#1b3d4b;border-color:#528798}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #86f5ea}
+#play{background:#70eed9;color:#063238;min-width:90px;font-weight:700}#play:hover{background:#affff1}
+section,aside,.bar{border:1px solid #253e4c;border-radius:15px;overflow:hidden;background:#0c1d2b}
+.wrap{align-items:stretch;gap:14px;height:clamp(480px,calc(100dvh - 244px),1100px)}
+section{position:relative;flex:1;min-width:0;background:radial-gradient(ellipse at 45% 35%,#163242 0,#0d2030 55%,#0b1b29 100%)}
+canvas{display:block}#map{width:100%;height:100%;cursor:grab;touch-action:none}#map:active{cursor:grabbing}
+.overlay,.legend,.help{position:absolute;pointer-events:none} .overlay{top:16px;left:18px;right:18px}
+#stage{font-weight:620;color:#7ef3e4;margin-bottom:6px;font-size:13px}
+.metrics{gap:22px;flex-wrap:wrap;line-height:1.3}.metrics span{font-size:21px;font-weight:550}
+.metrics div,.help{color:#a1bbc9;font-size:12px}.metrics span{display:block;color:#f0fafc}
+.legend{bottom:16px;left:18px;right:8px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:#dae8ee}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:3px;margin-right:7px;vertical-align:middle}
+.legend small{padding-left:6px;font-size:11px;color:#a2bfce}
+.legend{max-height:64px;overflow:auto;pointer-events:auto}
+.readout{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:9px;color:#a7c5d5;font-size:12px}
+.readout span{color:#ebfbff;margin-left:5px}
+#pose{font-size:12px;color:#a6c4d5;margin-top:4px}
+#pose span{color:#e5eff5}#orientation{white-space:nowrap}
+@media(max-width:760px){.readout{gap:3px 12px;line-height:1.3}.readout,#pose,#power{font-size:11px}#orientation{display:none}}
+#power{color:#ffcf84;font-size:13px;margin-top:6px}
+#inactive{color:#f1c98f}#events button{box-shadow:inset 2px 0 0 var(--track,#304958)}
+.legend button{pointer-events:auto;background:#0b1b29c9;color:inherit;font:inherit;border:0;padding:2px 3px;line-height:1.35;border-radius:4px}
+.legend button:hover,.legend button[aria-pressed=true]{background:#25495a}
+@media(max-width:1050px){.legend small{display:none}}
+.help{right:16px;bottom:42px}.compass{position:absolute;right:0;top:0;pointer-events:none}
+aside{width:274px;display:flex;flex-direction:column}aside h2{padding:15px 16px 12px;border-bottom:1px solid #253e4c}
+#events{padding:6px;overflow:auto;scrollbar-color:#365462 transparent}#events button{display:flex;align-items:center;width:100%;padding:9px 10px;border:0;color:#aec5d1;background:transparent;text-align:left;gap:12px;font-size:13px}
+#events button:before{width:7px;height:7px;border-radius:50%;content:"";background:#435e6f}
+#events button.past{color:#d3e8ef}#events .past:before{background:#65a99e}#events button.current,#events button:hover{background:#1c3946;color:#83f6df}
+#events .current:before{background:#74edd6;box-shadow:0 0 8px #74edd694}
+#events small{margin-left:auto}#events button.current small{color:#91f7e5}
+.bar{margin-top:14px;padding:14px 18px}.timeline{position:relative;height:34px;display:flex;align-items:center;margin-top:7px}
+input[type=range]{display:block;width:100%;margin:0;accent-color:#72efda;cursor:pointer;position:relative}
+#marks{position:absolute;left:8px;right:8px;bottom:1px}#marks b{display:block;position:absolute;width:2px;height:5px;bottom:0;background:#619b9b}
+.transport{justify-content:space-between;flex-wrap:wrap}#clock{font-size:17px;color:#91f8e0}#elapsed{color:#a8beca;font-size:13px}
+#phase{flex:1;text-align:center}
+footer{padding:10px 3px 0}#phase{color:#8ff8e1;font-size:13px}
+@media(max-width:930px){aside{width:224px}.metrics{gap:12px}.metrics span{font-size:17px}main{padding:14px}.help{display:none}}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:10px}header{flex-wrap:wrap;gap:8px;margin-bottom:10px}h1{font-size:19px}button,select{font-size:13px;padding:6px 10px}.tools,.row{gap:6px}.wrap{display:contents}section{flex:none;height:max(400px,58dvh)}aside{order:3;width:100%;margin-top:10px;max-height:300px}footer{order:4}.bar{padding:10px;margin-top:10px}.overlay{left:12px;right:12px;top:12px}.metrics div{font-size:11px}.metrics span{font-size:15px}#phase{display:none}#play{min-width:70px}.metrics{gap:9px}.compass{top:65px}.legend{bottom:10px;left:12px;gap:2px 12px}#elapsed{font-size:12px}#clock{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>三维飞行回放</h1><div id="summary"></div></div>
+  <div class="tools"><button id="fit">全景</button><button id="top">俯视</button><button id="side">侧视</button><button id="follow" aria-pressed="false">跟随主箭</button></div>
+</header>
+<div class="wrap">
+<section aria-label="交互三维轨迹">
+  <canvas id="map" aria-label="飞行轨迹和地形，拖动旋转，滚轮缩放"></canvas>
+  <div class="overlay">
+    <div id="stage"></div>
+    <div class="metrics">
+      <div>相对高度 / m<span id="height"></span></div>
+      <div>离地高度 / m<span id="clearance"></span></div>
+      <div>垂速 / m/s<span id="speed"></span></div>
+      <div id="spinLabel">滚转 / °/s<span id="spin"></span></div>
+    </div>
+    <div class="readout">
+      <div id="omegaLabel">机体角速度 X / Y / Z · rad/s<span id="omega"></span></div>
+      <div id="fuelLabel">剩余推进剂 / g<span id="fuel"></span></div>
+      <div id="cdaLabel">回收 CdA / m²<span id="cda"></span></div>
+    </div>
+    <div id="pose">偏离铅垂 <span id="tilt"></span>　<span id="orientation"></span></div>
+    <div id="power"></div>
+  </div>
+  <div class="help">点击图例聚焦 · 拖动旋转 · 滚轮缩放 · Shift 拖动平移</div>
+  <div class="legend" id="legend"></div>
+</section>
+<aside><h2>飞行事件　<small>点击定位</small></h2><div id="events"></div></aside>
+</div>
+<div class="bar">
+  <div class="transport">
+    <div class="row"><button id="play">▶ 播放</button><button id="reset" title="回到起点">归零</button>
+      <select id="rate" aria-label="回放速度"><option value=".1">0.1 ×</option><option value=".25">0.25 ×</option><option value="1" selected>1 ×</option><option value="2">2 ×</option><option value="5">5 ×</option><option value="10">10 ×</option><option value="25">25 ×</option></select>
+    </div>
+    <div id="phase"></div>
+    <div id="elapsed"><span id="clock"></span> / <span id="duration"></span> s</div>
+  </div>
+  <div class="timeline"><div id="marks"></div><input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="飞行时间，秒"></div>
+</div>
+<footer><div id="inactive"></div>局部东、北、天坐标 · 相对高度以发射点为零，离地高度以当前位置地面为零。点击图例聚焦单段，虚线表示后续轨迹，结束后保留末帧读数。机体放大显示，地形为采样示意。姿态按相邻采样间的四元数短弧插值，高速滚转请查看角速度。按空格播放或暂停。</footer>
+</main>
+<script type="application/json" id="data">__FLIGHT_DATA__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent);
+const {tracks,events,grid}=data, canvas=$('map'), ctx=canvas.getContext('2d');
+const colors=['#72ffe0','#ffb866','#ba9eff','#67bfff','#ff89a8','#efde75','#7ad891','#fa9783',
+              '#91a6ff','#de8bdf','#a4e0fd','#c2f680','#dabb95','#a3b7c7','#efc9fa'];
+const last=arr=>arr[arr.length-1], clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const duration=Math.max(...tracks.map(t=>last(t.frames)[0]));
+const timeLabel=t=>t.toFixed(3);
+const extent=arr=>arr.reduce(([a,b],v)=>[Math.min(a,v),Math.max(b,v)],[Infinity,-Infinity]);
+const [zMin,zMax]=extent(grid.z.flat()), [bottom,peak]=extent(tracks.flatMap(t=>t.frames.map(r=>r[3])));
+let angle,elevation,zoom,panX,panY,following=false,focusTrack=null,clock=0,running=false,tick=0,frameId;
+let width,height,scale,cx,cy,ca,sa,ce,se,active=-1;
+$('summary').textContent=[data.rigid?'六自由度刚体':'三维轨迹',data.terrain?'局部高程网格':'水平地面','主箭终态 · '+data.status].join('　/　');
+$('inactive').textContent=data.inactive.map(t=>t.label+' · '+t.status+'，无独立轨迹').join('　');
+if(data.inactive.length)$('summary').textContent+='　/　'+data.inactive.length+' 段无独立轨迹';
+$('spinLabel').hidden=!data.rigid;
+$('duration').textContent=timeLabel(duration);
+$('seek').max=String(duration||1);
+$('seek').disabled=duration===0;
+$('play').disabled=duration===0;
+for(const [i,t] of tracks.entries()){
+  t.color=colors[i%colors.length];
+  const item=document.createElement('button'), line=document.createElement('i');
+  t.bounds=[1,2,3].map(k=>extent(t.frames.map(row=>row[k])));
+  t.item=item;
+  item.dataset.section=t.id;
+  item.title='聚焦'+t.label+'轨迹，再次点击返回全景';
+  item.onclick=()=>{
+    setFocus(t===focusTrack?null:t);
+    if(focusTrack && (clock<t.frames[0][0]||clock>last(t.frames)[0]))seek(t.frames[0][0]);
+    else draw();
+  };
+  line.style.background=t.color;
+  t.detail=document.createElement('small');
+  item.append(line,t.label,t.detail);
+  $('legend').append(item);
+}
+const owners=data.eventSections.map(key=>tracks.find(t=>t.id===key));
+const nodes=events.map(([t,label],i)=>{
+  const b=document.createElement('button'), stamp=document.createElement('small');
+  const owner=owners[i];
+  b.dataset.section=data.eventSections[i];
+  if(owner){
+    b.style.setProperty('--track',owner.color);
+    b.title=owner.label+' · '+label;
+  }
+  stamp.textContent=timeLabel(t)+' s';
+  b.append(label,stamp);
+  b.onclick=()=>{
+    if(owner)setFocus(owner===tracks[0]?null:owner);
+    seek(t);
+  };
+  $('events').append(b);
+  const mark=document.createElement('b');
+  mark.style.left=(100*t/(duration||1))+'%';
+  $('marks').append(mark);
+  return b;
+});
+function setFocus(t){
+  focusTrack=t;setFollow(false);panX=panY=0;zoom=1;
+  for(const tr of tracks)tr.item.setAttribute('aria-pressed',String(tr===t));
+}
+
+// Interpolate translations and use the shortest arc between body-to-ENU quaternions.
+function at(rows,t){
+  if(t<=rows[0][0])return [rows[0],0];
+  if(t>=last(rows)[0])return [last(rows),rows.length-1];
+  let i=0,j=rows.length-1;
+  while(j-i>1){const k=(i+j)>>1;if(rows[k][0]<=t)i=k;else j=k}
+  const a=rows[i], b=rows[j], u=(t-a[0])/(b[0]-a[0]);
+  const row=a.slice(0,9).map((v,k)=>v===null||b[k]===null||k===6||(k===7&&a[6]!==b[6])?v:v+(b[k]-v)*u);
+  if(a.length>9 && b.length>9){
+    const start=a.slice(9), end=b.slice(9);
+    let dot=start.reduce((s,v,k)=>s+v*end[k],0);
+    if(dot<0){dot=-dot;for(let k=0;k<4;k++)end[k]*=-1}
+    const theta=Math.acos(Math.min(1,dot));
+    const weight=x=>theta<1e-5?x:Math.sin(x*theta)/Math.sin(theta);
+    const q=start.map((v,k)=>v*weight(1-u)+end[k]*weight(u));
+    row.push(...q.map(x=>x/Math.hypot(...q)));
+  }
+  return [row,i];
+}
+function motionAt(track,i,t){
+  const a=track.motion[i], b=track.motion[i+1];
+  if(!b||t<=track.frames[i][0])return a;
+  const dt=track.frames[i+1][0]-track.frames[i][0], u=dt?(t-track.frames[i][0])/dt:0;
+  return a.map((v,k)=>v===null||b[k]===null?v:v+(b[k]-v)*u);
+}
+function project(e,n,u){
+  return [ca*e-sa*n,-se*(sa*e+ca*n)-ce*u,ce*(sa*e+ca*n)-se*u];
+}
+function screen(e,n,u){
+  const [x,y,z]=project(e,n,u);
+  return [cx+x*scale,cy+y*scale,z];
+}
+function point(row){return screen(row[1],row[2],row[3])}
+function camera(row){
+  ca=Math.cos(angle);sa=Math.sin(angle);ce=Math.cos(elevation);se=Math.sin(elevation);
+  const corners=[];
+  const [east,north,up]=focusTrack?focusTrack.bounds:
+    [[grid.x[0],last(grid.x)],[grid.y[0],last(grid.y)],[Math.min(zMin,bottom),Math.max(zMax,peak)]];
+  for(const x of east)for(const y of north)for(const z of up)corners.push(project(x,y,z));
+  const [x0,x1]=extent(corners.map(p=>p[0])), [y0,y1]=extent(corners.map(p=>p[1]));
+  scale=zoom*Math.min((width-78)/Math.max(1,x1-x0),(height-226)/Math.max(1,y1-y0))*(focusTrack ? .9 : 1.12);
+  const center=following?project(row[1],row[2],row[3]):[(x0+x1)/2,(y0+y1)/2];
+  cx=width/2+panX-scale*center[0];cy=height/2+34+panY-scale*center[1];
+}
+function path(points,color,lw,fill){
+  ctx.beginPath();for(const p of points)ctx.lineTo(p[0],p[1]);
+  if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+  if(color){ctx.strokeStyle=color;ctx.lineWidth=lw;ctx.stroke()}
+}
+function dot(p,r,fill,border){
+  ctx.beginPath();ctx.arc(p[0],p[1],r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+  if(border){ctx.strokeStyle=border;ctx.lineWidth=1.5;ctx.stroke()}
+}
+function label(text,p,fill='#c4dfeb'){
+  ctx.font='12px system-ui';ctx.fillStyle=fill;ctx.fillText(text,p[0],p[1]);
+}
+function ground(){
+  const {x,y,z}=grid, points=y.map((n,j)=>x.map((e,i)=>screen(e,n,z[j][i])));
+  const faces=[];
+  for(let j=1;j<y.length;j++)for(let i=1;i<x.length;i++){
+    const face=[points[j-1][i-1],points[j-1][i],points[j][i],points[j][i-1]];
+    const h=(z[j][i]-zMin)/Math.max(1,zMax-zMin);
+    faces.push([face[0][2]+face[2][2],face,h]);
+  }
+  faces.sort((a,b)=>b[0]-a[0]);
+  for(const [,face,h] of faces){
+    const color='hsl('+(202-h*38)+' 40% '+(17+h*15)+'%)';
+    path(face,'#79bcc747',.75,color);
+  }
+  const pad=screen(0,0,0);
+  dot(pad,5,'#0d2233','#eaf8fd');
+  label('起点',[pad[0]+9,pad[1]+14]);
+  const axis=[width-62,width<600?173:65];
+  for(const [e,n,u,text] of [[1,0,0,'东'],[0,1,0,'北'],[0,0,1,'天']]){
+    const [x,y]=project(e,n,u);
+    if(Math.hypot(x,y)<.15)continue;
+    path([axis,[axis[0]+x*27,axis[1]+y*27]],'#7ab5ca',1.5);
+    label(text,[axis[0]+x*40-6,axis[1]+y*40+4]);
+  }
+  const unit=Math.pow(10,Math.floor(Math.log10(78/scale)));
+  const length=[5,2,1].find(a=>unit*a*scale<82)*unit;
+  const baseline=height-29-$('legend').offsetHeight;
+  path([[18,baseline-4],[18,baseline],[18+length*scale,baseline],[18+length*scale,baseline-4]],'#a4c3d1',1);
+  label(Number(length.toPrecision(4))+' m',[18,baseline-8]);
+}
+// The body z-axis points to the nose. One orange fin makes axial roll observable.
+function body(track,row,pos=point(row)){
+  const [w,x,y,z]=row.slice(9);
+  const axisX=project(1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w));
+  const axisY=project(2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w));
+  const axisZ=project(2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y));
+  const vertex=(a,b,c)=>axisX.map((v,k)=>(k===2?0:pos[k])+a*v+b*axisY[k]+c*axisZ[k]);
+  const ring=(angle,r,h)=>vertex(r*Math.cos(angle),r*Math.sin(angle),h);
+  const faces=[];
+  function face(v,color){faces.push([v.reduce((sum,p)=>sum+p[2],0)/v.length,v,color])}
+  if(track.id==='payload'){
+    for(const side of [-1,1]){
+      face([vertex(0,0,12),vertex(22*side,0,-6),vertex(22*side,0,-10),vertex(0,0,-4)],track.color);
+      face([vertex(0,0,-10),vertex(9*side,0,-15),vertex(9*side,0,-17),vertex(0,0,-16)],'#b9d1df');
+    }
+    face([vertex(0,0,-5),vertex(0,9,-17),vertex(0,0,-17)],'#ffab59');
+  }
+  const nr=12;
+  const r=track.id==='payload'?2.5:5;
+  for(let i=0;i<nr;i++){
+    const a=i*2*Math.PI/nr,b=(i+1)*2*Math.PI/nr;
+    const light=Math.round(78+16*Math.cos(a-.6));
+    face([ring(a,r,-14),ring(b,r,-14),ring(b,r,12),ring(a,r,12)],'hsl(201 34% '+light+'%)');
+    face([ring(a,r,12),ring(b,r,12),vertex(0,0,track.id.startsWith('booster_')?13:24)],track.color);
+    if(i%3===0&&track.id!=='payload'&&track.id!=='upper')
+      face([ring(a,4,-4),ring(a,12,-17),ring(a,12,-20),ring(a,4,-14)],i?track.color:'#ffab59');
+    if(row[7]>0)face([ring(a,3,-14),ring(b,3,-14),vertex(0,0,-23-Math.min(13,row[7]*.6))],'#ffbd66');
+  }
+  face(Array.from({length:nr},(_,i)=>ring(i*2*Math.PI/nr,r,-14)),'#486373');
+  for(const [,points,c] of faces.sort((a,b)=>b[0]-a[0]))path(points,c,.6,c);
+}
+function tiltAngle(row){
+  const [w,x,y,z]=row.slice(9);
+  return 2*Math.atan2(Math.hypot(x,y),Math.hypot(w,z))*180/Math.PI;
+}
+function attitudeInset(track,row){
+  if(width<770||row.length!==13)return;
+  const [w,x,y,z]=row.slice(9);
+  const px=width-112,py=height/2;
+  ctx.save();
+  ctx.translate(px,py);
+  dot([0,0],83,'#0c2130e6','#345462');
+  dot([0,0],59,'#0c2130','#254553');
+  for(let i=0;i<24;i++){
+    const a=i*Math.PI/12,r=i%6===0?66:73;
+    path([[r*Math.cos(a),r*Math.sin(a)],[79*Math.cos(a),79*Math.sin(a)]],'#507787',1.2);
+  }
+  label(track.label+' · 姿态',[-50,-97],track.color);
+  label('橙线表示机体 +X 轴',[-55,108],'#acc5d0');
+  ctx.save();ctx.scale(2.1,2.1);body(track,row,[0,0]);ctx.restore();
+  const [a,b,c]=project(1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w));
+  if(c>0)ctx.setLineDash([3,3]);
+  path([[0,0],[a*47,b*47]],'#ffab59',1.7);dot([a*47,b*47],3,'#ffab59');
+  ctx.restore();
+}
+function trajectory(track,powered){
+  const {frames,color}=track, [row,k]=at(frames,clock), p=point(row);
+  const active=clock>=frames[0][0]&&clock<last(frames)[0];
+  if(active&&row[7]>0)powered.push(track.label+' '+row[7].toFixed(2)+' N');
+  track.detail.textContent=clock<frames[0][0]?'待分离':
+    !active?track.status:row[7]>0?row[7].toFixed(2)+' N':row[5].toFixed(1)+' m 离地';
+  const stride=Math.max(1,Math.ceil(frames.length/2000)), before=[], after=[p];
+  for(let i=0;i<frames.length;i+=stride)(i<=k?before:after).push(point(frames[i]));
+  after.push(point(last(frames)));
+  before.push(p);
+  ctx.setLineDash([5,4]);path(after,color+'9e',1.6);ctx.setLineDash([]);
+  path(before,color,2.4);
+  if(clock<frames[0][0])return;
+  const under=screen(row[1],row[2],row[3]-row[5]);
+  ctx.setLineDash([2,5]);path([p,under],color+'a0',1);ctx.setLineDash([]);
+  dot(under,2.2,color);
+  if(row.length===13&&(active||focusTrack===track))body(track,row);
+  else dot(p,5,color,'#071827');
+}
+function draw(){
+  const current=focusTrack||tracks[0], [row,index]=at(current.frames,clock),powered=[];
+  const motion=motionAt(current,index,clock);
+  const started=clock>=current.frames[0][0], ended=clock>=last(current.frames)[0];
+  camera(row);
+  ctx.clearRect(0,0,width,height);
+  ground();
+  for(let i=tracks.length-1;i>=0;i--){
+    if(tracks[i]===focusTrack)continue;
+    ctx.globalAlpha=focusTrack ? .16 : 1;
+    trajectory(tracks[i],powered);
+  }
+  ctx.globalAlpha=1;
+  if(focusTrack)trajectory(focusTrack,powered);
+  for(const [i,[t,,id]] of events.entries()){
+    const owner=owners[i];
+    if(!owner || (focusTrack&&owner!==focusTrack))continue;
+    if(id.endsWith('apogee')||id.endsWith('separation')||id.endsWith('landing')||id.endsWith('_limit')){
+      const [eventRow]=at(owner.frames,t),p=point(eventRow);
+      dot(p,3.3,'#0c2030',id.endsWith('separation')?'#ffb866':owner.color);
+      if(id.endsWith('apogee')&&owner===current)label('最高点 '+eventRow[3].toFixed(1)+' m',[p[0]+8,p[1]-6]);
+    }
+  }
+  if(started)attitudeInset(current,row);
+  const primary=current===tracks[0];
+  $('spinLabel').hidden=row[8]===null;
+  $('power').textContent=powered.length>=2?'同时输出推力　'+powered.join('　·　'):'';
+  $('stage').textContent=(primary?'主箭  /  第 '+row[6]+' 级':current.label)+'　'+
+    (!started?'待分离':ended?current.status+' · 末帧 '+timeLabel(row[0])+' s':
+      row[7]!==null?'推力 '+row[7].toFixed(2)+' N':'独立飞行');
+  for(const [id,k] of [['height',3],['clearance',5],['speed',4],['spin',8]]){
+    $(id).textContent=!started||row[k]===null?'—':row[k].toFixed(2);
+  }
+  for(const [id,k,factor,places] of [['fuel',3,1000,2],['cda',4,1,4]]){
+    $(id+'Label').hidden=motion[k]===null;
+    $(id).textContent=!started||motion[k]===null?'—':(motion[k]*factor).toFixed(places);
+  }
+  $('omegaLabel').hidden=motion[0]===null;
+  $('omega').textContent=motion.slice(0,3).map(v=>!started||v===null?'—':v.toFixed(3)).join(' / ');
+  $('pose').hidden=!started||row.length!==13;
+  if(!$('pose').hidden){
+    $('tilt').textContent=tiltAngle(row).toFixed(2)+'°';
+    $('orientation').textContent='四元数 w / x / y / z　'+row.slice(9).map(v=>v.toFixed(4)).join(' / ');
+  }
+  $('seek').value=clock;
+  $('clock').textContent=timeLabel(clock);
+  let next=-1;
+  for(let i=0;i<events.length;i++)if(events[i][0]<=clock)next=i;
+  if(active!==next){
+    active=next;
+    nodes.forEach((b,i)=>{
+      b.classList.toggle('past',i<=next);
+      b.classList.toggle('current',next>=0&&events[i][0]===events[next][0]);
+    });
+    $('phase').textContent=next<0?'':events.filter(e=>e[0]===events[next][0]).map(e=>e[1]).join(' · ');
+    if(next>=0 && running){
+      const panel=$('events'),b=nodes[next];
+      const offset=b.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+      if(offset<0||offset+b.offsetHeight>panel.clientHeight)panel.scrollTop+=offset-panel.clientHeight/2;
+    }
+  }
+}
+function resize(){
+  const res=Math.min(2,window.devicePixelRatio||1);
+  width=canvas.clientWidth;height=canvas.clientHeight;
+  canvas.width=Math.round(width*res);canvas.height=Math.round(height*res);
+  ctx.setTransform(res,0,0,res,0,0);ctx.lineJoin='round';ctx.lineCap='round';
+  draw();
+}
+function setFollow(value){
+  following=value; $('follow').setAttribute('aria-pressed',String(value));
+  $('follow').textContent=value?'退出跟随':focusTrack?'跟随本段':'跟随主箭';
+}
+function view(a,b){
+  angle=a;elevation=b;zoom=1;panX=panY=0;setFollow(false);resize();
+}
+function pause(){
+  running=false;cancelAnimationFrame(frameId);$('play').textContent='▶ 播放';
+}
+function seek(t){
+  pause();clock=clamp(t,0,duration);draw();
+}
+function advance(now){
+  if(!running)return;
+  clock=Math.min(duration,clock+Math.max(0,now-tick)*.001*Number($('rate').value));
+  tick=now;draw();
+  if(clock>=duration)pause();else frameId=requestAnimationFrame(advance);
+}
+function toggle(){
+  if(running){pause();return}
+  if(!duration)return;
+  if(clock>=duration)clock=0;
+  running=true;tick=performance.now();$('play').textContent='Ⅱ 暂停';
+  frameId=requestAnimationFrame(advance);
+}
+$('seek').oninput=e=>seek(Number(e.target.value));
+$('play').onclick=toggle;
+$('reset').onclick=()=>seek(0);
+$('fit').onclick=()=>{setFocus(null);view(-.54,.4)};
+$('top').onclick=()=>view(0,Math.PI/2);
+$('side').onclick=()=>view(0,.025);
+$('follow').onclick=()=>{setFollow(!following);panX=panY=0;zoom=following?2.4:1;draw()};
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!['BUTTON','SELECT','INPUT'].includes(e.target.tagName)){
+    e.preventDefault();toggle();
+  }
+});
+let drag;
+canvas.onpointerdown=e=>{
+  canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];
+};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY];
+  if(e.shiftKey){panX+=dx;panY+=dy}
+  else{angle+=dx*.008;elevation=clamp(elevation+dy*.007,.02,Math.PI/2)}
+  draw();
+};
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.0015),.4,24);draw();
+},{passive:false});
+setFocus(null);
+view(-.54,.4);
+new ResizeObserver(resize).observe(canvas);
+function openEvent(){
+  const m=location.hash.match(/^#event-([0-9]+)$/), b=m&&nodes[Number(m[1])];
+  if(!b)return;
+  b.click();
+  const panel=$('events');
+  panel.scrollTop+=b.getBoundingClientRect().top-panel.getBoundingClientRect().top-panel.clientHeight/2;
+}
+window.addEventListener('hashchange',openEvent);
+openEvent();
+</script>
+</body>
+</html>

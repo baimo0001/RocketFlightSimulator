@@ -34,7 +34,7 @@ def analyze(p, motor):
             utilization = max(hoop*sf/s['allowable_stress_pa'], bolt*sf/s['bolt_allowable_pa'])
             structural.update(status='pass' if utilization <= 1 else 'fail', hoop_stress_pa=hoop,
                               axial_stress_pa=axial, bolt_stress_pa=bolt, utilization=utilization)
-    return {'initial_mass_kg': m0, 'dry_mass_kg': mf, 'cg_initial_m': cg0, 'cg_burnout_m': cgf,
+    result = {'initial_mass_kg': m0, 'dry_mass_kg': mf, 'cg_initial_m': cg0, 'cg_burnout_m': cgf,
             'cp_m': cp, 'normal_force_gradient_rad': cna,
             'inertia_initial_kg_m2': MassModel(p,motor).at(0).inertia_kg_m2,
             'inertia_burnout_kg_m2': MassModel(p,motor).at(motor.duration+1).inertia_kg_m2,
@@ -46,3 +46,14 @@ def analyze(p, motor):
                       '干质量表不含发动机；发动机干质量与推进剂各计入一次。',
                       '壳体计算质量仅作参考，不自动加入整箭质量；需自行在质量表中填写。',
                       '结构为内压薄壁近似及端盖轴向载荷的连接件校核，未包含热效应和应力集中。']}
+    if 'boosters' in p:
+        from .stages import Stack, StackedMass
+        stack = Stack(p, motor)
+        state = StackedMass(p, stack, {}).at(0.)
+        cna, cp = stability_coefficients(stack.geometry(p, 0)['body'])
+        result.update(initial_mass_kg=state.mass_kg, cg_initial_m=state.cg_m,
+                      inertia_initial_kg_m2=state.inertia_kg_m2, cp_m=cp,
+                      normal_force_gradient_rad=cna, stability_initial_cal=(cp-state.cg_m)/d,
+                      peak_thrust_weight=max(stack.motors[0].thrust)/(state.mass_kg*G0))
+        result['notes'].append('起飞数据包含附加动力级。燃尽数据及壳体校核对应末级。各级共用直径，等效尾翼随当前箭尾移动。')
+    return result

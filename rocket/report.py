@@ -14,37 +14,78 @@ EVENT_LABELS = {'ignition':'点火', 'liftoff':'起飞', 'rail_exit':'离轨', '
                 'apogee':'最高点', 'recovery_trigger':'回收计时开始', 'deployment':'首伞开伞', 'main_deployment':'主伞开伞', 'landing':'落地', 'model_limit':'模型高度上限'}
 STATUS_LABELS = {'landed':'已落地', 'apogee':'已到达最高点', 'truncated':'仿真截断', 'no_liftoff':'未起飞', 'failed_ascent':'起飞失败',
                  'no_rail_exit':'未离轨', 'rail_exit':'已离轨', 'model_limit':'达到模型上限'}
+STATUS_LABELS.update(terrain_limit='离开地形范围', not_released='未分离', not_ignited='未点火',
+                     ignited='已点火', burning='燃烧中', burned_out='已燃尽', burnout='已燃尽',
+                     separated='已分离', failed='计算失败')
+EVENT_LABELS['terrain_limit'] = '地形边界'
 STRUCTURE_LABELS = {'missing':'缺少压力输入，未计算', 'pass':'给定载荷下通过简化校核',
                     'fail':'简化校核不通过', 'not_applicable':'不满足薄壁假设，未计算'}
 RECOVERY_LAYOUTS = {'side':'侧面开伞', 'top':'顶部开伞', 'split':'分离开伞'}
 _TRIGGERS = {'ascent_altitude':'上升定高', 'liftoff_timer':'起飞后定时', 'fallback_timer':'定时兜底'}
 
 
+def flight_sections(flight):
+    """One stable identifier per physical trajectory, including unreleased parts."""
+    yield 'primary', '主箭', flight
+    for i, child in enumerate(flight.get('boosters', ()), 1):
+        yield f'booster_{i}', f'第 {i} 级分离体', child
+    for key, label in (('upper', '上段'), ('payload', '滑翔机')):
+        if flight.get(key):
+            yield key, label, flight[key]
+
+
+def _section_events(child, fields):
+    # Explicit lists (including an empty list) are authoritative. Only results
+    # predating per-section event logs need the dense-output fallback.
+    if 'events' in child:
+        yield from child['events']
+        return
+    release = child.get('release_time_s')
+    if release is None:
+        return
+    for name in ('apogee', 'landing'):
+        time = child.get(name + '_time_s')
+        if time is None or time < release:
+            continue
+        sample = next((s for s in child.get('samples', ()) if s['time_s'] == time), None)
+        if sample is not None:
+            yield {**{field: sample.get(field) for field in fields}, 'event': name}
+    if child.get('status') in ('terrain_limit', 'model_limit') and child.get('samples'):
+        final = child['samples'][-1]
+        yield {**{field: final.get(field) for field in fields}, 'event': child['status']}
+
+
+def section_event_rows(flight):
+    """Do not infer ownership from a timestamp. Different bodies can land together."""
+    events = flight['events']
+    fields = events[0] if events else ('event', 'time_s', 'altitude_m', 'velocity_m_s')
+    rows = [('primary', event) for event in events]
+    for key, _, child in flight_sections(flight):
+        if key == 'primary' or child.get('status') == 'not_released':
+            continue
+        prefix = key.replace('booster_', 'stage_')
+        for event in _section_events(child, fields):
+            rows.append((key, dict(event, event=prefix+'_'+event['event'])))
+    return sorted(rows, key=lambda row: row[1]['time_s'])
+
+
 def report_events(flight):
     """Merge child events for display/export; leave the primary event record intact."""
-    events = flight['events']
-    extra = []
-    for key in ('upper', 'payload'):
-        child = flight.get(key)
-        if not child or child.get('release_time_s') is None or not child.get('samples'):
-            continue
-        for name in ('apogee', 'landing'):
-            time = child.get(name + '_time_s')
-            if time is None or time < child['release_time_s']:
-                continue  # A shared pre-release peak already appears on the primary.
-            # Child dense output explicitly includes these two solver event times.
-            sample = next((s for s in child['samples'] if s['time_s'] == time), None)
-            if sample is not None:
-                row = {field: sample.get(field) for field in events[0]}
-                row['event'] = key + '_' + name
-                extra.append(row)
-    return sorted(events + extra, key=lambda e: e['time_s']) if extra else events
+    return [event for _, event in section_event_rows(flight)]
 
 
 def event_label(flight, event):
-    label = EVENT_LABELS[event['event']]
-    released = flight.get('upper', {}).get('release_time_s')
-    if (event['event'] in ('apogee', 'landing') and released is not None
+    key = event['event']
+    if key.startswith('stage_'):
+        _, i, name = key.split('_', 2)
+        return f'第 {i} 级' + ('开伞' if name == 'deployment' else EVENT_LABELS.get(name, name))
+    for part, title in (('upper_', '上段'), ('payload_', '滑翔机')):
+        if key.startswith(part):
+            name = key[len(part):]
+            return title + ('开伞' if name == 'deployment' else EVENT_LABELS.get(name, name))
+    label = EVENT_LABELS.get(key, key)
+    released = (flight.get('upper') or {}).get('release_time_s')
+    if (key in ('apogee', 'landing', 'model_limit', 'terrain_limit') and released is not None
             and event['time_s'] >= released):
         return '下段' + label
     return label
@@ -148,9 +189,7 @@ def _recovery_lines(result):
             child = flight.get(key)
             if not child:
                 continue
-            status = {'landed':'已落地', 'truncated':'仿真截断', 'not_released':'未分离',
-                      'model_limit':'达到模型上限'}.get(
-                child['status'], child['status'])
+            status = STATUS_LABELS.get(child['status'], child['status'])
             lines.append(f"{label} · {status}  最高点 {fmt('apogee_m', 'm', child)}")
             if child['status'] == 'landed':
                 lines.append(f"落点东 {fmt('east_m', 'm', child)}  北 {fmt('north_m', 'm', child)}")
@@ -162,14 +201,16 @@ def _recovery_plot(fig, result):
     """Plot the primary and each free body on the same time and ENU references."""
     altitude, ground = fig.subplots(1, 2)
     flight = result['flight']
-    config = result['project']['separation']
-    altitude.axhline(config['target_m'], color='#899aa8', linestyle=':', linewidth=1,
-                     label=f"目标 {config['target_m']:g} m")
-    body = '下段' if flight.get('upper', {}).get('release_time_s') is not None else '箭体'
-    for trace, label, color, marker in ((flight, body, '#2479b5', 'o'),
-                                        (flight.get('upper'), '上段', '#d08b26', 's'),
-                                        (flight.get('payload'), '滑翔机', '#74a222', '^')):
-        samples = trace.get('samples') if trace else None
+    config = result['project'].get('separation', {})
+    if config.get('enabled'):
+        altitude.axhline(config['target_m'], color='#899aa8', linestyle=':', linewidth=1,
+                         label=f"目标 {config['target_m']:g} m")
+    palette = ('#2479b5', '#d08b26', '#74a222', '#8a539e', '#087f8c', '#bc5664')
+    for i, (key, label, trace) in enumerate(flight_sections(flight)):
+        if key == 'primary' and flight.get('upper', {}).get('release_time_s') is not None:
+            label = '主箭 / 下段'
+        color, marker = palette[i % len(palette)], 'os^DvP'[i % 6]
+        samples = trace.get('samples')
         if not samples:
             continue
         altitude.plot([row['time_s'] for row in samples], [row['altitude_m'] for row in samples],
@@ -267,6 +308,69 @@ def _sensor_plot(fig, result):
         ax.legend(loc='best', frameon=False, ncol=2)
 
 
+def _attitude_plot(fig, flight):
+    """One time window per section so a brief booster flight remains legible."""
+    import math
+
+    records = [(label, trace['samples']) for _, label, trace in flight_sections(flight)
+               if trace.get('samples') and trace['samples'][0].get('qw') is not None]
+    if not records:
+        return
+    fig.set_size_inches(12, 2.65 * len(records) + .5)
+    axes = fig.subplots(len(records), 3, squeeze=False, sharex='row')
+    for (label, rows), (tilt, cross, roll) in zip(records, axes, strict=True):
+        times = [row['time_s'] for row in rows]
+        # Swing angle of body +Z relative to ENU +U. No Euler singularity at vertical.
+        angle = [math.degrees(2 * math.atan2(math.hypot(s['qx'], s['qy']),
+                                             math.hypot(s['qw'], s['qz']))) for s in rows]
+        tilt.plot(times, angle, color='#087f8c', linewidth=1.1)
+        tilt.set_title(label+' · 偏离铅垂 / °')
+        for axis, key, color in ((cross, 'x', '#2479b5'), (cross, 'y', '#d08b26'), (roll, 'z', '#8a539e')):
+            axis.plot(times, [s.get('omega_'+key+'_rad_s') for s in rows],
+                      linewidth=1.1, color=color, label=key.upper())
+        cross.set_title('机体系 X、Y 角速度 / rad/s')
+        cross.legend(loc='best', ncol=2, fontsize=8)
+        roll.set_title('机体系 Z 角速度 / rad/s')
+        for axis in (tilt, cross, roll):
+            axis.grid(alpha=.2)
+            axis.set_xlabel('点火后时间 / s')
+
+
+def _thrust_plot(fig, flight):
+    axis = fig.subplots()
+    end = 0.
+    # The trajectory follows the retained CG. Its release sample is already
+    # post-separation. Draw the detached motor's thrust just before that jump.
+    drops = {child['samples'][0]['time_s']: child['samples'][0].get('thrust_n')
+             for child in flight.get('boosters', ()) if child.get('samples')}
+    for key, label, trace in flight_sections(flight):
+        samples = trace.get('samples') or []
+        final = next((i for i in reversed(range(len(samples))) if (samples[i].get('thrust_n') or 0.) > 0), None)
+        if final is None:
+            continue
+        rows = samples[:final+2]
+        end = max(end, rows[-1]['time_s'])
+        times, forces = [], []
+        for sample in rows:
+            time = sample['time_s']
+            if key == 'primary' and drops.get(time) is not None:
+                times.append(time)
+                forces.append(drops[time])
+            times.append(time)
+            forces.append(sample.get('thrust_n'))
+        axis.plot(times, forces, linewidth=1.8, label=label)
+    for e in flight['events']:
+        if e['event'].startswith('stage_') and e['event'].endswith('_separation'):
+            axis.axvline(e['time_s'], color='#718697', linestyle=':', linewidth=1)
+            end = max(end, e['time_s'])
+    axis.set(xlim=(0., max(.05, end*1.04)), xlabel='点火后时间 / s', ylabel='瞬时推力 / N')
+    if axis.get_legend_handles_labels()[0]:
+        axis.legend(loc='best', ncol=2)
+    else:
+        axis.text(.5, .5, '采样中未记录到正推力', transform=axis.transAxes, ha='center')
+    axis.grid(alpha=.2)
+
+
 def make_figure(result, kind='flight'):
     if kind == 'wind_scan':
         from .wind_scan import make_scan_figure
@@ -283,7 +387,11 @@ def make_figure(result, kind='flight'):
     flight = result['flight']
     samples = flight['samples']
     t = [x['time_s'] for x in samples]
-    if kind == 'sensor' and flight.get('sensor_samples'):
+    if kind == 'attitude':
+        _attitude_plot(fig, flight)
+    elif kind == 'stage_thrust':
+        _thrust_plot(fig, flight)
+    elif kind == 'sensor' and flight.get('sensor_samples'):
         _sensor_plot(fig, result)
     elif kind == 'separation':
         _recovery_plot(fig, result)
@@ -353,7 +461,7 @@ def make_figure(result, kind='flight'):
     elif kind == 'flight':
         fields = [('altitude_m','高度 / m'), ('velocity_m_s','速度 / m/s'),
                   ('acceleration_m_s2','加速度 / m/s²'), ('dynamic_pressure_pa','动压 / Pa')]
-        for ax, (key, label) in zip(fig.subplots(2, 2).flat, fields):
+        for ax, (key, label) in zip(fig.subplots(2, 2).flat, fields, strict=True):
             ax.plot(t, [x[key] for x in samples], color=color, linewidth=1.6)
             ax.set(xlabel='时间 / s', ylabel=label)
             ax.grid(alpha=.18)
@@ -364,7 +472,7 @@ def make_figure(result, kind='flight'):
         m = result['motor']
         for ax, (key, label) in zip(fig.subplots(2, 2).flat,
                 [('thrust_n','推力 / N'), ('remaining_propellant_kg','剩余推进剂 / kg'),
-                 ('pressure_pa','燃烧室绝对压力 / Pa'), ('isp_s','发动机指标')]):
+                ('pressure_pa','燃烧室绝对压力 / Pa'), ('isp_s','发动机指标')], strict=True):
             if key in ['thrust_n','remaining_propellant_kg','pressure_pa'] and m[key] is not None:
                 ax.plot(m['time_s'], m[key], color=color)
                 ax.set(xlabel='时间 / s', ylabel=label); ax.grid(alpha=.18)
@@ -379,9 +487,9 @@ def make_figure(result, kind='flight'):
         d = result['project']['body']['diameter_m']
         ax1, ax2 = fig.subplots(2, 1)
         ax1.plot(t, [x['cg_m'] for x in samples], label='重心 CG', color=color)
-        ax1.axhline(a['cp_m'], label='压心 CP（小迎角）', color='#d08b26', linestyle='--')
+        ax1.plot(t, [x.get('cp_m', a['cp_m']) for x in samples], label='压心 CP（小迎角）', color='#d08b26', linestyle='--')
         ax1.set(ylabel='距头锥尖端 / m'); ax1.legend(); ax1.grid(alpha=.18)
-        ax2.plot(t, [(a['cp_m']-x['cg_m'])/d for x in samples], color=color)
+        ax2.plot(t, [(x.get('cp_m',a['cp_m'])-x['cg_m'])/d for x in samples], color=color)
         ax2.axhline(0, color='#c44444', linestyle='--')
         ax2.set(xlabel='时间 / s', ylabel='静稳定裕度 / 箭体直径'); ax2.grid(alpha=.18)
     return fig
@@ -418,8 +526,29 @@ def summary_text(result, include_overview=True):
     from .compatibility import LABELS
     lines.insert(1,EXPERIMENTAL_NOTICE)
     lines.insert(1,'物理模型 · '+LABELS.get(f.get('physics','standard'),'未知'))
-    if f.get('attitude_mode')=='B':
+    if s.get('degrees_of_freedom') == 6:
+        lines.insert(2, '六自由度 · 四元数姿态、三轴角速度和机体系力矩。滚转参数为模型输入，未经实飞验证。')
+    elif f.get('attitude_mode')=='B':
         lines.insert(2,'B 档采用无滚转五自由度模型，未评估尾翼偏角和滚转耦合。')
+    if 'landing_ground_m' in s:
+        lines.insert(2, f"地形 · 着陆点相对发射台高程 {fmt(s['landing_ground_m'])} m")
+    if f.get('boosters'):
+        stage_count = s.get('stage_count', len(f['boosters'])+1)
+        drops = s.get('stage_separations', sum(t.get('release_time_s') is not None for t in f['boosters']))
+        lines.insert(2, f"串联动力 · {stage_count} 级，已分离 {drops} 次")
+        for i, child in enumerate(f['boosters'], 1):
+            status = STATUS_LABELS.get(child['status'], child['status'])
+            text = f"第 {i} 级 · {status}"
+            if child['status'] == 'landed':
+                text += (f"，落地时刻 {fmt(child.get('landing_time_s'))} s，"
+                         f"东 {fmt(child.get('east_m'))} m，北 {fmt(child.get('north_m'))} m")
+            lines.insert(2+i, text)
+        if s.get('attached_impulse_ns') is not None:
+            lines.insert(3, f"连接期间冲量 {fmt(s['attached_impulse_ns'])} N·s，"
+                         f"分离后独立冲量 {fmt(s.get('detached_impulse_ns'))} N·s")
+        if f.get('stage_history'):
+            lines = [line.replace('燃尽时刻：', '末级曲线计划燃尽时刻：', 1)
+                     if line.startswith('燃尽时刻：') else line for line in lines]
     if s.get('frequency_adjacent_discontinuity'):
         lines.insert(3, '固有角频率诊断 · 邻接间断。低速攻角接近 45° 时取两侧单侧极限中的较大值。')
     std=result['project']['body'].get('drag_scale_std')
@@ -456,6 +585,105 @@ def summary_text(result, include_overview=True):
     return '\n'.join(lines)
 
 
+def _diagnostic_table(headings, cells):
+    def cell(value):
+        if value is None:
+            return '—'
+        if isinstance(value, float):
+            return f'{value:.6g}'
+        return html.escape(str(value))
+
+    head = ''.join(f'<th>{title}</th>' for title in headings)
+    rows = ''.join('<tr>'+''.join(f'<td>{cell(v)}</td>' for v in row)+'</tr>' for row in cells)
+    return f'<div class="table"><table><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
+
+
+def _section_details(flight, plots):
+    """Render measured event times and residuals only, without filling in planned events."""
+    labels = {key: label for key, label, _ in flight_sections(flight)}
+    rows, downloads = [], []
+    for key, label, trace in flight_sections(flight):
+        samples = trace.get('samples')
+        status = trace.get('status', '未取得状态')
+        landed = status == 'landed'
+        if samples:
+            filename = ('flight' if key == 'primary' else key)+'.csv'
+            downloads.append(f'<a href="{filename}">{label} · {filename}</a>')
+        rows.append((label, STATUS_LABELS.get(status, status), len(samples) if samples else 0,
+                     samples[0]['time_s'] if samples else None,
+                     samples[-1]['time_s'] if samples else None,
+                     '六自由度' if samples and samples[0].get('qw') is not None else
+                     ('无四元数' if samples else None),
+                     trace.get('east_m') if landed else None, trace.get('north_m') if landed else None))
+    parts = ['<h2>各段轨迹与终态</h2>',
+             _diagnostic_table(('部件', '终态', '帧数', '起始 / s', '结束 / s', '姿态',
+                                '落点东 / m', '落点北 / m'), rows),
+             '<p>独立采样表　'+'　'.join(downloads)+'</p>']
+    if stages := flight.get('stage_history'):
+        time_fields = ('ignition_time_s', 'burnout_time_s', 'separation_time_s',
+                       'separation_mass_kg', 'separation_speed_m_s')
+        motor_fields = ('propellant_mass_kg', 'thrust_peak_n', 'total_impulse_ns',
+                        'delivered_impulse_ns', 'attached_impulse_ns', 'detached_impulse_ns')
+        rows, motor_rows = [], []
+        for stage in stages:
+            status = stage.get('status')
+            rows.append((stage.get('stage'), STATUS_LABELS.get(status, status),
+                         *(stage.get(k) for k in time_fields)))
+            motor_rows.append((stage.get('stage'), *(stage.get(k) for k in motor_fields)))
+        parts += ['<h2>各级动力时序</h2><p>时刻以首次点火为零，空缺表示未发生或未记录。'
+                  '<a href="stage_history.csv">下载各级记录</a></p>',
+                  _diagnostic_table(('级次', '状态', '点火 / s', '燃尽 / s', '分离 / s',
+                                     '分离质量 / kg', '相对分离速度 / m/s'), rows),
+                  '<h3>各级冲量</h3><p>已输出冲量包含连接期间与分离后两部分。'
+                  '提前分离的动力级可以在脱离后继续燃烧。</p>',
+                  _diagnostic_table(('级次', '推进剂 / kg', '峰值推力 / N', '总冲 / N·s', '已输出 / N·s',
+                                     '连接期间 / N·s', '分离后 / N·s'), motor_rows)]
+    if 'stage_thrust' in plots:
+        parts.append('<h3>各段推力</h3><p>虚线表示级间分离。图中各段采用各自的采样推力，'
+                     '同一时刻可有多个部件在输出推力。</p><img src="stage_thrust.png" alt="分离前后各段推力">')
+    if checks := flight.get('separation_checks'):
+        def sections(value):
+            return '、'.join(labels.get(key, key) for key in value.split('+')) if value else None
+
+        rows = [(s.get('time_s'), sections(s.get('section')), s.get('mass_error_kg'),
+                 s.get('linear_error_kg_m_s'), s.get('angular_error_kg_m2_s'), s.get('cg_error_m'))
+                for s in checks]
+        parts += ['<h2>分离守恒审核</h2><p>下表列出各分离瞬间的计算残差。'
+                  '<a href="separation_checks.csv">下载原始残差</a></p>',
+                  _diagnostic_table(('时刻 / s', '部件', '质量 / kg', '线动量 / kg·m/s',
+                                     '角动量 / kg·m²/s', '质心位置 / m'), rows)]
+    if 'attitude' in plots:
+        parts += ['<h2>各段姿态与三轴角速度</h2><p>各行使用该段独立采样的时间范围。'
+                  '偏离铅垂角由机体 +Z 轴与当地向上方向计算。'
+                  '完整四元数、机体系角速度及力矩见对应采样表。</p>',
+                  '<img src="attitude.png" alt="各段姿态倾角与三轴角速度">']
+    return ''.join(parts)
+
+
+def _event_table(flight, event_rows, advanced):
+    labels = {key: label for key, label, _ in flight_sections(flight)}
+    headers = ['事件', '时间 / s', '相对高度 / m', '垂速 / m/s']
+    if advanced:
+        headers.insert(0, '所属轨迹')
+        headers.insert(-1, '离地高度 / m')
+    rows = []
+    for i, (key, event) in enumerate(event_rows):
+        label = html.escape(event_label(flight, event))
+        if advanced:
+            label = f'<a href="replay.html#event-{i}">{label}</a>'
+        cells = [label, f"{event['time_s']:.4f}", f"{event['altitude_m']:.3f}",
+                 f"{event['velocity_m_s']:.3f}"]
+        if advanced:
+            agl = event.get('agl_m')
+            cells.insert(0, labels[key])
+            cells.insert(-1, f"{agl:.3f}" if agl is not None else '—')
+        rows.append('<tr>'+''.join(f'<td>{value}</td>' for value in cells)+'</tr>')
+    head = ''.join(f'<th>{title}</th>' for title in headers)
+    hint = '　点击事件可跳转到对应部件与时刻。' if advanced else ''
+    return ('<h2>飞行事件</h2><p><a href="events.csv">下载事件表</a>'+hint+'</p>'
+            '<div class="table"><table><tr>'+head+'</tr>'+''.join(rows)+'</table></div>')
+
+
 def export_report(result, directory):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
@@ -463,17 +691,27 @@ def export_report(result, directory):
     d.mkdir(parents=True, exist_ok=True)
     save_project(result['project'], d/'project.json')
     (d/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
-    events = report_events(result['flight'])
-    tables = [('flight.csv', result['flight']['samples']), ('events.csv', events)]
-    for key in ('upper', 'payload'):
-        if samples := (result['flight'].get(key) or {}).get('samples'):
-            tables.append((key + '.csv', samples))
-    if frames := result['flight'].get('sensor_samples'):
+    flight = result['flight']
+    advanced = any(key in result['project'] for key in ('rigid_body', 'boosters', 'terrain'))
+    event_rows = section_event_rows(flight)
+    events = [dict(e, section=key) if advanced else e for key, e in event_rows]
+    tables = [('flight.csv', flight['samples']), ('events.csv', events)]
+    children = []
+    for key, _, trace in flight_sections(flight):
+        if key != 'primary' and trace.get('samples'):
+            children.append(key+'.csv')
+            tables.append((key+'.csv', trace['samples']))
+    for key in ('stage_history', 'separation_checks'):
+        if flight.get(key):
+            tables.append((key+'.csv', flight[key]))
+    if frames := flight.get('sensor_samples'):
         tables.append(('sensor.csv', frames))
     for filename, rows in tables:
         with open(d/filename, 'w', encoding='utf-8-sig', newline='') as f:
-            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-            writer.writeheader(); writer.writerows(rows)
+            fields = list(dict.fromkeys(k for row in rows for k in row))
+            writer = csv.DictWriter(f, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
     m = result['motor']
     with open(d/'motor.csv', 'w', encoding='utf-8-sig', newline='') as f:
         writer = csv.writer(f)
@@ -487,9 +725,14 @@ def export_report(result, directory):
         writer=csv.DictWriter(stream,fieldnames=list(aero_rows[0]));writer.writeheader();writer.writerows(aero_rows)
     extra_html='<h2>阻力模型与分量</h2><img src="aerodynamics.png" alt="Cd随马赫数及分量堆叠图">'
     plots = ['flight', 'motor', 'stability', 'aerodynamics']
-    if result['project'].get('separation', {}).get('enabled'):
+    if advanced and any(trace.get('samples') and trace['samples'][0].get('qw') is not None
+                        for _, _, trace in flight_sections(flight)):
+        plots.append('attitude')
+    if flight.get('boosters'):
+        plots.append('stage_thrust')
+    if result['project'].get('separation', {}).get('enabled') or flight.get('boosters'):
         plots.append('separation')
-        separate_files = '、'.join(name for name, _ in tables[2:] if name != 'sensor.csv')
+        separate_files = '、'.join(children)
         extra_html = ('<h2>回收轨迹</h2><img src="separation.png" alt="各段高度与地面轨迹">'
                       + (f'<p>分离后的独立轨迹保存在 {separate_files}。</p>' if separate_files else '')
                       + extra_html)
@@ -518,18 +761,31 @@ def export_report(result, directory):
         FigureCanvasAgg(fig)
         fig.savefig(d/f'{kind}.png', dpi=150)
         fig.clear()
+    replay_link = ''
+    if advanced:
+        from .replay import export_replay
+        export_replay(result, d/'replay.html')
+        replay_link = ('<p><a style="display:inline-block;padding:9px 18px;background:#096866;'
+                       'color:white;border-radius:8px;text-decoration:none" href="replay.html">'
+                       '▶ 打开三维飞行回放</a>　可旋转视角、拖动时间轴或跳转至事件。</p>')
+    model = '六自由度刚体' if 'rigid_body' in result['project'] else '三维平动与箭轴姿态'
+    ground = '局部高程网格' if 'terrain' in result['project'] else '水平地面'
+    stages = len(result['project'].get('boosters', ())) + 1
     esc = html.escape
-    rows = ''.join(f"<tr><td>{esc(event_label(result['flight'], e))}</td><td>{e['time_s']:.4f}</td>"
-                   f"<td>{e['altitude_m']:.3f}</td><td>{e['velocity_m_s']:.3f}</td></tr>" for e in events)
-    text = f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>{esc(result['project']['name'])} · {APP_NAME}</title>
+    event_table = _event_table(flight, event_rows, advanced)
+    details = _section_details(flight, plots) if advanced else ''
+    text = f'''<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{esc(result['project']['name'])} · {APP_NAME}</title>
 <style>body{{font:17px/1.75 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#193348;max-width:1100px;margin:40px auto;padding:0 24px}}
 h1{{font-size:30px}}h2{{margin-top:32px}}pre{{white-space:pre-wrap;background:#f3f7f8;padding:20px;border-radius:8px}}
-table{{border-collapse:collapse;width:100%}}td,th{{text-align:left;border-bottom:1px solid #ccd8df;padding:8px}}
+.table{{overflow:auto;font-size:15px}}.table th{{background:#e9f3f3}}.table td{{white-space:nowrap}}a{{color:#075f66}}
+table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}td,th{{text-align:left;border-bottom:1px solid #ccd8df;padding:8px}}
 img{{width:100%;height:auto}}small{{color:#526779}}@media print{{body{{margin:0}}h2{{break-after:avoid}}img{{break-inside:avoid}}}}</style>
 <h1>{esc(result['project']['name'])}</h1><small>{APP_NAME} {esc(result['version'])} · {esc(result['created_at'])}</small>
-<p>单级、东北天三维平动与箭轴姿态模型；开伞后使用点质量。不含地形、滚转、科氏力和多级，法向气动采用小迎角亚声速近似。</p>
+{replay_link}
+<p>{stages} 级动力 · {model} · {ground}。使用局部东、北、天坐标，高度相对发射点。法向气动采用小迎角亚声速近似。</p>
 <p>{esc(result['project']['notes'])}</p><h2>计算结果</h2><pre>{esc(summary_text(result))}</pre>
-<h2>飞行事件</h2><table><tr><th>事件</th><th>时间 / s</th><th>高度 / m</th><th>速度 / m/s</th></tr>{rows}</table>
+{details}
+{event_table}
 <h2>飞行曲线</h2><img src="flight.png" alt="高度速度加速度动压曲线">
 <h2>发动机</h2><img src="motor.png" alt="发动机曲线">
 <h2>静稳定</h2><img src="stability.png" alt="重心压心与静稳定裕度">

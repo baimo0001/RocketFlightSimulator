@@ -26,11 +26,16 @@ def _masses_g(project):
         grain = motor['grain']
         propellant = grain_state(grain, 0.)['volume_m3'] * grain['density_kg_m3']
     body = sum(p['mass_kg'] for p in project['body']['parts'])
-    return body * 1000, motor['dry_mass_kg'] * 1000, propellant * 1000
+    boosters = sum(s['dry_mass_kg'] + s['propellant_mass_kg'] for s in project.get('boosters', ()))
+    return body * 1000, motor['dry_mass_kg'] * 1000, propellant * 1000, boosters * 1000
 
 
 def mass_description(project):
-    body, dry, fuel = _masses_g(project)
+    body, dry, fuel, boosters = _masses_g(project)
+    if boosters:
+        return (f'起飞质量 {body+dry+fuel+boosters:.7g} g = 末级部件 {body:.7g} g + '
+                f'末级发动机干重 {dry:.7g} g + 末级推进剂 {fuel:.7g} g + '
+                f'{len(project["boosters"])} 个助推级（含推进剂）{boosters:.7g} g')
     return (f'起飞质量 {body+dry+fuel:.7g} g = 部件 {body:.7g} g + '
             f'发动机干重 {dry:.7g} g + 推进剂 {fuel:.7g} g')
 
@@ -238,6 +243,7 @@ def build_page(app):
     ttk.Button(bar, text='反算触发高度与比较伞面积…', command=app.open_recovery_search,
                style='Primary.TButton').pack(side='right')
     ttk.Button(bar, text='场地规则档案…', command=app.edit_site_rules).pack(side='right', padx=8)
+    ttk.Button(bar, text='独立段姿态…', command=lambda: app.open_advanced(3)).pack(side='right')
     columns = ttk.Frame(page)
     columns.pack(expand=True, fill='both')
     columns.rowconfigure(0, weight=1)
@@ -285,6 +291,8 @@ def build_page(app):
     app._field(group, 'separation.upper_position_m', '上段重心距头尖 / mm', factor=1000)
     app._field(group, 'separation.split_area_m2', '上段伞面积 / m²')
     app._field(group, 'separation.split_cd', '上段伞阻力系数 Cd')
+    ttk.Button(right, text='上段长度、压心与姿态…',
+               command=lambda: app.open_advanced(3, section=0)).pack(anchor='w')
     _note(right, '质量分项应已包含独立上段和滑翔机。此页指定分离时扣除的质量及其位置，避免重复计入。')
     group = app._group(right, '分离初速度')
     app._field(group, 'separation.ejection_speed_m_s', '分离相对速度 / m/s（按实测填写）')
@@ -295,6 +303,8 @@ def build_page(app):
     app._field(group, 'separation.payload_position_m', '滑翔机重心距头尖 / mm', factor=1000)
     app._field(group, 'separation.sink_m_s', '稳定下沉率 / m/s')
     app._field(group, 'separation.glide_m_s', '水平滑翔空速 / m/s')
+    ttk.Button(right, text='滑翔载荷长度与姿态…',
+               command=lambda: app.open_advanced(3, section=1)).pack(anchor='w')
 
 
 def _numbers(raw, label):
@@ -384,7 +394,7 @@ class MeasuredMassWindow(_ProjectWindow):
         pane = ttk.Frame(self.window, padding=16)
         pane.pack(fill='both', expand=True)
         ttk.Label(pane, text=mass_description(project), wraplength=490).pack(anchor='w', pady=(0, 8))
-        _note(pane, '填入已装发动机、推进剂、伞和载荷的整箭质量。'
+        _note(pane, '填入包含全部动力级、推进剂、伞和载荷的整箭质量。'
                     '仅在其余质量均已知时使用。选中部件的重心位置和尺寸保持不变。')
         group = ttk.Frame(pane)
         group.pack(fill='x')
@@ -394,7 +404,8 @@ class MeasuredMassWindow(_ProjectWindow):
         ui.form_row(group, ttk.Label(group, text='实称起飞质量 / g'), entry)
         names = [f"{i} · {p['name']}" for i, p in enumerate(project['body']['parts'], 1)]
         self.choice = ttk.Combobox(group, values=names, state='readonly', textvariable=self.selected)
-        ui.form_row(group, ttk.Label(group, text='质量待定的部件'), self.choice)
+        label = '质量待定的末级部件' if project.get('boosters') else '质量待定的部件'
+        ui.form_row(group, ttk.Label(group, text=label), self.choice)
         self.preview = tk.StringVar(pane)
         ttk.Label(pane, textvariable=self.preview, wraplength=490).pack(fill='x', pady=8)
         self.apply_button = ttk.Button(pane, text='仅更新选中部件', command=self.apply, style='Primary.TButton')
@@ -418,7 +429,7 @@ class MeasuredMassWindow(_ProjectWindow):
         before = self.project['body']['parts'][i]['mass_kg'] * 1000
         mass = total - (sum(_masses_g(self.project)) - before)
         if mass <= 0:
-            self.preview.set('实称质量须大于其余部件、发动机与推进剂的质量之和。')
+            self.preview.set('实称质量须大于其余部件及所有动力级的质量之和。')
             return
         self.mass_g = f'{mass:.10g}'
         self.preview.set(f'{self.selected.get()}   {before:.10g} g → {self.mass_g} g。更新后请重新反算或标定。')

@@ -52,7 +52,7 @@ class MassModel:
 
 
 class SeparatingMass:
-    """Remove already-listed point masses once at the primary deployment.
+    """Remove already-listed masses once, including intrinsic inertia in rigid mode.
 
     The mass multiplier and CG translation apply to the entire stack. Keep
     time in the lookup so sampling the past cannot see the post-release mass.
@@ -83,6 +83,9 @@ class SeparatingMass:
             raise ProjectError('载荷和独立上段质量之和须小于部件表总质量，且已计入各部件。')
         self.center = sum(m*x for m, x in points.values())/self.removed
         self.inertia = sum(m*(x-self.center)**2 for m, x in points.values())
+        if 'rigid_body' in project:
+            from .section_model import released_parts
+            self.inertia += sum(part.inertia[0] for part in released_parts(project, env).values())
 
     def subtract(self, state):
         from .project import ProjectError
@@ -111,4 +114,8 @@ def validate_separation_mass(project):
         return
     mass, moment, second = _dry_moments(project)
     cg = moment/mass
-    separating.subtract(MassState(mass, cg, second-mass*cg*cg, 0.))
+    loaded = MassState(mass, cg, second-mass*cg*cg, 0.)
+    retained = separating.subtract(loaded)
+    if 'rigid_body' in project:
+        from .rigid import RigidBody
+        RigidBody(project, {}).inertia(retained, 0., primary=loaded.inertia_kg_m2, released=True)

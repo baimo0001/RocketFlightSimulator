@@ -1,6 +1,7 @@
 """Report both screened landings and the full numerical landing population."""
 
 from math import atan2, ceil, cos, degrees, isfinite, radians, sin, sqrt
+import re
 
 import numpy as np
 from scipy.stats import rankdata
@@ -56,11 +57,17 @@ def _population_ellipse(points, config):
     ellipse = prediction_ellipse(points,method='split') if len(points) else None
     if ellipse and config.get('sampling')=='sobol':
         ellipse.update(predictive=False, dependence='scrambled_sobol')
+    elif ellipse and config.get('auto_stop'):
+        ellipse.update(predictive=False, dependence='adaptive_stop')
     return ellipse
 
 
 def landing_population(rows, config):
     points = np.array([(r['east_m'], r['north_m']) for r in rows], dtype=float).reshape(-1, 2)
+    return _point_population(points, config)
+
+
+def _point_population(points, config):
     distances = np.hypot(points[:, 0], points[:, 1])
     ellipse = _population_ellipse(points,config)
     return dict(count=len(points), ellipse=ellipse,
@@ -70,6 +77,93 @@ def landing_population(rows, config):
             ('east_min_m', 0, np.min), ('east_max_m', 0, np.max),
             ('north_min_m', 1, np.min), ('north_max_m', 1, np.max))} if len(points) else None,
         risks=[_risk(zone, points, config) for zone in config['risk_zones']])
+
+
+def section_labels(rows, project=None):
+    """Include configured sections even if a failed trial returned no child data."""
+    project = project or {}
+    recovery = project.get('separation') or {}
+    fields = set()
+    for row in rows:
+        fields.update(row)
+    labels = {'primary': '主段'}
+    if 'upper_status' in fields or (recovery.get('enabled') and recovery.get('layout') == 'split'):
+        labels['upper'] = '独立上段'
+    if 'payload_status' in fields or (recovery.get('enabled') and recovery.get('payload_mass_kg')):
+        labels['payload'] = '滑翔机'
+    boosters = set(range(1, len(project.get('boosters') or []) + 1))
+    boosters.update(int(m[1]) for key in fields if (m := re.fullmatch(r'booster_([1-9][0-9]?)_status', key)))
+    for i in sorted(boosters):
+        labels[f'booster_{i}'] = f'第 {i} 级'
+    return labels
+
+
+def section_point(row, key):
+    prefix = '' if key == 'primary' else key + '_'
+    if row.get('error') or row.get(prefix + 'status') != 'landed':
+        return None
+    point = row.get(prefix + 'east_m'), row.get(prefix + 'north_m')
+    return point if all(isinstance(x, (int, float)) and isfinite(x) for x in point) else None
+
+
+def section_statistics(rows, config, project=None, primary=None):
+    """A released part can prove a hit on its own. A miss requires all endpoints."""
+    labels = section_labels(rows, project)
+    if len(labels) == 1:
+        return None
+    n = len(rows)
+    parts = {}
+    complete = np.ones(n, dtype=bool)
+    any_hit = np.zeros((len(config['risk_zones']), n), dtype=bool)
+    for key, label in labels.items():
+        coordinates = []
+        indices = []
+        attached = 0
+        for i, row in enumerate(rows):
+            point = section_point(row, key)
+            if point is not None:
+                indices.append(i)
+                coordinates.append(point)
+            elif key != 'primary' and not row.get('error') and row.get(key + '_status') == 'not_released':
+                # It is still attached and has no separate landing to plot.
+                attached += 1
+            else:
+                complete[i] = False
+        points = np.array(coordinates, dtype=float).reshape(-1, 2)
+        population = primary if key == 'primary' and primary is not None else _point_population(points, config)
+        parts[key] = dict(population, label=label, not_released=attached, unknown=n-attached-len(indices))
+        for mask, zone in zip(any_hit, config['risk_zones'], strict=True):
+            mask[indices] |= _within_zone(zone, points)
+    risks = []
+    for mask, zone in zip(any_hit, config['risk_zones'], strict=True):
+        hits = int(mask.sum())
+        unknown = int((~mask & ~complete).sum())
+        known = n - unknown
+        risks.append(dict(zone, hits=hits, misses=known-hits, unknown=unknown, total=known,
+                          fraction=hits/known if known else None,
+                          min_fraction=hits/n if n else None,
+                          max_fraction=(hits+unknown)/n if n else None))
+    present = [part for part in parts.values() if part['count']]
+    bounds = None
+    if present:
+        bounds = {key: (min if '_min_' in key else max)(part['bounds'][key] for part in present)
+                  for key in present[0]['bounds']}
+    joint = dict(count=sum(part['count'] for part in present), bounds=bounds, trials=n,
+                 max_distance_m=max((part['max_distance_m'] for part in present), default=None),
+                 complete_trials=int(complete.sum()), incomplete_trials=int((~complete).sum()), risks=risks)
+    return dict(parts=parts, joint=joint)
+
+
+def display_summary(result):
+    """Backfill older trial snapshots in memory, leaving the input file intact."""
+    summary, rows, config = result['summary'], result['trials'], result['config']
+    if 'low_risk' not in summary:
+        return summarize_trials(rows, config, project=result.get('project'))
+    if 'section_landings' not in summary:
+        sections = section_statistics(rows, config, result.get('project'), summary['all_landings'])
+        if sections:
+            return dict(summary, section_landings=sections)
+    return summary
 
 
 def _coverage_threshold(values):
@@ -169,10 +263,14 @@ def _deployment(rows):
     }
 
 
-def _risk(zone, points, config=None):
+def _within_zone(zone, points):
     with np.errstate(over="ignore"):
         distances = np.hypot(points[:, 0] - zone["east_m"], points[:, 1] - zone["north_m"])
-    hits = int(np.count_nonzero(distances <= zone["radius_m"]))
+    return distances <= zone["radius_m"]
+
+
+def _risk(zone, points, config=None):
+    hits = int(np.count_nonzero(_within_zone(zone, points)))
     total = len(points)
     fraction = low = high = None
     if total:
@@ -221,7 +319,7 @@ def ellipse_area(rows, *, all_landings=False):
     return float(np.pi*ellipse['semi_major_m']*ellipse['semi_minor_m']),len(landed)
 
 
-def summarize_trials(rows, config):
+def summarize_trials(rows, config, *, project=None):
     """Summarize completed rows and retain the original requested count."""
     landed = valid_landings(rows)
     failed = non_landed = invalid_model = 0
@@ -254,7 +352,10 @@ def summarize_trials(rows, config):
                 for k in ('east_m','north_m')})
     from .recovery_metrics import recovery_statistics
     recovery = recovery_statistics(rows)
+    primary = landing_population(all_landed, config)
+    sections = section_statistics(rows, config, project, primary)
     return {
+        **({'section_landings': sections} if sections else {}),
         **({'recovery_stats': recovery} if recovery else {}),
         'radial_contour':radial_contour(all_points, config.get('seed',0),
             bootstrap=config.get('sampling','random')=='random' and not config.get('auto_stop',False)),
@@ -266,7 +367,7 @@ def summarize_trials(rows, config):
                       calibration=count_by('calibration_state',('inside','outside','unassessed'))),
         'low_risk':landing_population(low,config),
         'validity': summarize_diagnostics(rows),
-        'all_landings': landing_population(all_landed, config),
+        'all_landings': primary,
         'selection': {
             'valid_fraction_completed': len(landed) / len(rows) if rows else None,
             'valid_fraction_landed': len(landed) / len(all_landed) if all_landed else None,
