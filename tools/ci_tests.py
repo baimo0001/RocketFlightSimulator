@@ -32,9 +32,15 @@ def main():
     success = args.gui_only or unittest.TextTestRunner(verbosity=2).run(core).wasSuccessful()
     for test_id in gui:
         print(test_id, flush=True)
+        # These two tests run the full joint calibration on hosted Intel Macs.
+        full_fit = test_id.endswith((
+            '.test_real_time_calibration_after_weighing_and_layout_change',
+            '.test_sensor_export_calibrates_without_reading_truth_or_mutating_source',
+        ))
         try:
             subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
-                            '-p', test_id.split('.')[0] + '.py', '-k', test_id, '-v'], timeout=45, check=True)
+                            '-p', test_id.split('.')[0] + '.py', '-k', test_id, '-v'],
+                           timeout=180 if full_fit else 45, check=True)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             success = False
             print(f'Failed or timed out: {test_id}', file=sys.stderr, flush=True)

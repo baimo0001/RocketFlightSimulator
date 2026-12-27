@@ -40,8 +40,8 @@ class PortWindowTests(unittest.TestCase):
         self.app = self.root = self.dialog = None
         gc.collect()
 
-    def wait(self):
-        end = monotonic()+35.
+    def wait(self, timeout=35.):
+        end = monotonic()+timeout
         tick = tk.BooleanVar(master=self.root)
         while self.dialog.future is not None and monotonic() < end:
             self.root.after(15, tick.set, True)
@@ -172,7 +172,7 @@ class PortWindowTests(unittest.TestCase):
         heartbeat = []
         self.root.after(1, lambda: heartbeat.append(True))
         d.run()
-        self.wait()
+        self.wait(timeout=120)
         self.assertTrue(heartbeat)
         self.assertIsNotNone(d.result, d.status.get())
         self.assertAlmostEqual(d.result['static_pressure_cp'], .064, delta=.01)

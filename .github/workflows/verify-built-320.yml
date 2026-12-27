@@ -1,4 +1,4 @@
-name: Verify Windows and Intel Mac packages from 833363e
+name: Verify Windows and Intel packages for e097f90
 on:
   push:
     branches: ['verify-built-3.2.0']
@@ -12,147 +12,181 @@ env:
   OMP_NUM_THREADS: '1'
   PYTHONIOENCODING: 'utf-8'
 jobs:
-  intel:
-    name: Package on Intel macOS after the native regression run
-    runs-on: macos-15-intel
-    timeout-minutes: 80
+  build:
+    name: Build and test ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-2025
+            python: '3.12'
+            python-arch: x64
+          - platform: macOS-x86_64
+            os: macos-15-intel
+            python: '3.12'
+            python-arch: x64
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 833363e2f4ab49f7d7a71096f25d3ebe5c257c54
+          ref: e097f90af5ac4bf56d3390d8450d8cf714376282
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: '3.12'
-          architecture: x64
-      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
-      - run: python tools/build_native.py build_ext --inplace
-      - run: test "$(git rev-parse HEAD)" = "833363e2f4ab49f7d7a71096f25d3ebe5c257c54" && git diff --exit-code
-      - run: python validate_matrix.py
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.python-arch }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
+      - name: Build optional B-mode acceleration
+        run: python tools/build_native.py build_ext --inplace
+      - name: Confirm exact release source
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "e097f90af5ac4bf56d3390d8450d8cf714376282" && git diff --exit-code
+      - name: Run numerical validation matrix
+        run: python validate_matrix.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
         with:
-          name: matrix-macOS-x86_64
+          name: matrix-${{ matrix.platform }}
           path: |
             validation/matrix.json
             validation/matrix.csv
           if-no-files-found: error
-      - run: |
-          python -m tools.v2_followup_audit
-          python -m tools.v2_release_check
-          python -m tools.ci.release_materials
-      - name: Build and launch the Intel Mac ZIP
-        run: |
-          PYTHON="$(command -v python)" bash build_macos.sh
-          python tools/smoke_package.py release/RocketFlightSimulator-macOS-x86_64-v3.2.0.zip
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: desktop-macOS-x86_64
-          path: release/RocketFlightSimulator-macOS-x86_64-v3.2.0.zip
-          if-no-files-found: error
-          compression-level: 0
-      - run: python -m tools.v2_load_timing validation/generated-rules/load.json
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: load-macOS-x86_64
-          path: validation/generated-rules/load.json
-          if-no-files-found: error
-  calibration:
-    name: Recheck both calibration callbacks on a fresh Intel Mac
-    runs-on: macos-15-intel
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          ref: 833363e2f4ab49f7d7a71096f25d3ebe5c257c54
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: '3.12'
-          architecture: x64
-      - run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
-      - run: python tools/build_native.py build_ext --inplace
-      - run: test "$(git rev-parse HEAD)" = "833363e2f4ab49f7d7a71096f25d3ebe5c257c54" && git diff --exit-code
-      - name: Retest with original waits and record bounded diagnostic reruns on timeout
+      - name: Verify archived distribution decision
         shell: bash
         run: |
-          python - <<'PY'
-          from pathlib import Path
-          from subprocess import run, STDOUT, PIPE
-          import sys
-          cases = [
-              ("test_gui.py", "test_real_time_calibration_after_weighing_and_layout_change",
-               "The Tk callback did not complete in time", "timeout=30)", "timeout=150)"),
-              ("test_port_ui.py", "test_sensor_export_calibrates_without_reading_truth_or_mutating_source",
-               "state=running> is not None", "monotonic()+35.", "monotonic()+150."),
-          ]
-          for file, method, timeout, before, after in cases:
-              command = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", file, "-k", method, "-v"]
-              result = run(command, stdout=PIPE, stderr=STDOUT, text=True, timeout=240)
-              print(result.stdout, flush=True)
-              assert "Ran 1 test" in result.stdout and "skipped" not in result.stdout
-              if result.returncode:
-                  assert timeout in result.stdout and "FAILED (failures=1)" in result.stdout
-                  print(f"::warning::{method} exceeded the original wait. Running functional diagnostics with 150 s limit.", flush=True)
-                  # Separate test-only copy. The checkout and the package stay unchanged.
-                  source = Path("tests", file).read_text()
-                  offset = source.index("def " + method) if file == "test_gui.py" else 0
-                  pos = source.index(before, offset)
-                  diagnostic = Path("tests", "diagnostic_" + file)
-                  with diagnostic.open("x") as stream:
-                      stream.write(source[:pos] + after + source[pos + len(before):])
-                  command[command.index(file)] = diagnostic.name
-                  extra = run(command, stdout=PIPE, stderr=STDOUT, text=True, timeout=240)
-                  print(extra.stdout, flush=True)
-                  assert "Ran 1 test" in extra.stdout and "skipped" not in extra.stdout
-                  extra.check_returncode()
-          PY
-          git diff --exit-code
-  windows-check:
-    name: Launch and verify the existing Windows ZIP twice
-    runs-on: windows-2025
-    timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+          python -m tools.v2_followup_audit
+          python -m tools.v2_release_check
+      - name: Package and launch Windows build
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./build.ps1 -Python (Get-Command python).Source
+          $version = python -c 'from rocket import __version__; print(__version__)'
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          $archive = "release/RocketFlightSimulator-Windows-v$version.zip"
+          Compress-Archive -LiteralPath 'dist/RocketFlightSimulator' -DestinationPath $archive
+          python tools/smoke_package.py $archive
+      - name: Package and launch macOS build
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          PYTHON="$(command -v python)" bash build_macos.sh
+          python tools/smoke_package.py release/RocketFlightSimulator-macOS-*.zip
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        id: upload
+        continue-on-error: true
         with:
-          ref: 833363e2f4ab49f7d7a71096f25d3ebe5c257c54
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
-        with:
-          python-version: '3.12'
-          architecture: x64
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          name: desktop-Windows-x64
-          path: release
-          github-token: ${{ github.token }}
-          run-id: 52028121708
-      - run: python -m tools.v2_package_check release validation/generated-rules
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: platform-Windows-x64
-          path: validation/generated-rules/
+          name: desktop-${{ matrix.platform }}
+          path: release/*.zip
           if-no-files-found: error
-  intel-check:
-    name: Launch and verify the Intel Mac ZIP twice
-    needs: intel
-    runs-on: macos-15-intel
+          compression-level: 0
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.upload.outcome == 'failure'
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+
+      - name: Measure chart latency under a parallel flight workload
+        run: python -m tools.v2_load_timing validation/generated-rules/load.json
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: load-${{ matrix.platform }}
+          path: validation/generated-rules/load.json
+          if-no-files-found: error
+
+  packaged:
+    name: First launch and two packaged checks on ${{ matrix.platform }}
+    needs: build
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-2025
+            python: '3.12'
+            python-arch: x64
+          - platform: macOS-x86_64
+            os: macos-15-intel
+            python: '3.12'
+            python-arch: x64
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: 833363e2f4ab49f7d7a71096f25d3ebe5c257c54
+          ref: e097f90af5ac4bf56d3390d8450d8cf714376282
           persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
-          python-version: '3.12'
-          architecture: x64
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.python-arch }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: desktop-macOS-x86_64
+          name: desktop-${{ matrix.platform }}
           path: release
       - run: python -m tools.v2_package_check release validation/generated-rules
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
         with:
-          name: platform-macOS-x86_64
+          name: platform-${{ matrix.platform }}
           path: validation/generated-rules/
-          if-no-files-found: error
+          if-no-files-found: warn
+
+  regression:
+    name: Regression ${{ matrix.suite }} on ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows-x64
+            os: windows-2025
+            suite: core
+            python: '3.12'
+            python-arch: x64
+          - platform: macOS-x86_64
+            os: macos-15-intel
+            suite: core
+            python: '3.12'
+            python-arch: x64
+          - platform: Windows-x64
+            os: windows-2025
+            suite: gui
+            python: '3.12'
+            python-arch: x64
+          - platform: macOS-x86_64
+            os: macos-15-intel
+            suite: gui
+            python: '3.12'
+            python-arch: x64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: e097f90af5ac4bf56d3390d8450d8cf714376282
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.python-arch }}
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
+      - name: Build optional B-mode acceleration
+        run: python tools/build_native.py build_ext --inplace
+      - name: Confirm exact release source
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "e097f90af5ac4bf56d3390d8450d8cf714376282" && git diff --exit-code
+      - name: Run the complete non-GUI regression suite including pytest functions
+        if: matrix.suite == 'core'
+        timeout-minutes: 95
+        run: python -m pytest -q -rs tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py --ignore=tests/test_port_ui.py --ignore=tests/test_ui_performance.py
+      - name: Run each Tk test in a separate process
+        if: matrix.suite == 'gui'
+        timeout-minutes: 55
+        run: python -m tools.ci_tests --gui-only

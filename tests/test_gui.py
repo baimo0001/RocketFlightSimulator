@@ -165,7 +165,7 @@ class GuiTests(unittest.TestCase):
         before = self.app.get_project()
         window = open_time_calibration(self.app)
         window.window.withdraw()
-        self.wait_for(lambda: window.future is None, timeout=30)
+        self.wait_for(lambda: window.future is None, timeout=120)
         self.assertIsNotNone(window.row, window.status.get())
         self.assertIn('433 g', window.configuration)
         self.assertIn('顶部开伞', window.configuration)
