@@ -138,7 +138,8 @@ class SectionLoads:
                               omega_north_rad_s=wn, omega_up_rad_s=wu)
         else:
             # Compatibility path for a stack with quaternion mode switched off.
-            force = tuple(-.5*rho*cda*speed*v for v in velocity)
+            body_cda = self.body['axial_cd']*self.area*self.scale
+            force = tuple(-.5*rho*(body_cda+cda)*speed*v for v in velocity)
             chute_load = .5*rho*cda*speed**2
         fx, fy, fz = force
         derivative = (y[3], y[4], y[5], fx/body.mass, fy/body.mass, fz/body.mass-gravity)+rate

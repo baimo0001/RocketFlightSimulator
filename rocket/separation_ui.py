@@ -278,7 +278,7 @@ def build_page(app):
         _mirror(app, group, 'recovery.' + key)
     _mirror(app, group, 'motor.ejection_delay_s')
     _note(left, '上升定高和起飞后定时均在燃尽且离轨后解锁。定高与定时兜底中先发出的指令生效，经过机构延迟后开始充伞。')
-    group = app._group(left, '开伞冲击估算 · 填 0 表示未提供许用载荷')
+    group = app.recovery_limit_group = app._group(left, '开伞冲击估算 · 填 0 表示未提供许用载荷')
     app._field(group, 'separation.line_limit_n', '伞绳系统许用载荷 / N')
     app._field(group, 'separation.bay_limit_n', '伞舱许用载荷 / N')
     _note(left, '在“场地规则档案”中可载入“上升段示例”。复核后点击“应用到项目”才会替换原档案。')

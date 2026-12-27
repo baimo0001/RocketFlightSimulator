@@ -80,7 +80,6 @@ def booster_properties(cfg, fuel, diameter, factor=1.):
     return Body(m*factor, cg, (i*factor, i*factor, k*factor))
 
 
-
 class Stack:
     """Right-continuous histories of the still-attached vehicle only."""
     def __init__(self, p, final, stretch=1.):
@@ -133,6 +132,9 @@ class Stack:
     def at(self, t):
         i = self.index(t)
         force, remaining, pressure = self.motors[i].at(t-self.starts[i])
+        if t >= self.stops[i] and self.motors[i].mode == 'curve_proportional':
+            # Subtracting a delayed ignition can place a burnout one ulp early.
+            force, remaining = 0., 0.
         return force, remaining+sum(m.propellant_mass_kg for m in self.motors[i+1:]), pressure
 
     def component(self, i, t):
@@ -234,8 +236,10 @@ def _drop(run, i):
         detached = run.state.copy()
         detached[3:6] += relative
     run.dropped[i] = (t, detached, max(float(detached[2]), peak))
-    run.post_stage_states[t] = run.state.copy()
     run.event(f'stage_{i+1}_separation', t, run.state)
+    ended = run.check_handoff()
+    run.post_stage_states[t] = run.state.copy()
+    return ended
 
 
 def stage_events(run):
@@ -247,7 +251,8 @@ def stage_events(run):
                 run.event(f'stage_{i+1}_burnout', run.t, run.state)
                 run.spent.add(i)
             if run.t >= drop:
-                _drop(run, i)
+                if _drop(run, i):
+                    return
             else:
                 break
         if i not in run.ignited and run.t >= stack.starts[i+1]:
@@ -277,7 +282,7 @@ def stage_history(run, children):
         release = stack.releases[i] if released else None
         finish = child['end_time_s'] if released else run.t
         elapsed = max(0., finish-stack.starts[i]) if ignited else 0.
-        burned = ignited and stack.stops[i] <= finish+1.e-10
+        burned = ignited and stack.stops[i] <= finish
         attached_until = min(elapsed, release-stack.starts[i]) if released else elapsed
         thrust_scale = run.dynamics.tf
         total = impulse_until(m, elapsed)*thrust_scale

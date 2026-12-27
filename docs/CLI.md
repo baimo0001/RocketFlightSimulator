@@ -28,6 +28,7 @@ python app.py --project examples/教学演示.json --run --export outputs/demo-f
 
 ```sh
 python app.py --project examples/山谷三级与分段回收.json --run --export outputs/valley-three
+python app.py --project examples/三级飞行与脱离级余推.json --run --export outputs/overlap
 python app.py --project examples/山谷三级与分段回收.json --monte-carlo 32 --compare-variants --seed 12345 --workers 2 --export outputs/valley-paired
 ```
 

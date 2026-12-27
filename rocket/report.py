@@ -176,7 +176,11 @@ def _recovery_lines(result):
                      f"动压 {fmt('canopy_exit_q_pa', 'Pa')}")
         if summary.get('canopy_exit_flow_angle_deg') is not None:
             lines.append(f"出舱方向与来流夹角 {fmt('canopy_exit_flow_angle_deg', '°')}")
-        lines.append(f"最大开伞载荷估算 {fmt('max_opening_load_n', 'N')}")
+        if flight.get('boosters'):
+            lines.append(f"各级最大开伞载荷估算 {fmt('max_opening_load_n', 'N')}")
+            lines.append(f"余量仅按末级主段与上段计算，最大开伞载荷 {fmt('carrier_opening_load_n', 'N')}")
+        else:
+            lines.append(f"最大开伞载荷估算 {fmt('max_opening_load_n', 'N')}")
         for key, label in (('line', '伞绳'), ('bay', '伞舱')):
             margin = summary.get(key + '_margin_n')
             if not config[key + '_limit_n']:

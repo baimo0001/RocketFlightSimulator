@@ -231,6 +231,7 @@ class _Flight:
             self.lift = self.liftoff_time()
         self.t = 0.0
         self.apogee = None
+        self.powered_peak = None
         self.landed = False
         self.out_of_range = False
         self.burnout_recorded = False
@@ -333,7 +334,7 @@ class _Flight:
 
     def liftoff_time(self):
         def surplus(t):
-            return self.dynamics.evaluate(t, self.state, True, True)["rail_acceleration"]
+            return self.dynamics.evaluate(self.attached_time(t), self.state, True, True)["rail_acceleration"]
 
         last = 0.0
         last_force = surplus(0.0)
@@ -403,11 +404,31 @@ class _Flight:
             return
         # The backup timer can preempt a confirmed height whose filter output
         # is still pending. Whichever issues the command first latches it.
-        if (self.t >= self.height_command_time - 1e-9
+        if (self.height_command_time <= min(self.t + 1e-9, self.end)
                 and self.height_command_time <= self.command_timer + 1e-9):
             self.command_recovery("ascent_altitude")
-        elif self.t >= self.command_timer - 1e-9:
+        elif self.command_timer <= min(self.t + 1e-9, self.end):
             self.command_recovery("liftoff_timer" if chute.mode == "liftoff_timer" else "fallback_timer")
+
+    def check_handoff(self):
+        """A change of reference point can cross a boundary without a continuous root."""
+        if self.terrain and self.terrain.edge(self.t, self.state) < 0.:
+            self.terrain_limit = True
+            self.event("terrain_limit", self.t, self.state)
+            return True
+        ground = self.terrain.height(*self.state[:2]) if self.terrain else 0.
+        if self.state[2] <= ground:
+            self.landed = True
+            if ground-self.state[2] > 1.e-6:
+                self.warnings.append("分离瞬间主段重心低于地形，按当前位置的地面高程记录接触。")
+            self.state[2] = ground
+            self.event("landing", self.t, self.state)
+            return True
+        if self.launch["altitude_m"] + self.state[2] >= 20000.:
+            self.out_of_range = True
+            self.event("model_limit", self.t, self.state)
+            return True
+        return False
 
     def advance(self, observe):
         if self.lift is None:
@@ -434,6 +455,8 @@ class _Flight:
             ):
                 self.check_cancel()
                 self.update_deployments()
+                if self.landed or self.terrain_limit or self.out_of_range:
+                    break
                 if self.ascent_only and self.apogee is not None:
                     break  # a separation impulse may reverse vertical velocity
                 target = self.next_boundary()
@@ -456,8 +479,10 @@ class _Flight:
                 self.t == self.end
                 and not self.landed
                 and not self.out_of_range
-                and self.chutes
-                and self.chutes[0].mode in COMMAND_MODES
+                and not self.terrain_limit
+                and not self.failed_ascent
+                and (self.staged or self.rigid or self.terrain
+                     or self.chutes and self.chutes[0].mode in COMMAND_MODES)
             ):
                 self.update_deployments()
             status = self.terminal_status()
@@ -467,9 +492,14 @@ class _Flight:
         if self.staged:
             from .stages import stage_events
             stage_events(self)
-        if not self.burnout_recorded and self.t >= self.motor.burnout_time - 1e-9:
+            if self.landed or self.terrain_limit or self.out_of_range:
+                return
+        reached = self.t if self.staged else min(self.end, self.t + 1e-9)
+        if not self.burnout_recorded and self.motor.burnout_time <= reached:
             self.event("burnout", self.motor.burnout_time, self.state)
             self.burnout_recorded = True
+        if self.staged and not self.burnout_recorded:
+            return
         for chute in self.chutes:
             if chute.name in self.deployments:
                 continue
@@ -485,7 +515,7 @@ class _Flight:
                 self.command_times.setdefault(chute.name, self.t)
             if chute.name == "main" and "primary" not in self.deployments:
                 continue
-            if self.t >= self.due(chute) - 1e-9:
+            if self.due(chute) <= min(self.t + 1e-9, self.end):
                 if self.p["attitude"]["mode"] == "A":
                     self.state[6:9] = self.dynamics.evaluate(
                         self.t, self.state, not self.rail_exited, True
@@ -502,6 +532,8 @@ class _Flight:
                     release_payload(self)
                     if self.release_state is not None or self.upper_release_state is not None:
                         self.post_release_state = self.state.copy()
+                    if self.landed or self.terrain_limit or self.out_of_range:
+                        return
 
     def next_boundary(self):
         candidates = [self.end]
@@ -583,7 +615,11 @@ class _Flight:
         ):
             add("recovery_trigger", lambda ti, yi: yi[2] - (self.peak_z - 0.01), -1)
         if self.airborne and not self.descending_start and self.apogee is None:
-            if self.sensor is None and self.armed_for_ascent():
+            if self.staged and self.motor.starts[-1] <= self.t < self.motor.burnout_time:
+                # A shallow descent during the final thrust ramp can be temporary.
+                add("powered_peak", lambda ti, yi: yi[5], -1)
+                functions[-1].terminal = False
+            elif self.sensor is None and self.armed_for_ascent():
                 # Both crossings of a near-apex height can fall in one step.
                 # Stop at the first of reaching height or losing upward speed.
                 # A one-second scale converts velocity to a distance; only the
@@ -767,6 +803,33 @@ class _Flight:
                 )
             return sol, times, values, details, rotational
 
+    def segment_event(self, sol, names):
+        triggered = None
+        for i, times in enumerate(sol.t_events):
+            if not len(times):
+                continue
+            if names[i] == "powered_peak":
+                for t, state in zip(times, sol.y_events[i], strict=True):
+                    if self.powered_peak is None or state[2] > self.powered_peak[1][2]:
+                        self.powered_peak = float(t), state.copy()
+                        self.diag.peak_height = max(self.diag.peak_height, float(state[2]))
+            elif triggered is None:
+                triggered = names[i]
+        if (triggered is None and self.powered_peak is not None and self.apogee is None
+                and self.t == self.motor.burnout_time and self.state[5] <= 0.):
+            return "apogee"
+        return triggered
+
+    def record_apogee(self):
+        if self.staged and self.t < self.motor.starts[-1]:
+            raise ProjectError("末级点火前已到达最高点，超出连续上升分级模型范围。")
+        time, state = self.t, self.state
+        if self.powered_peak is not None and self.powered_peak[1][2] > state[2]:
+            time, state = self.powered_peak
+        self.apogee = time
+        self.peak_z = float(state[2])
+        self.event("apogee", time, state)
+
     def transition(self, sol, details, names):
         previous = self.t
         self.t = float(sol.t[-1])
@@ -779,7 +842,7 @@ class _Flight:
             if self.p["attitude"]["mode"] == "A" and not self.deployments:
                 self.state[6:9] = details[-1]["axis"]
             self.state[9:12] -= np.dot(self.state[9:12], self.state[6:9]) * self.state[6:9]
-        triggered = next((names[i] for i, ts in enumerate(sol.t_events) if len(ts)), None)
+        triggered = self.segment_event(sol, names)
         if (triggered is None and self.sensor is not None and self.sensor.confirmed_at == self.t
                 and self.armed_for_ascent()):
             # A confirmed frame is an event even a few ulps after a motor knot.
@@ -795,6 +858,10 @@ class _Flight:
             self.command_times[triggered[9:]] = self.t
         elif triggered == "ascent_altitude":
             self.confirm_height()
+        elif triggered == "apogee":
+            self.record_apogee()
+            if self.ascent_only:
+                return True
         elif triggered:
             self.event(triggered, self.t, self.state)
             if triggered == "rail_exit":
@@ -805,13 +872,6 @@ class _Flight:
                         and self.t < self.motor.burnout_time <= min(self.t + 1e-9, self.end)
                         and not self.stop_at_rail_exit):
                     self.t = self.motor.burnout_time
-            elif triggered == "apogee":
-                if self.staged and self.t < self.motor.starts[-1]:
-                    raise ProjectError("末级点火前已到达最高点，超出连续上升分级模型范围。")
-                self.apogee = self.t
-                self.peak_z = float(self.state[2])
-                if self.ascent_only:
-                    return True
             elif triggered == "recovery_trigger":
                 self.recovery_peak = self.t
             elif triggered == "landing":
@@ -876,6 +936,10 @@ class _Flight:
                 if inside.any():
                     z = dense(observation_times[inside])[2]
                     heights[inside] = z if self.terrain else np.maximum(0., z)
+            for time, state in self.post_stage_states.items():
+                heights[observation_times == time] = state[2]
+            if self.post_release_state is not None:
+                heights[observation_times == self.deployments["primary"]] = self.post_release_state[2]
             if self.terrain and self.landed:
                 heights[observation_times > self.t] = self.state[2]
             observed["observed_heights_m"] = heights.tolist()
@@ -1113,7 +1177,8 @@ class _Flight:
         return abs(deployed - self.apogee)
 
     def result(self, status, observation_times):
-        if self.staged and self.lift is not None and not self.landed and not self.terrain_limit and not self.failed_ascent:
+        if (self.staged and self.lift is not None and not self.landed and not self.terrain_limit
+                and not self.out_of_range and not self.failed_ascent):
             from .stages import stage_events
             stage_events(self)
         if self.t >= self.motor.burnout_time and not self.burnout_recorded and not (self.staged and self.lift is None):

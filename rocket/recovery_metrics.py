@@ -76,12 +76,15 @@ def attach_metrics(project, flight):
     load = max((x for x in loads if x is not None), default=None) if deployed else None
     summary.update(peak_height_m=peak, target_error_m=peak-cfg['target_m'],
                    max_drift_m=drift, max_opening_load_n=load)
+    if flight.get('boosters'):
+        summary['carrier_opening_load_n'] = load
     for name, label in (('line', '伞绳系统'), ('bay', '伞舱')):
         limit = cfg[name+'_limit_n']
         margin = limit - load if limit and load is not None else None
         summary[name+'_margin_n'] = margin
         if margin is not None and margin < 0:
-            _screen(flight, dict(id=name+'_overload', metric='max_opening_load_n', value=load,
+            metric = 'carrier_opening_load_n' if flight.get('boosters') else 'max_opening_load_n'
+            _screen(flight, dict(id=name+'_overload', metric=metric, value=load,
                                  threshold=limit, operator='>', category='safety', severity='fail',
                                  message=f'{label}估算开伞冲击超出许用载荷，请复核。'))
     if flight['status'] == 'landed' and not deployed:

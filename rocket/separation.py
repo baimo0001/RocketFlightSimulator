@@ -81,6 +81,8 @@ def release_payload(run):
             if not glider:
                 run.upper_release_state[3:6] += relative
     run.event('separation', run.t, run.state)
+    if run.rigid and run.check_handoff():
+        return
     if run.state[5] <= 0. and run.apogee is None and not run.descending_start:
         # A downward jump across zero has no continuous root in the next segment.
         run.apogee, run.peak_z = run.t, float(run.state[2])
@@ -112,18 +114,14 @@ def _samples(sol, start, finish, peak, step, mass, terrain=None):
 
 
 class _ChildFlight:
-    def __init__(self, run, name, booster=None):
+    def __init__(self, run, name):
         self.run = run
         config = run.p['separation']
-        self.upper = name == 'upper' or booster is not None
-        if booster is None:
-            self.mass = run.dynamics.mass.part_masses[name]
-            self.initial = run.upper_release_state if self.upper else run.release_state
-            self.start = run.deployments.get('primary')
-            self.shared_peak = getattr(run, 'shared_peak', (0., None))
-        else:
-            self.mass, self.start, self.initial, peak, self.cda = booster
-            self.shared_peak = (peak, None)
+        self.upper = name == 'upper'
+        self.mass = run.dynamics.mass.part_masses[name]
+        self.initial = run.upper_release_state if self.upper else run.release_state
+        self.start = run.deployments.get('primary')
+        self.shared_peak = getattr(run, 'shared_peak', (0., None))
         self.wind = run.models.wind
         self.atmosphere = run.models.atmosphere
         self.gravity = getattr(self.atmosphere, 'gravity', lambda h: G0)
@@ -134,11 +132,7 @@ class _ChildFlight:
         self.end = run.t if run.ascent_only and not self.stop_at_peak else run.end
         if self.start is None:
             return
-        if booster is not None:
-            from .recovery import Chute
-            r = run.p['recovery']
-            self.chute = Chute(name, 'none', 0., 0., self.cda, 1., r['inflation_time_s'], r['opening_coefficient'])
-        elif self.upper:
+        if self.upper:
             self.chute = run.chutes[0]
             self.cda = config['split_area_m2']*config['split_cd']*run.env.get('parachute_factor', 1.)
         else:

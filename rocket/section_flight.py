@@ -39,10 +39,18 @@ class SectionFlight:
         self.nfev, self.opening = 0, None
         self.status = 'truncated'
         self.deploy = math.inf
-        self.found_peak = self.state[5] <= 0.
+        # A downward separation impulse need not be the final turn. A live
+        # motor can reverse it. Retain local maxima but arm recovery only
+        # once thrust has ended and we know which way this body is moving.
+        self.powered_end = max(self.start, self.burnout or self.start)
+        self.last_turn = self.start
+        # A release exactly at apogee can inherit a positive root residual
+        # smaller than the velocity tolerance of the dense interpolator.
+        descending = self.state[5] <= 1.e-10
+        self.found_peak = descending and self.powered_end == self.start
         if self.state[2] > self.height or self.peak is None:
             self.height = max(float(self.state[2]), self.height)
-            self.peak = self.start if self.found_peak else None
+            self.peak = self.start if descending else None
         if self.trigger == 'separation' or (self.trigger == 'apogee' and self.found_peak):
             self.schedule(self.t)
         self.knots = []
@@ -84,6 +92,8 @@ class SectionFlight:
             events.append(peak)
         for event in events:
             event.direction, event.terminal = -1., True
+        powered = self.t < self.powered_end
+        peak.terminal = not powered
         active = self.t >= self.deploy
 
         def rhs(t, y):
@@ -110,20 +120,31 @@ class SectionFlight:
             self.state[6:10] = normalized(self.state[6:10])
         if active and sol.t[0] <= self.deploy+self.chute.inflation_time_s:
             self.opening_load(sol)
-        hit = next((f for f, ts in zip(events, sol.t_events, strict=True) if len(ts)), None)
-        if hit is peak:
+        self.record_turns(sol, events, peak)
+        hit = next((f for f, ts in zip(events, sol.t_events, strict=True)
+                    if f.terminal and len(ts)), None)
+        if hit is not None and hit is not peak:
+            self.status = {landing: 'landed', limit: 'model_limit', edge: 'terrain_limit'}[hit]
+        elif hit is peak or (powered and self.t == self.powered_end and self.state[5] <= 0.):
             self.found_peak = True
             if self.trigger == 'apogee':
-                self.schedule(self.t)
-            if self.state[2] >= self.height:
-                self.height, self.peak = float(self.state[2]), self.t
-                self.event('apogee', self.t, self.state)
+                self.schedule(self.last_turn)
             if run.ascent_only:
                 self.status = 'apogee'
-        elif hit is not None:
-            self.status = {landing: 'landed', limit: 'model_limit', edge: 'terrain_limit'}[hit]
         if self.state[2] > self.height:
             self.height, self.peak = float(self.state[2]), None
+            self.events = [e for e in self.events if e['event'] != 'apogee']
+
+    def record_turns(self, sol, events, peak):
+        if peak not in events:
+            return
+        i = events.index(peak)
+        for t, state in zip(sol.t_events[i], sol.y_events[i], strict=True):
+            self.last_turn = float(t)
+            if state[2] >= self.height:
+                self.height, self.peak = float(state[2]), float(t)
+                self.events = [e for e in self.events if e['event'] != 'apogee']
+                self.event('apogee', self.peak, state)
 
     def opening_load(self, sol):
         stop = min(self.deploy+self.chute.inflation_time_s, self.t)
@@ -139,6 +160,8 @@ class SectionFlight:
             self.status = 'terrain_limit'
         elif (terrain.clearance(self.t, self.state) if terrain else self.state[2]) <= 0.:
             self.status = 'landed'
+            self.state[2] = terrain.height(*self.state[:2]) if terrain else 0.
+            self.initial[2] = self.state[2]
         elif self.state[2]+self.loads.altitude >= 20000.:
             self.status = 'model_limit'
         elif self.run.ascent_only and self.found_peak:

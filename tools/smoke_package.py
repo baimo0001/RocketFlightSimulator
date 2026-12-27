@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 import plistlib
 import re
@@ -11,6 +12,30 @@ import sys
 import tempfile
 from time import monotonic
 import zipfile
+
+
+def check_multistage_report(folder, flight):
+    """Check the files emitted by the extracted application, not source-only imports."""
+    names = ['flight', 'booster_1', 'booster_2', 'upper', 'payload']
+    parts = [flight, *flight['boosters'], flight['upper'], flight['payload']]
+    assert len(parts) == 5 and len(flight['separation_checks']) == 3
+    for name, part in zip(names, parts, strict=True):
+        assert part['status'] == 'landed'
+        assert part.get('summary', part)['degrees_of_freedom'] == 6
+        with (folder / (name + '.csv')).open(encoding='utf-8-sig', newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        assert len(rows) == len(part['samples']) > 1
+        assert all(abs(math.hypot(*(float(r[k]) for k in ('qw', 'qx', 'qy', 'qz')))-1.) < 1.e-10 for r in rows)
+        assert abs(float(rows[-1]['altitude_m']) - float(rows[-1]['ground_m'])) < 1.e-6
+    first, second, _ = flight['stage_history']
+    assert first['separation_time_s'] < second['ignition_time_s'] < first['burnout_time_s']
+    assert abs(first['detached_impulse_ns'] - .65) < 1.e-9
+    assert flight['boosters'][0]['deployment_time_s'] == first['burnout_time_s']
+    assert all((folder / name).is_file() for name in ('separation_checks.csv', 'stage_history.csv', 'replay.html'))
+    for part, expected in ((flight, 10.8), (flight['boosters'][0], 6.5)):
+        sample = min(part['samples'], key=lambda s: abs(s['time_s']-.7))
+        assert abs(sample['time_s']-.7) < 1.e-10 and abs(sample['thrust_n']-expected) < 1.e-8
+    print('Five rigid tracks, concurrent thrust, recovery interlock and terrain contacts passed', flush=True)
 
 
 def smoke(archive):
@@ -100,11 +125,12 @@ def smoke(archive):
             assert '<svg' in saved_curve[:1024] and '高度 / m' in saved_curve
             print(f'{archive.name} / {name}: GUI, four charts and aerodynamic report passed', flush=True)
 
-        # Exercise all three input formats with the extracted program's reader and writer.
+        # Exercise all four input formats with the extracted program's reader and writer.
         from rocket.project import load_project
         for schema_id, source in enumerate((examples/'内弹道演示.json',
                                             examples/'end_to_end/project_A.json',
-                                            examples/'半椭圆双伞.json'), 1):
+                                            examples/'半椭圆双伞.json',
+                                            examples/'三级飞行与脱离级余推.json'), 1):
             original = source.read_bytes()
             assert json.loads(original)['schema_version'] == schema_id
             expected_project = load_project(source)
@@ -118,6 +144,8 @@ def smoke(archive):
                 payload = json.loads((target/'result.json').read_bytes())
                 assert payload['project'] == load_project(current) == expected_project
                 assert payload['version'] == expected_version
+                if schema_id == 4:
+                    check_multistage_report(target, payload['flight'])
                 flights.append(payload['flight'])
             assert original == source.read_bytes() and flights[0] == flights[1]
             print(f'{archive.name}: schema {schema_id} migration and full replay passed', flush=True)

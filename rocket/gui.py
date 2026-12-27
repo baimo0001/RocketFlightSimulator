@@ -276,7 +276,8 @@ class App:
                                     ('保存项目',self.save,'S')]:
             files.add_command(label=label,command=command,accelerator=shortcut+key)
         examples = tk.Menu(files, tearoff=False)
-        for name in ('山谷两级与六自由度', '山谷三级与分段回收', '上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收',
+        for name in ('山谷两级与六自由度', '山谷三级与分段回收', '三级飞行与脱离级余推',
+                     '上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收',
                      '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
             examples.add_command(label=name, command=lambda title=name: self.open_project(example=title))
         files.add_cascade(label='仿真示例', menu=examples)
@@ -614,6 +615,7 @@ class App:
         self.variables[path] = variable
         self.fields[path] = (factor, choices, boolean, optional, label, widget)
         variable.trace_add('write', lambda *_: self.invalidate())
+        return caption
 
     def _reveal_field(self, widget):
         inner=widget.master
@@ -708,7 +710,9 @@ class App:
             ('fin_count','尾翼数量（3 或 4）',1), ('fin_root_m','尾翼根弦 / mm',1000),
             ('fin_tip_m','尾翼梢弦 / mm',1000), ('fin_span_m','单片外露翼展 / mm',1000),
             ('fin_sweep_m','梢前缘后掠距离 / mm',1000), ('fin_position_m','根前缘距头尖 / mm',1000)]:
-            self._field(group, 'body.'+path, label, factor)
+            caption = self._field(group, 'body.'+path, label, factor)
+            if path == 'length_m':
+                self.body_length_label = caption
         transition=self._group(form,'圆台收缩段')
         self._field(transition,'body.transition_length_m','长度 / mm（0表示无）',1000)
         self._field(transition,'body.transition_position_m','前缘距头尖 / mm（空=置于尾部）',1000,optional=True)
@@ -940,6 +944,14 @@ class App:
             self.recovery_masses.set('请核对参数后再确认起飞质量。')
 
     def _advanced_summary(self, p):
+        staged = bool(p.get('boosters'))
+        length_label = '末级长度 / mm' if staged else '整箭总长 / mm'
+        self.body_length_label.configure(text=length_label)
+        *options, _, entry = self.fields['body.length_m']
+        self.fields['body.length_m'] = (*options, length_label, entry)
+        self.component_tree.item('stage', text=' 末级箭体' if staged else ' 单级箭体')
+        self.recovery_limit_group.configure(text='末级主段与上段 · 填 0 表示未提供许用载荷'
+                                           if staged else '开伞冲击估算 · 填 0 表示未提供许用载荷')
         _, modes, _, _, _, widget = self.fields['attitude.mode']
         modes['B'] = 'B 档 · 六自由度' if 'rigid_body' in p else 'B 档 · 五自由度'
         widget.configure(values=list(modes.values()))
@@ -1621,7 +1633,8 @@ class App:
         self._write_summary(result)
         separate = result['project'].get('separation', {}).get('enabled')
         self.apogee_caption.configure(text='箭体最高点' if separate else '最高高度')
-        self.plot_tabs.tab(self.plot_frames['separation'], state='normal' if separate else 'hidden')
+        self.plot_tabs.tab(self.plot_frames['separation'],
+                           state='normal' if separate or flight.get('boosters') else 'hidden')
         for key, variable in self.result_metrics.items():
             metric = 'peak_height_m' if separate and key == 'apogee_m' else key
             value = flight['summary'].get(metric)
