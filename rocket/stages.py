@@ -213,7 +213,6 @@ def _drop(run, i):
     speed = cfg.get('separation_speed_m_s', 0.)
     if not run.rail_exited or run.state[5] <= 0:
         raise ProjectError('分级时尚未离轨或已停止上升，串联动力模型不适用于此工况。')
-    peak = run.diag.peak_height
     if run.rigid:
         from .rigid import basis
         parent = run.dynamics.body_at(math.nextafter(t, -math.inf))
@@ -235,7 +234,7 @@ def _drop(run, i):
         run.state[3:6] -= child_mass/total*relative
         detached = run.state.copy()
         detached[3:6] += relative
-    run.dropped[i] = (t, detached, max(float(detached[2]), peak))
+    run.dropped[i] = (t, detached)
     run.event(f'stage_{i+1}_separation', t, run.state)
     ended = run.check_handoff()
     run.post_stage_states[t] = run.state.copy()
@@ -337,7 +336,11 @@ def check_recovery(project, flight):
     from .recovery_metrics import _screen
     from .launch_rules import evaluate_rules
     for i, child in enumerate(flight['boosters'], 1):
-        if child['status'] == 'landed':
+        if child.get('contact_at_release'):
+            _screen(flight, dict(id=f'booster_{i}_contact_at_release', metric='airtime_s', value=0.,
+                                 category='safety', severity='fail',
+                                 message=f'第 {i} 级在分离瞬间接触地面，未形成独立飞行段。'))
+        elif child['status'] == 'landed':
             for rule in evaluate_rules(child, project['site_rules']):
                 if rule['metric'] in ('landing_speed_m_s', 'landing_energy_j') and rule['category']=='safety':
                     rule.update(id=f'booster_{i}_'+rule['id'], message=f'第 {i} 级 · '+rule['message'])

@@ -1,4 +1,5 @@
 """Coincident events and loss of upward velocity during powered flight."""
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,43 @@ def test_observation_at_separation_uses_post_impulse_coordinates():
     p['solver']['max_time_s'] = .85
     f = flight(p, observation_times=[.85])
     assert f['observed_heights_m'][0] == pytest.approx(f['samples'][-1]['altitude_m'])
+
+
+@pytest.mark.parametrize('early', [False, True])
+def test_full_stack_tracks_its_own_low_aft_section(early):
+    p = load_project(Path(__file__).resolve().parents[1]/'examples'/'三级飞行与脱离级余推.json')
+    p['wind']['speed_m_s'] = 0.
+    p['solver'].update(max_time_s=2., output_step_s=.12)
+    stages = p['boosters'] if early else p['boosters'][::-1]
+    p['boosters'] = [deepcopy(stages[i % 2]) for i in range(12)]
+    f = flight(p)
+    first = f['boosters'][0]
+    assert f['summary']['stage_count'] == 13
+    assert len(f['boosters']) == 12
+    if early:
+        assert first['contact_at_release'] and first['airtime_s'] == 0.
+        assert len(first['samples']) == 1 and first['samples'][0]['agl_m'] == 0.
+        assert first['release_time_s'] == first['landing_time_s'] == first['apogee_time_s']
+        assert first['burnout_time_s'] is first['deployment_time_s'] is None
+        assert f['stage_history'][0]['detached_impulse_ns'] == 0.
+        assert 'booster_1_contact_at_release' in f['assessment']['launch_flags']
+    else:
+        top = max(first['samples'], key=lambda row: row['altitude_m'])
+        assert first['apogee_time_s'] == top['time_s'] > first['release_time_s']
+        assert first['apogee_m'] == pytest.approx(top['altitude_m'])
+        assert first['deployment_time_s'] == pytest.approx(first['apogee_time_s']+.08)
+        assert first['apogee_m'] < next(e['altitude_m'] for e in f['events']
+                                        if e['event'] == 'stage_1_separation')
+
+
+def test_descending_upper_and_payload_start_with_their_own_peak():
+    p = project()
+    p['recovery'].update(mode='apogee', delay_s=1.)
+    f = flight(p)
+    for key in ['upper', 'payload']:
+        child = f[key]
+        assert child['samples'][0]['velocity_m_s'] < 0.
+        assert child['apogee_time_s'] == child['release_time_s']
+        assert child['apogee_m'] == pytest.approx(child['samples'][0]['altitude_m'])
+        assert child['apogee_m'] < f['summary']['primary_apogee_m']
+    assert f['summary']['apogee_m'] == f['summary']['primary_apogee_m']

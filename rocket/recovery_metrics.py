@@ -90,13 +90,18 @@ def attach_metrics(project, flight):
     if flight['status'] == 'landed' and not deployed:
         _screen(flight, dict(id='missing_primary', metric='deployment_airspeed_m_s', value=None,
                              category='safety', severity='fail', message='箭体落地前首伞未部署。'))
-    if upper.get('status') == 'landed':
+    for name, label in (('upper', '独立上段'), ('payload', '固定翼载荷')):
+        if flight.get(name, {}).get('contact_at_release'):
+            _screen(flight, dict(id=name+'_contact_at_release', metric='airtime_s', value=0.,
+                                 category='safety', severity='fail',
+                                 message=label+'在分离瞬间接触地面，未形成独立飞行段。'))
+    if upper.get('status') == 'landed' and not upper.get('contact_at_release'):
         from .launch_rules import evaluate_rules
         for rule in evaluate_rules(upper, project['site_rules']):
             if rule['metric'] in ('landing_speed_m_s','landing_energy_j') and rule['category']=='safety':
                 rule.update(id='upper_'+rule['id'], message='独立上段 · '+rule['message'])
                 _screen(flight, rule)
-    elif deployed and upper and flight['status'] == 'landed':
+    elif deployed and upper and upper.get('status') != 'landed' and flight['status'] == 'landed':
         _screen(flight, dict(id='upper_incomplete', metric='landing_speed_m_s', value=None,
                              category='safety', severity='fail', message='独立上段未取得完整着陆结果。'))
 

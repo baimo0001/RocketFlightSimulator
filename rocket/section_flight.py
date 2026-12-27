@@ -22,13 +22,11 @@ class SectionFlight:
         self.delay = cfg.get('recovery_delay_s', 0.)
         self.burnout = self.loads.burnout
         if index is not None:
-            self.start, initial, self.height = run.dropped[index]
-            self.peak = None
+            self.start, initial = run.dropped[index]
             area = cfg['recovery_cda_m2']
         else:
             self.start = run.deployments['primary']
             initial = run.upper_release_state if name == 'upper' else run.release_state
-            self.height, self.peak = run.shared_peak
             sep = run.p['separation']
             area = sep['split_area_m2']*sep['split_cd'] if name == 'upper' else 0.
         self.chute = Chute(name, self.trigger, self.delay, 0., area*run.env.get('parachute_factor', 1.),
@@ -48,9 +46,10 @@ class SectionFlight:
         # smaller than the velocity tolerance of the dense interpolator.
         descending = self.state[5] <= 1.e-10
         self.found_peak = descending and self.powered_end == self.start
-        if self.state[2] > self.height or self.peak is None:
-            self.height = max(float(self.state[2]), self.height)
-            self.peak = self.start if descending else None
+        # The pre-release CG belongs to the carrier. A low aft section may
+        # never reach that height even when it continues to climb on its own.
+        self.height = float(self.state[2])
+        self.peak = self.start if descending else None
         if self.trigger == 'separation' or (self.trigger == 'apogee' and self.found_peak):
             self.schedule(self.t)
         self.knots = []
@@ -131,7 +130,7 @@ class SectionFlight:
                 self.schedule(self.last_turn)
             if run.ascent_only:
                 self.status = 'apogee'
-        if self.state[2] > self.height:
+        if self.state[2] > self.height and self.t != self.peak:
             self.height, self.peak = float(self.state[2]), None
             self.events = [e for e in self.events if e['event'] != 'apogee']
 
@@ -162,10 +161,13 @@ class SectionFlight:
             self.status = 'landed'
             self.state[2] = terrain.height(*self.state[:2]) if terrain else 0.
             self.initial[2] = self.state[2]
+            self.height, self.peak = float(self.state[2]), self.start
         elif self.state[2]+self.loads.altitude >= 20000.:
             self.status = 'model_limit'
         elif self.run.ascent_only and self.found_peak:
             self.status = 'apogee'
+        if self.status in ('landed', 'terrain_limit', 'model_limit'):
+            self.deploy = math.inf
         while True:
             if self.t == self.burnout and self.t > self.start:
                 self.event('burnout', self.t, self.state)
@@ -228,6 +230,8 @@ class SectionFlight:
                    opening_load_estimate_n=self.opening)
         if self.status == 'landed':
             speed = math.hypot(*y[3:6])
+            if stop == self.start:
+                out['contact_at_release'] = True
             out.update(landing_time_s=stop, airtime_s=stop-self.start,
                        east_m=float(y[0]), north_m=float(y[1]), landing_speed_m_s=speed,
                        landing_vertical_speed_m_s=abs(float(y[5])), landing_energy_j=.5*mass*speed**2)

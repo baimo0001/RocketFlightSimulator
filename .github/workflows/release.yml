@@ -119,6 +119,25 @@ jobs:
           name: load-${{ matrix.platform }}
           path: validation/generated-rules/load.json
           if-no-files-found: error
+      - name: Exercise Windows edits during a running dispersion batch in both orders
+        if: runner.os == 'Windows'
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          foreach ($order in @('forward', 'reverse')) {
+            $modes = @('baseline', 'interactive')
+            if ($order -eq 'reverse') { [array]::Reverse($modes) }
+            foreach ($mode in $modes) {
+              python -m tools.research.interactive31 "edits/$order/$mode.json" --mode $mode --count 20 --check-preview
+              if ($LASTEXITCODE -ne 0) { throw "Failed to verify $order / $mode" }
+            }
+          }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: runner.os == 'Windows' && always()
+        with:
+          name: windows-concurrent-edits
+          path: edits/
+          if-no-files-found: error
 
   packaged:
     name: First launch and two packaged checks on ${{ matrix.platform }}
