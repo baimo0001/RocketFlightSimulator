@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import numpy as np
 from scipy.optimize import brentq, minimize_scalar
 
+from .cancellable import integrate_flight
 from .dispersion import draw_parameter, merged_parameters, project_config, sample_inputs
 from .dispersion_profile import profile_trial
-from .kernel import integrate_flight
 from .motor import build_motor
 from .numerics import with_preset
 from .preflight import priority_lines

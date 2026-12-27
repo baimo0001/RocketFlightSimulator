@@ -143,6 +143,30 @@ def test_inversion_replays_dispersion_and_rejects_unreachable_targets():
         optimize(p, [50], [.12], cancel=lambda: True)
 
 
+@pytest.mark.parametrize('method', ['LSODA', 'fixed-DOP853'])
+def test_recovery_search_cancels_outside_native_solver(monkeypatch, method):
+    from threading import Event
+    from rocket.recovery_search import _flights
+
+    stopped = Event()
+    calls = []
+
+    def solve(*args, cancel, **kwargs):
+        calls.append(cancel)
+        stopped.set()  # The dialog closes while a flight is in progress.
+        return {'status': 'apogee'}
+
+    monkeypatch.setattr('rocket.kernel.integrate_flight', solve)
+    project = example()
+    project['solver']['method'] = method
+    fly = _flights(object(), stopped.is_set)
+    with pytest.raises(ProjectError, match='已取消'):
+        fly(project, ascent_only=True)
+    with pytest.raises(ProjectError, match='已取消'):
+        fly(project, ascent_only=True)
+    assert calls == [None]  # No token inside LSODA, no second integration.
+
+
 def test_inactive_recovery_controls_do_not_invalidate_older_fits():
     p = default_project()
     signature = project_signature(p)
