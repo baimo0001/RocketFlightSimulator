@@ -14,6 +14,23 @@ from rocket import __version__
 from tools.ci.release_materials import MANUALS, check_archives, check_manuals
 
 
+def test_current_manuals_reference_the_version_being_packaged():
+    root = Path(__file__).resolve().parents[1]
+    tag = f"v{__version__}"
+    notes = f"docs/releases/{tag}.md"
+    assert notes in MANUALS
+    title = (root / notes).read_text(encoding="utf8").splitlines()[0]
+    assert title == f"# RocketFlightSimulator {__version__}"
+    assert f"]({tag}.md)" in (root / "docs/releases/README.md").read_text(encoding="utf8")
+    for name in ("README.md", "docs/INSTALL.md"):
+        text = (root / name).read_text(encoding="utf8")
+        assert f"/releases/tag/{tag})" in text
+        prefix = f"/releases/download/{tag}/"
+        assert prefix + "SHA256SUMS.txt)" in text
+        for label in ("Windows", "macOS-arm64", "macOS-x86_64"):
+            assert f"{prefix}RocketFlightSimulator-{label}-{tag}.zip)" in text
+
+
 def test_draft_fails_in_each_bundled_document(tmp_path):
     check_manuals()
     for name in MANUALS:

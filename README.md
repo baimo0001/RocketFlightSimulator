@@ -1,10 +1,10 @@
 # RocketFlightSimulator
 
-> **4.0.0 发布候选**　[模型说明和验收门槛](docs/releases/v4.0.0.md) · [山谷两级示例](examples/山谷两级与六自由度.json) · [山谷三级示例](examples/山谷三级与分段回收.json)。下方下载链接指向公开稳定版。
+> **4.0.0 · 六自由度、复杂地形与多级动力**　[模型说明和验收门槛](docs/releases/v4.0.0.md) · [山谷两级示例](examples/山谷两级与六自由度.json) · [山谷三级示例](examples/山谷三级与分段回收.json) · [脱离级余推示例](examples/三级飞行与脱离级余推.json)
 
 RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、质量和推力曲线，就能查看从离轨到落地的飞行过程、估计落点分布，并用实飞记录标定阻力。
 
-**[下载 3.2.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v3.2.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
+**[下载 4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
 
 ![macOS 设计工作台。左侧为组件树，右侧选择火箭部件，下方侧视图标出重心和压心。](docs/images/workspace-current.png)
 
@@ -12,15 +12,17 @@ RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、�
 
 ## 下载与启动
 
-| 系统 | 3.2.0 便携包 |
+下表链接在 4.0.0 正式发布时生效。可在[全部版本](https://github.com/baimo0001/RocketFlightSimulator/releases)确认当前公开版本。
+
+| 系统 | 4.0.0 便携包 |
 | --- | --- |
-| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-Windows-v3.2.0.zip) |
-| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-arm64-v3.2.0.zip) |
-| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/RocketFlightSimulator-macOS-x86_64-v3.2.0.zip) |
+| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-Windows-v4.0.0.zip) |
+| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-arm64-v4.0.0.zip) |
+| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-x86_64-v4.0.0.zip) |
 
 完整解压后，Windows 运行 `RocketFlightSimulator.exe`，保留同目录的 `_internal`。Mac 打开 `RocketFlightSimulator.app`。
 
-Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v3.2.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
+Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
 
 ## 第一次仿真
 
@@ -47,7 +49,7 @@ Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，
 
 ## 4.0.0 六自由度与多级动力
 
-在候选版中选择 **文件 → 仿真示例 → 山谷三级与分段回收**，运行后打开 **三维回放**。按事件跳转，依次聚焦主段、两个助推级、独立上段和滑翔载荷。每一段都可查看自己的姿态、轨迹和落点。打开 [三级飞行与脱离级余推](examples/三级飞行与脱离级余推.json)，将时间轴拖到 0.70 秒，可查看已脱离的一级和主箭各自的推力与剩余推进剂。
+选择 **文件 → 仿真示例 → 山谷三级与分段回收**，运行后打开 **三维回放**。按事件跳转，依次聚焦主段、两个助推级、独立上段和滑翔载荷。每一段都可查看自己的姿态、轨迹和落点。打开 [三级飞行与脱离级余推](examples/三级飞行与脱离级余推.json)，将时间轴拖到 0.70 秒，可查看已脱离的一级和主箭各自的推力与剩余推进剂。
 
 - 通过 **仿真 → 六自由度、地形与多级动力** 调整各级点火与分离时序，导入米制地形，设置分离后的姿态参数。提前分离时，未消耗的推进剂跟随脱离级继续燃烧。
 - 打开导出目录中的 `report.html`，用 `stage_history.csv` 核对连接期间和脱离后的冲量，用 `separation_checks.csv` 核对分离瞬间的质量、质心和动量残差。
