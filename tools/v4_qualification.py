@@ -29,7 +29,7 @@ from rocket.project import load_project
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / 'examples/山谷两级与六自由度.json'
-PROTOCOL = 'v4.6dof.1'
+PROTOCOL = 'v4.6dof.2'
 COUNT = 1000
 SEED = (4, 20261227)
 FAMILIES = (
@@ -186,6 +186,40 @@ def expected_mass(p, key, times, separation):
     if parts:
         mass -= np.where(times >= separation, sum(parts.values()), 0.)
     return mass
+
+
+def pad_height(p):
+    """Rebuild the launch CG from the bill of materials, independently of the solver."""
+    motor = p['motor']
+    parts = [(item['mass_kg'], item['position_m']) for item in p['body']['parts']]
+    parts.extend([(motor['dry_mass_kg'], motor['position_m']),
+                  (motor['propellant_mass_kg'], motor['propellant_position_m'])])
+    length = p['body']['length_m']
+    for stage in reversed(p.get('boosters', [])):
+        half = stage['length_m']/2.
+        parts.append((stage['dry_mass_kg'], length + stage.get('dry_cg_m', half)))
+        parts.append((stage['propellant_mass_kg'], length + stage.get('propellant_cg_m', half)))
+        length += stage['length_m']
+    vertical = math.cos(math.radians(p['launch']['rail_tilt_deg']))
+    return vertical * math.fsum(m*(length-x) for m, x in parts) / math.fsum(m for m, _ in parts)
+
+
+def check_handoff_height(p, key, child, retained, offset):
+    """A solver pair can agree even if both use the wrong ground datum."""
+    first = child['samples'][0]
+    _near(child['launch_cg_height_m'], offset, key + ' ignition CG height')
+    if key.startswith('booster_'):
+        i = int(key.split('_')[1])-1
+        cfg = p['boosters'][i]
+        nose = p['body']['length_m'] + sum(c['length_m'] for c in p['boosters'][i+1:])
+        start, drop, _ = schedule(p)[key]
+        remaining = float(fuel(cfg, np.array([drop-start]))[0])
+        dry, half = cfg['dry_mass_kg'], cfg['length_m']/2.
+        position = nose + (dry*cfg.get('dry_cg_m', half) + remaining*cfg.get('propellant_cg_m', half))/(dry+remaining)
+    else:
+        position = p['separation'][key+'_position_m']
+    expected = retained['altitude_m'] + offset + (retained['cg_m']-position)*retained['axis_up']
+    _near(first['altitude_m'], expected, key + ' release height', 1.e-7)
 
 
 def surface(p):
@@ -439,7 +473,9 @@ def validate_snapshot(p, result):
     _near(sections['primary']['start_mass_kg'], dry+propellant, 'total mass budget', 1.e-10)
     _near(result['time_s'], sections['primary']['landing_s'], 'primary time')
     _near(result['quaternion_error'], max(s['quaternion_error'] for s in sections.values()), 'norm summary', 1.e-15)
-    _near(result['peak_m'], max(s['peak_m'] for k, s in sections.items() if k != 'payload'), 'all-stage peak')
+    offset = pad_height(p)
+    _near(result['peak_m'], max(s['peak_m'] - (0. if k == 'primary' else offset)
+                                for k, s in sections.items() if k != 'payload'), 'all-stage peak')
     _stage_history(p, result, stages)
 
 
@@ -453,8 +489,12 @@ def snapshot(p, flight):
     separation = next((e['time_s'] for e in flight['events'] if e['event'] == 'separation'), None)
     ground = surface(p)
     sections = {}
+    offset = pad_height(p)
+    carrier = {row['time_s']: row for row in flight['samples']}
     for key, part in tracks.items():
         try:
+            if key != 'primary':
+                check_handoff_height(p, key, part, carrier[part['release_time_s']], offset)
             sections[key] = _track(p, key, part, separation, ground)
         except (KeyError, ValueError, TypeError) as error:
             raise ValueError(f'{key}: {error}') from error

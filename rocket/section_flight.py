@@ -12,6 +12,15 @@ from .section_loads import SectionLoads
 from .separation import _empty, _sample
 
 
+def _launch_cg_height(run):
+    """Vertical distance from the pad to the fully loaded vehicle CG at ignition."""
+    # A supplied free-flight state already includes its altitude and has no rail exit.
+    if not run.rigid or not any(e['event'] == 'rail_exit' for e in run.events):
+        return 0.
+    length = run.motor.length if run.staged else run.p['body']['length_m']
+    return (length - run.start['mass'].cg_m) * run.rail[2]
+
+
 class SectionFlight:
     def __init__(self, run, name, index=None):
         self.run, self.name = run, name
@@ -32,6 +41,11 @@ class SectionFlight:
         self.chute = Chute(name, self.trigger, self.delay, 0., area*run.env.get('parachute_factor', 1.),
                            1., cfg.get('recovery_inflation_s', r['inflation_time_s']), r['opening_coefficient'])
         self.initial = initial.copy() if run.rigid else initial[:6].copy()
+        # split_state balances the bodies in the carrier's ignition-CG frame.
+        # Translate only this independent copy, once, before any contact test,
+        # force evaluation, peak measurement or dense-output interpolation.
+        self.launch_cg_height = _launch_cg_height(run)
+        self.initial[2] += self.launch_cg_height
         self.t, self.state = self.start, self.initial.copy()
         self.segments, self.events = [], []
         self.nfev, self.opening = 0, None
@@ -203,14 +217,17 @@ class SectionFlight:
         return rows
 
     def observe(self, flight, observation_times):
-        if self.name == 'payload' or observation_times is None or self.height <= flight['summary']['apogee_m']:
+        # A simulated altimeter is zeroed at ignition, even when its section
+        # reaches a higher peak. Do not splice pad heights into that series.
+        if (self.name == 'payload' or observation_times is None or
+                self.height - self.launch_cg_height <= flight['summary']['apogee_m']):
             return
         times = np.asarray(observation_times, float)
         heights = np.asarray(flight['observed_heights_m'], float)
         inside = (times >= self.start) & (times <= self.t)
-        heights[inside] = self.states(times[inside])[:, 2]
+        heights[inside] = self.states(times[inside])[:, 2] - self.launch_cg_height
         if self.status == 'landed':
-            heights[times > self.t] = self.state[2] if self.run.terrain else 0.
+            heights[times > self.t] = (self.state[2] if self.run.terrain else 0.) - self.launch_cg_height
         elif np.any(times > self.t+1.e-9):
             raise ProjectError('观测时刻超出分离体积分终点。')
         flight['observed_heights_m'] = heights.tolist()
@@ -228,6 +245,9 @@ class SectionFlight:
                    deployment_time_s=self.deploy if self.deploy <= stop else None,
                    burnout_time_s=self.burnout if self.burnout and self.start < self.burnout <= stop else None,
                    opening_load_estimate_n=self.opening)
+        if self.run.rigid:
+            out['launch_cg_height_m'] = self.launch_cg_height
+            flight['summary']['launch_cg_height_m'] = self.launch_cg_height
         if self.status == 'landed':
             speed = math.hypot(*y[3:6])
             if stop == self.start:

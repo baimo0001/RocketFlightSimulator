@@ -302,7 +302,7 @@ def stage_history(run, children):
 
 
 def attach_stages(run, result, observation_times=None):
-    from .separation import detached_booster
+    from .separation import detached_booster, peak_from_ignition
     stack = run.motor
     summary = result['summary']
     children = result['boosters'] = []
@@ -313,9 +313,10 @@ def attach_stages(run, result, observation_times=None):
         children.append(child)
         for k in ('status', 'mass_kg', 'east_m', 'north_m', 'landing_time_s', 'landing_speed_m_s',
                   'apogee_time_s', 'apogee_m', 'release_time_s', 'landing_energy_j', 'opening_load_estimate_n'):
-            summary[f'booster_{i+1}_{k}'] = child[k]
-        if child['apogee_m'] is not None and child['apogee_m'] > summary['apogee_m']:
-            summary.update(apogee_m=child['apogee_m'], apogee_time_s=child['apogee_time_s'])
+            summary[f'booster_{i+1}_{k}'] = peak_from_ignition(child) if k == 'apogee_m' else child[k]
+        peak = summary[f'booster_{i+1}_apogee_m']
+        if peak is not None and peak > summary['apogee_m']:
+            summary.update(apogee_m=peak, apogee_time_s=child['apogee_time_s'])
             summary['highest_section'] = f'booster_{i+1}'
             if 'peak_height_m' in summary:
                 summary['peak_height_m'] = summary['apogee_m']

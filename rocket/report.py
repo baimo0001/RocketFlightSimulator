@@ -171,6 +171,8 @@ def _recovery_lines(result):
                      f"{fmt('recovery_trigger_altitude_m', 'm')}")
     if lines:
         lines.append(f"开始充伞 · {fmt('deployment_time_s', 's')}  {fmt('deployment_altitude_m', 'm')}")
+    if summary.get('launch_cg_height_m'):
+        lines.append(f"主轨迹和汇总高度以点火重心为零。分离体轨迹以台面为零，已计入初始重心高度 {summary['launch_cg_height_m']:.4f} m。")
     if config.get('enabled'):
         lines.append(f"伞包出舱空速 {fmt('canopy_exit_airspeed_m_s', 'm/s')}  ·  "
                      f"动压 {fmt('canopy_exit_q_pa', 'Pa')}")

@@ -45,6 +45,16 @@ def test_independent_mass_integral_and_powered_handoff():
         assert released > dry
 
 
+def test_independent_height_check_rejects_an_ignition_relative_release():
+    p = q.project(9)
+    flight = q.run_project(p, compare_models=False)['flight']
+    q.snapshot(p, flight)
+    first = flight['boosters'][0]['samples'][0]
+    first['altitude_m'] -= q.pad_height(p)
+    with pytest.raises(ValueError, match='booster_1 release height'):
+        q.snapshot(p, flight)
+
+
 def test_numerical_thresholds_are_not_rounded_or_interchanged():
     strict = dict(landing_mm=np.nextafter(1., 0.), event_ms=1., peak_mm=1.)
     assert q.within_limits(strict)
