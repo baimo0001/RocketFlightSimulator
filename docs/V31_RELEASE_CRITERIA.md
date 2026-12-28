@@ -14,7 +14,7 @@ ec0b64937d5d4e4e8fd4289b7f6ca65096398b3492ce53a75f030ceb8368da5c
 
 冻结整个 `rocket/` 目录（含版本号）、`requirements.txt`、`docs/V3_PROTOCOL.md`、`tools/build_native.py`、`tools/v2_invariants.py`、`tools/verify_diagnostics.py`、`tools/ci/fixed_gust.py` 和 `tools/ci/continuous_grid.py`。如需更改，必须用新指纹完整重测。其他改动也要复核指纹。现指纹覆盖 `rocket/` 下所有由 Git 跟踪的文件，包括子目录和二进制资源。
 
-- 3.1.0 用[一次全量工作流](../.github/workflows/continuous-grid.yml)替代[原登记](V3_PROTOCOL.md)中的定时分批。保留原计划的全部 matrix 索引 **1,003,000 至 1,016,999**。日期只曾用于选取样本，现已移除定时触发和日期门槛。旧结果仅作历史证据。
+- 3.1.0 用[一次全量工作流](../.github/workflows/continuous-grid.yml)替代[原登记](V3_PROTOCOL_GUIDE.md)中的定时分批。保留原计划的全部 matrix 索引 **1,003,000 至 1,016,999**。日期只曾用于选取样本，现已移除定时触发和日期门槛。旧结果仅作历史证据。
 - 在同一次工作流运行中使用相同的提交和运行轮次。两台 Apple Silicon 分担四组各 3,500 例的自适应 DOP853 参考。三个原生平台分别计算全部固定网格结果，按索引和输入指纹逐行配对。各平台对同一份参考比较，平台之间再两两比较，合计六组，每组 14,000 例、零失败。不重复计算独立构型数，不替换异常行。
 - 按[第二版阈值](FIXED_V2_PROTOCOL.md)核对编译路径、求解器、着地状态、事件序列、标记和判定，水平差严格小于 1 mm，峰高差不超过 1 mm，事件时差不超过 1 ms。任一失败须查明。这里检查数值一致性，实飞精度另用独立观测评估。
 - 正式发布前从最新成功且未被后续失败取代的主分支全量作业取回原始结果，按待发指纹[重算所有比较](../tools/ci/continuous_grid.py)并核对报告。缺件、指纹漂移、混合运行、输入或构型重复均阻止发布。

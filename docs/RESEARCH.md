@@ -50,7 +50,7 @@
 | 第一版固定网格 | [兼容伞降时钟](GUST_DESCENT.md) → [原协议下的复查](MESH_FOLLOWUP.md) | 兼容模式的跨平台差异和收敛问题，保留原有失败。 |
 | 标准 B 固定网格 | [第二版协议](FIXED_V2_PROTOCOL.md) → [三平台对照](FIXED_V2.md) → [事件和收敛](FIXED_V2_CONVERGENCE.md) | 独立步进的参考、步长加密和跨平台差异分开读。 |
 | 限步与计时 | [固有角频率](FREQUENCY_TANGENT.md) · [早期阵风计时](GUST_TIMING.md) | 区分频率诊断量、工作进程 CPU 时间和用户等待时间。 |
-| 3.0 交付 | [试验登记](V3_PROTOCOL.md) → [开发复核](V3_REVIEW.md) → [发布标准](V3_RELEASE_CRITERIA.md) → [版本说明](releases/v3.0.0.md) | 3.0 的固定网格需手动选用。原定时分批方案已由 3.1.0 一次全量验收替代。 |
+| 3.0 交付 | [试验登记](V3_PROTOCOL_GUIDE.md) → [开发复核](V3_REVIEW.md) → [发布标准](V3_RELEASE_CRITERIA.md) → [版本说明](releases/v3.0.0.md) | 3.0 的固定网格需手动选用。原定时分批方案已由 3.1.0 一次全量验收替代。 |
 
 ## OpenRocket 对照与偏差定位
 

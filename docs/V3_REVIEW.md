@@ -1,10 +1,10 @@
 # 3.0.0 开发复核
 
-[文档首页](README.md) · [开发登记](V3_PROTOCOL.md) · [两轮判定](#两轮结果与停止判定) · [3.0 正式版](releases/v3.0.0.md)
+[文档首页](README.md) · [开发登记](V3_PROTOCOL_GUIDE.md) · [两轮判定](#两轮结果与停止判定) · [3.0 正式版](releases/v3.0.0.md)
 
 本页记录 3.0.0.dev1 阶段的选择。3.1.0 对批量默认值的更改见[新版放行记录](V31_VALIDATION.md)。
 
-2026-12-21 · [开发版说明](releases/v3.0.0-draft.md) · [试验登记](V3_PROTOCOL.md) · [逐例结果](../validation/development/v3/summary.json)
+2026-12-21 · [开发版说明](releases/v3.0.0-draft.md) · [试验登记](V3_PROTOCOL_GUIDE.md) · [逐例结果](../validation/development/v3/summary.json)
 
 **跳过 2.1.0，本轮版本为 3.0.0.dev1。** 新项目沿用快速 LSODA，固定网格由用户主动选择。兼容研究按计划完成两轮，独立几何补丁未进入应用。原版 OpenRocket 23.09 的[历史失败](REVIEW_NEXT.md)继续保留，整程伞降时差有 54/120 例达到或超过 50 ms，同状态回放 P95 为 87.90 ms。独立实飞仍为 0/60，方案待确认，尚无独立保管人。
 

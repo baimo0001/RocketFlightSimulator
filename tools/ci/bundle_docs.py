@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 STAGE = ROOT / "build/user-manual"
 TUTORIAL_PLOTS = {
     "docs/images/tutorial-flight.png",
+    "docs/images/tutorial-replay.png",
     "docs/images/tutorial-calibration.png",
     "docs/images/tutorial-dispersion.png",
 }
@@ -53,7 +54,8 @@ MANUALS = {
     "docs/releases/v3.2.0.md",
     "docs/releases/v4.0.0.md",
     "docs/V3_REVIEW.md",
-    "docs/V3_PROTOCOL.md",
+    # V3_PROTOCOL.md is the byte-exact registration used by the archived study.
+    "docs/V3_PROTOCOL_GUIDE.md",
     "docs/FLIGHT_PREREGISTRATION.md",
 }
 REF = os.getenv("GITHUB_SHA") or ("kernel-performance-and-validation" if ".dev" in __version__ else "v" + __version__)
