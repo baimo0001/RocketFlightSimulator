@@ -16,7 +16,7 @@
 
 对照适配器通过外部引擎的公开Java接口运行，不修改其安装文件。Python气动关联式按Niskanen《OpenRocket技术文档》v13.05的公式独立编写，未把OpenRocket引擎源码加入应用。文档原件见[官方PDF](https://github.com/openrocket/openrocket/releases/download/OpenRocket_technical_documentation-v13.05/OpenRocket_technical_documentation-v13.05.pdf)。
 
-非圆锥头锥的细长比3参考曲线源于Stoney的NASA TR-R-100（1961），数值点沿用OpenRocket 23.09所记录的该报告曲线数字化数据，并在代码中注明来源：[NASA记录19630004995](https://ntrs.nasa.gov/citations/19630004995)。模型差异和数据适用条件见[气动模型](docs/AERODYNAMICS.md)。这些曲线不是本项目的实飞测量。
+非圆锥头锥的细长比3参考曲线源于Stoney的NASA TR-R-100（1961），数值点沿用OpenRocket 23.09所记录的该报告曲线数字化数据，并在代码中注明来源：[NASA记录19630004995](https://ntrs.nasa.gov/citations/19630004995)。模型差异和数据适用条件见[气动模型](docs/AERODYNAMICS.md)。这些曲线来自外部资料，作为计算输入使用。
 
 公司标志的原始来源见[资产说明](rocket/assets/README.md)。桌面打包所用解释器与依赖还可能包含其自身的第三方许可，分发时应保留相应文件。
 

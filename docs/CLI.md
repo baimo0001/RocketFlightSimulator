@@ -6,9 +6,12 @@
 
 以下命令从含 `app.py` 的源码根目录执行，使用已激活的虚拟环境。每行是一条完整命令。用 `python app.py --help` 查看本版参数。路径含空格时用双引号括起来。每次实验使用新的输出目录，避免同名报告被覆盖。
 
-## 原始加速度记录的校正
+## 第一次在终端运行
 
-用 `--calibrate-port` 导入原始箭轴比力时，可追加 `--correct-raw-accel`，按当前项目的六面标定比例与零偏校正输入。需要工程已启用加速度计传感器误差并填写校正值。数据须以箭头向上为正。已经校正、已经去重力或使用垂向净加速度时请省略此选项。详见[加速度计设置](SEPARATION.md#加速度计误差与清零)。
+1. 先按[源码安装步骤](INSTALL.md#从源码运行)准备环境。只想点按钮操作时，直接使用[桌面教程](USAGE.md)。
+2. 在终端输入 `python app.py --help`。看到包含 `--project` 和 `--export` 的参数列表，说明目录和解释器已经选对。若提示找不到 `app.py`，先回到包含这个文件的文件夹。
+3. 复制下一节第一行命令，按回车。`--demo` 选内置演示，`--preset fast` 选快速档，`--run` 执行一次仿真，`--export` 后面写报告目录。
+4. 打开 `outputs/demo-fast/report.html`，将最高高度和落地时间与表格核对。第二次运行前换一个输出目录名，例如 `outputs/demo-fast-02`。
 
 ## 两种演示输入
 
@@ -32,7 +35,7 @@ python app.py --project examples/三级飞行与脱离级余推.json --run --exp
 python app.py --project examples/山谷三级与分段回收.json --monte-carlo 32 --compare-variants --seed 12345 --workers 2 --export outputs/valley-paired
 ```
 
-第一条命令生成分段曲线和离线 `replay.html`。检查 `flight.csv`、`booster_1.csv`、`booster_2.csv`、`upper.csv` 和 `payload.csv` 时，用 `time_s` 对齐同一时刻。各段只在自己的飞行区间内有记录。第二条命令读取工程中的对照快照，输出 `paired.json` 和 `paired.csv`。六自由度、地形或多级动力启用时，建议选择自适应积分。请求固定网格会回退至 LSODA。
+第一条命令生成分段曲线和离线 `replay.html`。检查 `flight.csv`、`booster_1.csv`、`booster_2.csv`、`upper.csv` 和 `payload.csv` 时，用 `time_s` 对齐同一时刻。各段只在自己的飞行区间内有记录。第二条命令演示一级带着余推分离。在 `stage_history.csv` 中找到第一级，分离时刻为 0.65 s，燃尽时刻为 0.75 s。第三条命令读取项目中的平地对照快照，运行 32 次配对，输出 `paired.json` 和 `paired.csv`。六自由度、地形或多级动力启用时，建议选择自适应积分。请求固定网格会回退至 LSODA。
 
 ## 用相同输入跑 100 次散布
 
@@ -40,7 +43,7 @@ python app.py --project examples/山谷三级与分段回收.json --monte-carlo 
 python app.py --project examples/教学演示.json --monte-carlo 100 --seed 20261207 --workers 2 --export outputs/disp-100
 ```
 
-这条命令保留教学项目的平均风速 0 m/s，仍会抽取风速扰动。要复现[带 3 m/s 北风的落点图](MONTE_CARLO.md#命令行与复现)，还需载入该例的配置。
+这条命令保留教学项目的平均风速 0 m/s，仍会抽取风速扰动。要复现[带 3 m/s 北风的落点图](MONTE_CARLO.md#命令行与复现)，还需载入该例的配置。两次运行中的第 1 次试验可以帮助你核对文件。只载入教学项目时，落点约为东 35.18 m、南 105.99 m。再载入 `落点散布设置.json` 后，约为东 75.80 m、南 227.57 m。
 
 1. 在 `result.json` 看 `requested`、`completed`、`cancelled` 和 `stop_reason`。本例应完成 100 次。在 `summary.layers` 核对 `numerical` 和 `in_scope`。未打开模型比较时，`error_risk.unassessed` 可以是 100。
 2. 在 `trials.csv` 查看每行的 `status`、`east_m`、`north_m` 和 `solver_id`。负的北向坐标表示落在发射点以南。固定网格发生整次回退时，`fixed_fallback` 会标记该行。
@@ -80,7 +83,7 @@ python app.py --project examples/教学演示.json --mc-config outputs/disp-100/
 python app.py --project examples/教学演示.json --monte-carlo 8 --seed 20261207 --workers 2 --trials-jsonl trials-test.jsonl
 ```
 
-先用 8 次确认输出为 8 行 JSON，再增加次数。`--trials-jsonl` 要求目标文件不存在，最多 50,000 次，关闭自动停止，不能同时用 `--export`。中断时保留已写出的行。如需椭圆、汇总图或完整报告，使用常规散布，最多 20,000 次。
+先用 8 次确认输出为 8 行 JSON，再增加次数。`--trials-jsonl` 要求使用尚未创建的目标文件，最多 50,000 次，并关闭自动停止。它与 `--export` 互斥。中断时保留已写出的行。如需椭圆、汇总图或完整报告，使用常规散布，最多 20,000 次。
 
 ## 风速扫描
 
@@ -114,3 +117,7 @@ Mac 在包含应用的可写目录运行以下命令。
 ```
 
 排查差异时先比软件版本和 `project.json`，再比实际求解器与回退记录。要共享结果，请先检查输入快照、备注、地理位置和标定原始记录。
+
+## 原始加速度记录的校正
+
+用 `--calibrate-port` 导入原始箭轴比力时，可追加 `--correct-raw-accel`，按当前项目的六面标定比例与零偏校正输入。需要工程已启用加速度计传感器误差并填写校正值。数据须以箭头向上为正。已经校正、已经去重力或使用垂向净加速度时请省略此选项。详见[加速度计设置](SEPARATION.md#加速度计误差与清零)。

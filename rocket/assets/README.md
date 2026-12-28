@@ -10,4 +10,4 @@
 
 ## 实验性误差预警
 
-`rules_v2.json` 供历史对照。当前实现使用 `rules_v3.json`，同时校验 `rules_v3_evidence.json` 中的分级证据。两者指纹不匹配时不启用越界等级。预警不能用于真实飞行安全判定。详见[技术验收](../../docs/REVIEW_V3.md)。
+`rules_v2.json` 供历史对照。当前实现使用 `rules_v3.json`，同时校验 `rules_v3_evidence.json` 中的分级证据。两者指纹不匹配时不启用越界等级。预警用于筛查仿真结果，真实飞行的安全判定需另行评估。详见[技术验收](../../docs/REVIEW_V3.md)。

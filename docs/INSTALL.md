@@ -1,50 +1,75 @@
 # 安装、启动与离线自检
 
-[文档首页](README.md) · [第一次仿真](USAGE.md) · [命令行](CLI.md)
+[手册首页](README.md) · [第一次仿真](USAGE.md) · [找到示例](#示例在哪里) · [从源码运行](#从源码运行)
 
-只想使用图形界面，下载对应系统的便携包即可，包内已带运行环境。要复现实验脚本、修改代码或检查计算路径，跳到[从源码运行](#从源码运行)。
+第一次使用只需选对压缩包，核对文件后解压打开。Windows 和 Mac 桌面包里已经包含 Python 和运行所需的组件。想直接看飞行曲线，可以跳过文末的自检和源码安装。
 
 ## 选对下载包
 
-先在[版本列表](https://github.com/baimo0001/RocketFlightSimulator/releases)确认已有 v4.0.0，再从 [4.0.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)下载一个 ZIP 和 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/SHA256SUMS.txt)。在 Mac 的苹果菜单中打开“关于本机”，看芯片或处理器名称。
+打开 [4.0.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)，展开 **Assets**（下载文件），也可以直接点下表中的链接。只选一份与电脑匹配的 ZIP 压缩包，再下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/SHA256SUMS.txt) 这份文件校验清单。
 
-| 本机 | 下载 |
+| 先看电脑信息 | 下载对应的压缩包 |
 | --- | --- |
-| Windows x64 | [Windows ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-Windows-v4.0.0.zip) |
-| Apple M 系列 | [Mac arm64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-arm64-v4.0.0.zip) |
-| Intel Mac | [Mac x86_64 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-x86_64-v4.0.0.zip) |
+| Windows，在 **设置 → 系统** 中打开 **系统信息** 或 **关于**，查看“系统类型”，处理器为 x64 | [RocketFlightSimulator-Windows-v4.0.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-Windows-v4.0.0.zip) |
+| Mac，苹果菜单中的 **关于本机** 显示“芯片”为 Apple M 系列 | [RocketFlightSimulator-macOS-arm64-v4.0.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-arm64-v4.0.0.zip) |
+| Mac，**关于本机** 显示“处理器”为 Intel | [RocketFlightSimulator-macOS-x86_64-v4.0.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-x86_64-v4.0.0.zip) |
+
+名称里有 `Source` 或 `Source code` 的文件是程序源代码。如果解压后只看到 `app.py`、`requirements.txt` 和很多文件夹，请回到上表下载桌面包。
 
 ### 核对文件
 
-在下载目录打开终端，计算原始 ZIP 的 SHA-256。Windows 可在 PowerShell 中使用 [Get-FileHash](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.utility/get-filehash)。
+SHA-256 是根据文件内容算出的校验值。先留着原始 ZIP，打开下载的 `SHA256SUMS.txt`，找到与你下载的 ZIP **文件名完全相同**的那一行。下面两种方法按系统选一种。
+
+**Windows**
+
+1. 在文件资源管理器中打开 ZIP 所在的文件夹。点上方地址栏，输入 `powershell`，按回车。
+2. 复制下一行到窗口中，按回车。窗口会显示一串校验值。命令原理见 [Microsoft 的 Get-FileHash 说明](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.utility/get-filehash)。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v4.0.0.zip
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v4.0.0.zip).Hash
 ```
 
-Mac 在“终端”中执行对应芯片的一行。
+**Mac**
+
+1. 按 Command + 空格，搜索并打开“终端”。
+2. 输入 `shasum -a 256`，再按一次空格。把访达里的 ZIP 拖到终端窗口，系统会补上路径。按回车。
+3. 如果压缩包保存在默认的“下载”文件夹，也可以直接执行下面与芯片对应的一行。
 
 ```sh
-shasum -a 256 RocketFlightSimulator-macOS-arm64-v4.0.0.zip
-shasum -a 256 RocketFlightSimulator-macOS-x86_64-v4.0.0.zip
+shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-arm64-v4.0.0.zip"
+shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-x86_64-v4.0.0.zip"
 ```
 
-与清单中**同名 ZIP** 的 64 位十六进制值逐字核对，字母大小写可忽略。若不一致，停止使用这份文件，从发布页重新下载。摘要一致只能说明与清单所列文件相符。
+用输出的 64 个十六进制字符与清单中的同名文件逐字核对，英文字母大小写可以忽略。两者相同说明下载内容与清单一致。若有差异，先确认系统、版本和文件名，再从原发布页重新下载。若浏览器下载后自动解压，请保留原始 ZIP，使用它来核对。
 
 ### 首次打开
 
-- **Windows**　完整解压，进入 `RocketFlightSimulator` 目录并运行 `RocketFlightSimulator.exe`。程序未签名。请保留 `_internal`、`examples` 和 `docs` 等同级目录。需要桌面入口时可为程序创建快捷方式。
-- **macOS**　解压后打开 `RocketFlightSimulator.app`。两个包均为临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。如遇拦截，请先核对来源和摘要，再参阅 [Apple 的 App 安全说明](https://support.apple.com/zh-cn/102445)。无法确认来源时请勿打开。
+**Windows**
 
-看到“火箭设计”“发动机与配置”“飞行仿真”三个工作区后，可以直接[运行启动演示](USAGE.md)。项目、报告和修改过的示例请保存到应用目录以外。
+1. 右键点击 ZIP，选 **全部解压缩**，选择目标文件夹并等待解压结束。
+2. 打开解压得到的 `RocketFlightSimulator` 文件夹。确认里面有 `RocketFlightSimulator.exe`、`_internal`、`examples` 和 `docs`。如果系统隐藏扩展名，可以看文件类型，主程序的类型是“应用程序”。
+3. 双击 `RocketFlightSimulator.exe`。若想从桌面启动，给它创建快捷方式。移动软件时请移动整个文件夹。Windows 版未签名，遇到系统警告时请先核实来源和文件校验值。
+
+**Mac**
+
+1. 在访达中双击 ZIP，得到 `RocketFlightSimulator.app`。访达可能只显示 `RocketFlightSimulator`。可把它拖入“应用程序”文件夹。
+2. 双击打开。两个 Mac 包均采用临时签名，未经 Apple 公证。若系统拦截启动，先核实下载来源和校验值，再按 [Apple 的 App 安全说明](https://support.apple.com/zh-cn/102445)处理。若系统提示软件有害或来源存疑，请停止打开。
+
+**成功标志**　主窗口出现 **火箭设计**、**发动机与配置**、**飞行仿真**。新建一个自己的练习文件夹保存项目和报告，再按[第一课](USAGE.md#跑通启动演示)运行默认项目。以后更新程序，保留这个练习文件夹即可。
 
 ## 示例在哪里
 
-Windows 程序旁边有 `examples`。在 Mac 的访达中，按住 Control 点按应用并选“显示包内容”，进入 `Contents/Resources/examples`，复制示例后再操作。也可以从[仓库示例目录](../examples/)取同名文件。下载单个 JSON 时用原始文件下载按钮，避免把网页存成 JSON。
+**最快的方法**是打开程序的 **文件 → 仿真示例**。选 **山谷两级与六自由度**，程序就会载入一份副本。点 **运行仿真**，再点 **三维回放**。要编辑示例，点 **保存** 并给副本起个新名字。
+
+**在菜单里没找到文件时**，请到下面的位置查找。把需要的文件复制到自己的练习文件夹。项目 JSON 用主窗口的 **打开** 读取，散布配置 JSON 用 **落点散布 → 载入配置** 读取。
+
+- Windows 进入 `RocketFlightSimulator.exe` 旁的 `examples` 文件夹。
+- Mac 在访达中按住 Control 键点按应用，选 **显示包内容**，依次打开 `Contents → Resources → examples`。
+- 在线浏览[仓库示例目录](../examples/)时，点开对应文件，使用下载原始文件的按钮。若存下来的文件扩展名是 `.html`，请重新下载原始数据。
 
 | 文件 | 练习 |
 | --- | --- |
-| [山谷两级](../examples/山谷两级与六自由度.json) · [山谷三级](../examples/山谷三级与分段回收.json) · [脱离级余推](../examples/三级飞行与脱离级余推.json) | 打开[六自由度示例](releases/v4.0.0.md)，用三维回放核对分离、余推、开伞与地形接触。 |
+| [山谷两级](../examples/山谷两级与六自由度.json) · [山谷三级](../examples/山谷三级与分段回收.json) · [脱离级余推](../examples/三级飞行与脱离级余推.json) | 按[三维回放练习](USAGE.md#练习四-在三维回放里追踪一级)操作，用三维回放核对分离、余推、开伞与地形接触。 |
 | [上升定高侧面开伞](../examples/上升定高侧面开伞.json) · [起飞定时顶部开伞](../examples/起飞定时顶部开伞.json) · [双段分离回收](../examples/双段分离回收.json) | 在[分离回收页](SEPARATION.md)比较触发与各段轨迹。 |
 | [首飞标定](../examples/首飞标定/) · [六面标定示例](../examples/传感器标定/六面示例.csv) | 用合成记录练习传感器校正和门限反算。 |
 | [教学演示.json](../examples/教学演示.json) | 打开旧项目，复核事件时间。参数与启动演示有差别。 |
@@ -59,13 +84,13 @@ Windows 程序旁边有 `examples`。在 Mac 的访达中，按住 Control 点�
 
 **Windows**　在程序目录双击 `PlatformCheck.cmd`。等待检查完成，窗口末尾的 `Report` 给出临时 JSON 的位置。关闭窗口前可复制文件。
 
-**macOS**　在包含应用的目录打开终端。下例把结果保存到个人目录，目标文件必须尚不存在。
+**macOS**　打开“终端”，输入 `cd` 和一个空格，再把包含应用的文件夹拖到终端中，按回车。下例把结果保存到个人目录，目标文件必须尚不存在。
 
 ```sh
-./RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator --platform-check --check-output "$HOME/rfs-check-310.json"
+./RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator --platform-check --check-output "$HOME/rfs-check-400.json"
 ```
 
-**检查结果**　退出码为 0，JSON 中 `count` 为 100、`passed` 为 `true`、`failures` 为空数组。100 个工况含 4 个预期截断。请按预期状态核对，不要求 100 个都落地。如果失败，先核对版本、架构和摘要，再保留异常索引及最大差值。公开[反馈](https://github.com/baimo0001/RocketFlightSimulator/issues/new?template=platform.yml)前移除个人路径。详见[自检口径](V2_DISTRIBUTION.md#在本机复算-100-组)。
+**检查结果**　退出码为 0，JSON 中 `count` 为 100、`passed` 为 `true`、`failures` 为空数组。100 个工况中，有 4 个按设计提前截断。它们的预期结果为“截断”，也计入通过数。如果失败，先核对版本、处理器架构和 ZIP 校验值，再保留异常索引及最大差值。公开[反馈](https://github.com/baimo0001/RocketFlightSimulator/issues/new?template=platform.yml)前移除个人路径。详见[自检口径](V2_DISTRIBUTION.md#在本机复算-100-组)。
 
 ## 从源码运行
 
@@ -96,7 +121,7 @@ python3.12 -m venv .venv
 ```sh
 python -m pip install Cython==3.0.12 setuptools==75.8.0
 python tools/build_native.py build_ext --inplace
-python app.py --platform-check --check-output check-310.json
+python app.py --platform-check --check-output check-400.json
 ```
 
 查看自检结果里的 `platform.extension`。值为 `true` 说明已加载扩展。某次计算实际用了哪个求解器，还需查看该次的 `solver_id`。构建环境与回归命令见[开发指南](DEVELOPMENT.md)。

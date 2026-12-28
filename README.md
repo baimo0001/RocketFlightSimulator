@@ -1,36 +1,48 @@
 # RocketFlightSimulator
 
-> **4.0.0 · 六自由度、复杂地形与多级动力**　[模型说明和验收门槛](docs/releases/v4.0.0.md) · [山谷两级示例](examples/山谷两级与六自由度.json) · [山谷三级示例](examples/山谷三级与分段回收.json) · [脱离级余推示例](examples/三级飞行与脱离级余推.json)
+RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项目，点 **运行仿真**，就能看到火箭何时离开导轨、升到多高、何时开伞、最后落在哪里。还可以导入自己的尺寸、推力曲线和地形，比较不同方案。
 
-RocketFlightSimulator 是一款模型火箭仿真软件。输入箭体尺寸、质量和推力曲线，就能查看从离轨到落地的飞行过程、估计落点分布，并用实飞记录标定阻力。
-
-**[下载 4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)** · [第一次仿真](docs/USAGE.md) · [全部文档](docs/README.md) · [命令行](docs/CLI.md)
-
-![macOS 设计工作台。左侧为组件树，右侧选择火箭部件，下方侧视图标出重心和压心。](docs/images/workspace-current.png)
-
-<a name="快速开始"></a>
+**[下载 4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)** · [安装指南](docs/INSTALL.md) · [零基础教程](docs/USAGE.md) · [手册目录](docs/README.md) · [4.0.0 版本说明](docs/releases/v4.0.0.md)
 
 ## 下载与启动
 
-下表链接在 4.0.0 正式发布时生效。可在[全部版本](https://github.com/baimo0001/RocketFlightSimulator/releases)确认当前公开版本。
+桌面包自带运行环境。按下表下载一个 ZIP 即可。Mac 用户可在苹果菜单的 **关于本机** 里查看芯片或处理器名称。
 
 | 系统 | 4.0.0 便携包 |
 | --- | --- |
-| Windows 64 位 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-Windows-v4.0.0.zip) |
+| Windows x64 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-Windows-v4.0.0.zip) |
 | Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-arm64-v4.0.0.zip) |
 | Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/RocketFlightSimulator-macOS-x86_64-v4.0.0.zip) |
 
-完整解压后，Windows 运行 `RocketFlightSimulator.exe`，保留同目录的 `_internal`。Mac 打开 `RocketFlightSimulator.app`。
+1. 从同一发布页下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/SHA256SUMS.txt)，按[文件核对步骤](docs/INSTALL.md#核对文件)检查下载的 ZIP。Windows 程序未签名，两个 Mac 包采用临时签名，未经 Apple 公证。
+2. Windows 用户请完整解压，保留 `_internal` 等同级文件夹，双击 `RocketFlightSimulator.exe`。Mac 用户解压后双击 `RocketFlightSimulator.app`。遇到系统提示时，请看[首次打开](docs/INSTALL.md#首次打开)。
+3. 看到 **火箭设计**、**发动机与配置** 和 **飞行仿真** 三个工作区，就可以开始练习了。
 
-Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，首次启动时可能受到 Gatekeeper 拦截。打开前请核对 [SHA-256](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.0.0/SHA256SUMS.txt)。遇到系统提示或想从源码运行，见[安装与自检](docs/INSTALL.md)。
+<a name="快速开始"></a>
 
 ## 第一次仿真
 
-1. 打开应用，保留启动时的演示参数，点击 **运行仿真**。
-2. 在 **飞行仿真 → 结果与曲线** 查看高度曲线。演示项目约在 7.08 s 到达最高点 246.14 m，约在 56.82 s 落地。
-3. 点击 **保存**，把可编辑项目另存为 JSON。点击 **导出报告**，在新建的报告子目录打开 `report.html`。逐项核对事件可查看 `events.csv`。
+1. 保留启动参数，点击 **运行仿真**。如果刚编辑过别的项目，先保存，再点 **新建**。
+2. 在 **飞行仿真 → 结果与曲线 → 飞行事件** 找到“燃尽”和“最高点”。发动机在 1.50 秒时燃尽，火箭继续上升，约在 7.08 秒达到 246.14 米，约在 56.82 秒落地。
+3. 点 **保存**，把可编辑的项目存为 JSON 文件。再点 **导出报告**，选择一个文件夹，打开新生成的报告子文件夹。双击 `report.html` 看图，打开 `events.csv` 查事件时间。
 
-**想试试有风的情况？** 打开 **落点散布**，先运行 100 次。查看数值落地数、范围内落点数和全部落点分布，再读椭圆。见[散布练习与图例](docs/MONTE_CARLO.md)。
+![启动演示的飞行曲线。左上图为高度，右上图为竖直速度。](docs/images/tutorial-flight.png)
+
+**接下来只改一个数。** 把风速从 0 改为 3 m/s，风向保留北风。落地点会移到发射点的哪一边？[跟着教程复算并读出坐标](docs/USAGE.md#练习二-只改一项风速)。
+
+## 4.0.0 六自由度与多级动力
+
+打开 **文件 → 仿真示例**，选下表中的项目，运行后点 **三维回放**。六自由度模型会同时计算箭体的位置和姿态。分离后，点击不同部件的图例就能追踪它们各自的运动。
+
+| 示例 | 在哪里看 | 观察重点 |
+| --- | --- | --- |
+| [山谷两级与六自由度](examples/山谷两级与六自由度.json) | [两级飞行回放](docs/USAGE.md#先看两级飞行) | 一级先燃尽再分离。一级落地后，主段继续飞行。 |
+| [三级飞行与脱离级余推](examples/三级飞行与脱离级余推.json) | [暂停在 0.70 秒附近](docs/USAGE.md#再看一级带着余推分离) | 一级已经脱离，二级已经点火，两段同时有推力。 |
+| [山谷三级与分段回收](examples/山谷三级与分段回收.json) | [比较山谷和平地](docs/USAGE.md#练习五-比较两套方案) | 五条轨迹各自结束。逐次比较同一组输入下的主段落点。 |
+
+想自己导入地形，可以先用[九个点画一块坡地](docs/USAGE.md#练习三-让地面有坡度)。要编辑各级的点火、分离和回收设置，打开 **仿真 → 六自由度、地形与多级动力**，参照[参数和事件说明](docs/releases/v4.0.0.md#串联动力)。
+
+![设计工作台。左侧选择部件，右侧编辑参数，下方查看箭体、重心和压心。](docs/images/workspace-current.png)
 
 <a name="工作区"></a>
 
@@ -47,37 +59,16 @@ Windows 包未签名。两个 Mac 包采用临时签名，未经 Apple 公证，
 | 核对实飞记录 | [匿名数据卡](docs/FLIGHT_CARD.md) · [GPS 落点核对](examples/gps_validation/README.md) · [NDRT 双伞复算](docs/NDRT_RECOVERY.md) |
 | 复核或参与开发 | [验证资料索引](docs/RESEARCH.md) · [开发指南](docs/DEVELOPMENT.md) · [架构](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [历次版本](docs/releases/README.md) |
 
-## 4.0.0 六自由度与多级动力
-
-选择 **文件 → 仿真示例 → 山谷三级与分段回收**，运行后打开 **三维回放**。按事件跳转，依次聚焦主段、两个助推级、独立上段和滑翔载荷。每一段都可查看自己的姿态、轨迹和落点。打开 [三级飞行与脱离级余推](examples/三级飞行与脱离级余推.json)，将时间轴拖到 0.70 秒，可查看已脱离的一级和主箭各自的推力与剩余推进剂。
-
-- 通过 **仿真 → 六自由度、地形与多级动力** 调整各级点火与分离时序，导入米制地形，设置分离后的姿态参数。提前分离时，未消耗的推进剂跟随脱离级继续燃烧。
-- 打开导出目录中的 `report.html`，用 `stage_history.csv` 核对连接期间和脱离后的冲量，用 `separation_checks.csv` 核对分离瞬间的质量、质心和动量残差。
-- 在 **仿真 → 多方案对比** 中用相同的抽样输入比较山谷与平地。散布报告同时列出各段落点与同一次试验的联合命中情况。
-
-## 3.2.0 上升段开伞与分离回收
-
-在 4.0.0 的 **文件 → 仿真示例** 打开一个回收项目，运行后查看 **结果与曲线 → 回收轨迹**。在 **飞行仿真 → 分离回收** 可填写自己的质量、推力曲线与伞参数。
-
-- **比较开伞方式。** 支持侧面开伞、顶部系留和上下两段独立回收，可另加滑翔机。双段最高点自动取两箭段的较大值。
-- **从目标最高点反算。** 首伞可按上升高度或起飞后时间触发，可设定时兜底。反算考虑采样、滤波和机构延迟，可联合标定时间补偿。
-- **用首飞数据校正。** 导入气压和加速度记录，预览静压系数、等效推力和延迟。可按器件开启加速度计误差，支持发射台清零和[六面标定](docs/SEPARATION.md#导入六面标定数据)。
-
-[3.2.0 版本说明](docs/releases/v3.2.0.md) · [回收示例与适用范围](docs/SEPARATION.md) · [首飞标定示例](examples/首飞标定/)
-
-<a name="310-批量散布与实飞核对"></a>
-
-## 3.1.0 批量散布与实飞核对
-
-- **批量散布默认使用固定网格。** 桌面新建项目的单次仿真仍用快速 LSODA，已有项目保留保存的档位。固定网格适用于编译版内置标准 B 模型。复查旧散布时可指定 `fast`，或选 `project` 跟随单次设置。
-- **批量计算用时缩短。** 三个平台各做 9 组交替计时，每批 1,000 次、4 个进程。与快速档相比，从提交到绘图和导出完成，默认阵风项目的加速中位数为 5.60–6.26 倍，NDRT 双伞为 2.31–2.51 倍。两组均无回退。频繁回退时可能更慢。[逐平台计时与 95% 区间](docs/V31_VALIDATION.md#310-三平台计时)
-- **修复慢机丢失预览。** 完整图表先到时直接显示完整结果。使用 3 或 4 个逻辑处理器的 Windows 设备在自动并行模式下会给编辑任务短暂让出计算资源。[版本说明](docs/releases/v3.1.0.md)
-
 ## 如何理解精度
 
-3.1.0 在三个平台对 14,000 个不同构型做了[数值对照](docs/V31_RELEASE_CRITERIA.md)。固定网格与自适应 DOP853 的最大水平落点差为 0.04459 mm。这项检查衡量两种数值算法的差异，不覆盖 3.2.0 新增的分离与传感器模型。
+- **数值对照**　4.0.0 在 Windows x64、Apple 芯片 Mac 和 Intel Mac 上分别通过了 14,000 个传统构型的对照测试。每个平台另完成 1,000 个扩展工况、100 例加严复算和两轮各 100 例安装包自检。详见[验收方法和耗时](docs/releases/v4.0.0.md#单次仿真耗时)。
+- **实飞对照**　[12 份公开记录](docs/V31_VALIDATION.md#公开飞行复算)的最高点绝对相对误差中位数为 5.87%。这项统计针对高度。评估落点还需要独立的位置记录。
+- **适用范围**　六自由度、地形和多级动力仍属实验模型。当前计算省略科氏力，大攻角下的气动精度仍需实测。散布图用于比较仿真结果，实际场地条件须结合现场测量与安全评估确认。
 
-**落点精度未经独立实飞验证。** 12 份公开记录复算的最高点绝对相对误差中位数为 5.87%。最高点误差不能换算成落点误差。4.0.0 的滚转、地形和多级动力属于实验模型，未计入科氏力。大攻角下的气动精度仍待验证。散布图和场地规则不能单独作为放飞依据。
+<a name="310-批量散布与实飞核对"></a>
+<a name="320-上升段开伞与分离回收"></a>
+
+早期功能可查[上升段开伞与分离回收](docs/SEPARATION.md)、[批量散布与实飞核对](docs/V31_VALIDATION.md)、[固定网格数值对照](docs/V31_RELEASE_CRITERIA.md)和[各版更新记录](CHANGELOG.md)。
 
 <a name="从源码运行"></a>
 

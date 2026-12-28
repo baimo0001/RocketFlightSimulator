@@ -6,7 +6,7 @@
 
 普通仿真和落点散布都调用 `kernel.py`，`spatial.py` 仅适配散布输入输出。`dispersion.py` 负责抽样和 spawn 进程池，`dispersion_stats.py` 负责统计，`dispersion_report.py` 负责导出，`dispersion_ui.py` 负责 Tk 交互。
 
-入口在参数解析前调用 `multiprocessing.freeze_support()`。不能将线程中的 GUI 对象传入工作进程。GUI 回归在所有平台逐测试独立进程执行，`tools/smoke_package.py` 还会检查冻结程序的 1/2 进程复现和真实落点窗口。
+入口在参数解析前调用 `multiprocessing.freeze_support()`。工作进程只接收计算数据，GUI 对象留在界面线程中。GUI 回归在所有平台逐测试独立进程执行，`tools/smoke_package.py` 还会检查冻结程序的 1/2 进程复现和真实落点窗口。
 
 可用 `python -m tools.benchmark_dispersion --trials 1000 --workers 4 --output validation/mc-benchmark` 测量完整 GUI 运行。记录包含计算耗时、连同绘图导出的总耗时及 10 ms 心跳实际间隔。窗口需先映射所有者再创建 Toplevel，避免截图或测量时被主窗遮挡。保留异常轮次，不只发布最好的一次。
 
@@ -66,9 +66,9 @@ python -m pytest -q tests/test_release_materials.py
 
 比较版本时使用同一个脚本，分别从对应源码目录启动，并把 `PYTHONPATH` 设置为该目录。顺序交替，每版每个场景至少保留 7 轮，比较中位数。启动计时从 Python 入口开始到主窗口可见。交互记录包括参数读取、12 次切页、15 次连续缩放、仿真出图和发动机页首次打开。后台绘图期间测量 Tk 事件间隔，以观察界面停顿。源码测速不包含解释器与打包程序的引导时间。
 
-交互脚本使用与入口相同的 Windows DPI 感知和窗口显示步骤。高 DPI 下不能用虚拟化后的界面代替实际程序测量。完整数据见 [1.2.2 测速记录](releases/v1.2.2-performance.json)。Tk 窗口只在主线程操作，绘图与导出共用一个后台执行器。改动线程或退出路径时，应保留工作线程垃圾回收、窗口关闭后的已确认导出、隐藏页停止重试及 DPI 变化的回归验证。
+交互脚本使用与入口相同的 Windows DPI 感知和窗口显示步骤。高 DPI 下请直接测量实际程序的界面，排除虚拟化缩放的影响。完整数据见 [1.2.2 测速记录](releases/v1.2.2-performance.json)。Tk 窗口只在主线程操作，绘图与导出共用一个后台执行器。改动线程或退出路径时，应保留工作线程垃圾回收、窗口关闭后的已确认导出、隐藏页停止重试及 DPI 变化的回归验证。
 
-Tk 图片样式的中心区域会被平铺，不能依赖极小图片充当可自由缩放的背景。标签页背景应使用足够大的纯色区域，同时显式设置较小的最小宽高，保持标签按内容布局。`test_notebook_repaint_cost_stays_close_to_native_tk` 将真实窗口的重复重绘与原生 Tk 元素比较，防止这类底层绘制开销被 Python 回调分析遗漏。
+Tk 会平铺图片样式的中心区域。制作背景时需按目标尺寸和重复方式设计图片。标签页背景应使用足够大的纯色区域，同时显式设置较小的最小宽高，保持标签按内容布局。`test_notebook_repaint_cost_stays_close_to_native_tk` 将真实窗口的重复重绘与原生 Tk 元素比较，防止这类底层绘制开销被 Python 回调分析遗漏。
 
 ## 本地快速检查
 
