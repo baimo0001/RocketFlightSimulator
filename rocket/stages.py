@@ -6,6 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from .mass import MassModel, MassState
+from .motor import trapezoid
 from .project import ProjectError
 from .section_model import Body, cylinder, section_config, split_state
 
@@ -268,7 +269,7 @@ def impulse_until(motor, elapsed):
     n = bisect.bisect_left(motor.time, elapsed)
     times = np.r_[motor.time[:n], elapsed]
     forces = np.r_[motor.thrust[:n], motor.at(elapsed)[0]]
-    return float(np.trapz(forces, times))
+    return float(trapezoid(forces, times))
 
 
 def stage_history(run, children):

@@ -20,7 +20,7 @@ import numpy as np
 
 from rocket.project import default_project,validate_project
 from rocket.kernel import integrate_flight
-from rocket.motor import build_motor
+from rocket.motor import build_motor, trapezoid
 from rocket.models import build_models
 from rocket.aerodynamics import ConstantDrag,DragEstimate
 from rocket.dispersion_stats import prediction_ellipse,ellipse_coverage
@@ -181,7 +181,7 @@ def replay_ascent(name,code,local,card):
         duration,impulse=m['reshape_thrust_curve']
         curve[:,0]*=duration/curve[-1,0]
         curve[:,1]=np.maximum(0.,curve[:,1])
-        curve[:,1]*=impulse/np.trapz(curve[:,1],curve[:,0])
+        curve[:,1]*=impulse/trapezoid(curve[:,1],curve[:,0])
         card['curve_note']='采用示例声明的时长及积分，去除负读数。'
     if curve[0,1]!=0:
         curve[:,0]+=1e-6

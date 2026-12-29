@@ -11,7 +11,7 @@ from rocket.burn_duration import apply_burn_duration
 from rocket.dispersion import parameter_preset, run_dispersion, sample_inputs, validate_config
 from rocket.kernel import integrate_flight
 from rocket.mass import MassModel
-from rocket.motor import build_motor
+from rocket.motor import build_motor, trapezoid
 from rocket.project import ProjectError, default_project, load_project
 
 
@@ -40,7 +40,7 @@ def test_motor_retiming_preserves_impulse_and_mass_history(kind, factor):
     np.testing.assert_array_equal(original.thrust, forces)
     assert scaled.burnout_time == pytest.approx(original.burnout_time * factor)
     assert scaled.effective_burn_time == pytest.approx(original.effective_burn_time * factor)
-    assert np.trapz(scaled.thrust, scaled.time) == pytest.approx(original.total_impulse_ns)
+    assert trapezoid(scaled.thrust, scaled.time) == pytest.approx(original.total_impulse_ns)
     assert scaled.total_impulse_ns == original.total_impulse_ns
     if original.pressure is not None:
         np.testing.assert_allclose(scaled.pressure * factor, original.pressure)

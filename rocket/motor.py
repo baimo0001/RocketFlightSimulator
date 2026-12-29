@@ -10,6 +10,9 @@ from scipy.optimize import brentq
 
 from .project import ProjectError, validate_project
 
+# Keep the pinned 1.26 summation path and avoid evaluating a removed name on NumPy 2.4+.
+trapezoid = getattr(np, 'trapezoid', None) or np.trapz
+
 G0 = 9.80665
 
 
@@ -147,7 +150,7 @@ def build_motor(p, cancel=None):
     t, f = a[:, 0], a[:, 1]
     if t[0] != 0 or np.any(np.diff(t) <= 0) or np.any(f < 0) or f[0] != 0 or f[-1] != 0:
         raise ProjectError('motor.curve：须从 0 秒起、时间递增、推力非负且首尾推力为 0')
-    impulse = float(np.trapz(f, t))
+    impulse = float(trapezoid(f, t))
     if impulse <= 0:
         raise ProjectError('motor.curve：总冲必须为正')
     mp = m['propellant_mass_kg']
@@ -222,7 +225,7 @@ def computed_motor(m, cancel=None):
         masses.extend([remaining[i], max(0., remaining[i]-consumed[i])])
         pressures.extend([pressure[i], pressure[i]])
     times.append(time[-1]); forces.append(0.); masses.append(0.); pressures.append(0.)
-    impulse = float(np.trapz(forces, times))
+    impulse = float(trapezoid(forces, times))
     return Motor(np.array(times), np.array(forces), np.array(masses), np.array(pressures),
                  mp, impulse, impulse/(mp*G0), consumed,
                  ['准稳态内弹道：忽略点火/尾喷瞬态、侵蚀燃烧及喷管烧蚀。',

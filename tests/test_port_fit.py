@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from rocket.kernel import integrate_flight
-from rocket.motor import build_motor
+from rocket.motor import build_motor, trapezoid
 from rocket.port_fit import apply_port_fit, calibrate_port, export_port_fit
 from rocket.port_log import read_port_log
 from rocket.project import ProjectError, load_project
@@ -149,5 +149,5 @@ def test_export_cannot_overwrite_existing_data(dataset, fitted, tmp_path):
     assert np.sqrt(np.mean(np.square(residuals))) == pytest.approx(fitted['pressure_rmse_pa'])
     with (folder/'thrust.csv').open(encoding='utf-8-sig') as stream:
         points = list(csv.DictReader(stream))
-    impulse = np.trapz([float(r['thrust_n']) for r in points], [float(r['time_s']) for r in points])
+    impulse = trapezoid([float(r['thrust_n']) for r in points], [float(r['time_s']) for r in points])
     assert impulse == pytest.approx(fitted['total_impulse_ns'])
