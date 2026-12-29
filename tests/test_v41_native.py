@@ -73,4 +73,9 @@ def test_every_published_field_matches_the_python_reference(monkeypatch):
     reference = integrate_flight(p, build_motor(p))
     assert len(native["samples"]) == len(reference["samples"])
     for a, b in zip(native["samples"], reference["samples"], strict=True):
-        assert a == pytest.approx(b, rel=1.0e-10, abs=1.0e-10)
+        assert a.keys() == b.keys()
+        for key, value in b.items():
+            if value is None:
+                assert a[key] is None
+            else:
+                assert a[key] == pytest.approx(value, rel=1.0e-10, abs=1.0e-10), key
