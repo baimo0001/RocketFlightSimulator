@@ -2,11 +2,8 @@
 
 import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
-import subprocess
-from textwrap import dedent
+from tools.ci import promotion
 
 import pytest
 
@@ -22,13 +19,16 @@ def test_current_manuals_reference_the_version_being_packaged():
     title = (root / notes).read_text(encoding="utf8").splitlines()[0]
     assert title == f"# RocketFlightSimulator {__version__}"
     assert f"]({tag}.md)" in (root / "docs/releases/README.md").read_text(encoding="utf8")
+    # Dev builds keep the latest real downloads, never publish invented links.
+    downloads = "v4.0.0" if ".dev" in __version__ else tag
     for name in ("README.md", "docs/INSTALL.md"):
         text = (root / name).read_text(encoding="utf8")
-        assert f"/releases/tag/{tag})" in text
-        prefix = f"/releases/download/{tag}/"
+        assert tag[1:] in text
+        assert f"/releases/tag/{downloads})" in text
+        prefix = f"/releases/download/{downloads}/"
         assert prefix + "SHA256SUMS.txt)" in text
         for label in ("Windows", "macOS-arm64", "macOS-x86_64"):
-            assert f"{prefix}RocketFlightSimulator-{label}-{tag}.zip)" in text
+            assert f"{prefix}RocketFlightSimulator-{label}-{downloads}.zip)" in text
 
 
 def test_draft_fails_in_each_bundled_document(tmp_path):
@@ -76,60 +76,68 @@ def test_installers_match_tested_digests_and_checks(tmp_path):
         check_archives(tmp_path, tmp_path)
 
 
-def test_tag_and_branch_publish_share_main_guard():
-    text = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
-    publish = text.split("name: Publish verified downloads", 1)[1]
-    assert 'if [[ "$main_sha" != "$GITHUB_SHA" ]]' in publish
-    assert publish.index('main_sha="$(gh api') < publish.index("gh release create")
-    assert (
-        "python3 -m tools.ci.release_materials --archives release --checks checks"
-        in text
-    )
+def test_only_dispatch_can_publish_and_downloads_from_requested_run():
+    folder = Path(".github/workflows")
+    build = (folder / "release.yml").read_text(encoding="utf-8")
+    assert all(x not in build for x in ("release/**", "release/v", "release_tag", "contents: write", "gh release create"))
+    text = (folder / "publish-verified.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in text and "push:" not in text
+    assert "github.ref == 'refs/heads/main'" in text
+    assert "actions: read" in text
+    assert text.count("run-id: ${{ inputs.run_id }}") == 2
+    assert text.count("github-token: ${{ github.token }}") == 2
+    assert text.index("tools.ci.promotion\n") < text.index("download-artifact")
+    assert text.index("tools.ci.release_materials --archives release --checks checks") < text.index("--publish")
 
 
-def release_bash():
-    if os.name != "nt":
-        return shutil.which("bash")
-    # System32/bash.exe launches WSL and can exist with no distro installed.
-    # Resolve the Bash shipped with the runner's Git for Windows instead.
-    git = shutil.which("git")
-    roots = [Path(git).parent.parent] if git else []
-    roots.append(Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git")
-    for root in roots:
-        shell = root / "bin" / "bash.exe"
-        if shell.is_file():
-            return str(shell)
-    return None
+def test_candidate_cannot_replace_stable_release():
+    args = ["--target", "example"]
+    assert promotion.release_args("v4.1.0", "example", "4.1.0") == args
+    assert promotion.release_args("v4.1.0rc1", "example", "4.1.0rc1") == [
+        *args, "--prerelease", "--latest=false"]
+    for version in ("4.1.0.dev1", "4.1.0rc0", "4.1.0rc", "4.1.0\n"):
+        with pytest.raises(ValueError):
+            promotion.release_args("v"+version, "example", version)
+    with pytest.raises(ValueError):
+        promotion.release_args("v4.1.0", "example", "4.1.0rc1")
 
 
-@pytest.mark.skipif(not release_bash(), reason="Release job uses Bash")
-@pytest.mark.parametrize("ref_type", ["tag", "branch"])
-def test_candidate_cannot_replace_stable_release(ref_type):
-    workflow = Path(".github/workflows/release.yml").read_text(encoding="utf-8")
-    publish = workflow.split("name: Publish verified downloads", 1)[1]
-    # Run only the version check and the argument construction, offline.
-    check = publish[
-        publish.index('[[ "$version"') : publish.index('release_tag="v$version"')
-    ]
-    args = publish[publish.index("tag_args=(") : publish.index("main_sha=")]
-    snippet = (
-        'set -eu\nversion="$1"\nGITHUB_REF_TYPE="$2"\nGITHUB_SHA=example\n'
-        + dedent(check)
-        + "\n"
-        + dedent(args)
-        + '\nprintf "%s\\n" "${tag_args[@]}"\n'
-    )
-    for version in ("3.1.0", "3.1.0rc1", "3.1.0.dev1", "3.1.0rc0"):
-        result = subprocess.run(
-            [release_bash(), "-c", snippet, "check", version, ref_type],
-            text=True,
-            capture_output=True,
-        )
-        if version in {"3.1.0.dev1", "3.1.0rc0"}:
-            assert result.returncode != 0
-            continue
-        assert result.returncode == 0, result.stderr
-        expected = ["--verify-tag"] if ref_type == "tag" else ["--target", "example"]
-        if version.endswith("rc1"):
-            expected.extend(["--prerelease", "--latest=false"])
-        assert result.stdout.splitlines() == expected
+def test_run_origin_workflow_and_main_must_all_match():
+    repo = dict(full_name="org/project")
+    ok = dict(id=52, event="push", path=".github/workflows/release.yml", status="completed",
+              repository=repo, head_repository=repo, conclusion="success", head_sha="match")
+
+    def check(info, main="match"):
+        promotion.check_run(info, "52", "org/project", "match", main)
+
+    check(ok)
+    for key, value in dict(status="in_progress", conclusion="failure", head_sha="old", id=45,
+                           path=".github/workflows/ci.yml", event="pull_request",
+                           head_repository=dict(full_name="fork/project")).items():
+        with pytest.raises(ValueError):
+            check(dict(ok, **{key: value}))
+    with pytest.raises(ValueError):
+        check(ok, "new")
+    for run in ("", "0", "../42", "5?x=true"):
+        with pytest.raises(ValueError):
+            promotion.check_remote(run, "v4.1.0", "org/project", "match")
+
+
+def test_promotion_uses_an_explicit_asset_list(tmp_path, monkeypatch):
+    for label in ("Windows", "macOS-arm64", "macOS-x86_64"):
+        (tmp_path / f"RocketFlightSimulator-{label}-v4.1.0.zip").write_bytes(label.encode())
+    extra = tmp_path / "unexpected.zip"
+    extra.write_bytes(b"other")
+    with pytest.raises(ValueError):
+        promotion.stage(tmp_path, "v4.1.0", "example")
+    extra.unlink()
+
+    def archive(command, check):
+        assert check and command[-1] == "example"
+        Path(command[-2].split("=", 1)[1]).write_bytes(b"source")
+
+    monkeypatch.setattr(promotion.subprocess, "run", archive)
+    assets = promotion.stage(tmp_path, "v4.1.0", "example")
+    assert len(assets) == 5
+    assert assets[-1].read_text().splitlines() == [
+        hashlib.sha256(path.read_bytes()).hexdigest()+"  "+path.name for path in sorted(assets[:-1])]

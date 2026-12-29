@@ -156,10 +156,8 @@ bash build_macos.sh
 
 以 [3.1.0 放行标准](V31_RELEASE_CRITERIA.md)和[验证记录](V31_VALIDATION.md)为例，先复核冻结范围及实际提交，再核对[全量数值作业](../.github/workflows/continuous-grid.yml)、三平台计时、750 组高速开伞、预览及整包测试。3.1.0 一次完成 14,000 个不同构型，不按日期累计。原[3.0 发布标准](V3_RELEASE_CRITERIA.md)和[验收单](releases/v3.0.0-readiness.md)仅供历史追溯。
 
-普通 `main` 推送执行开发回归，不会创建版本。推送到 `qualify-*` 分支或在 [Desktop release](../.github/workflows/release.yml) 中留空 `release_tag` 可做预演。工作流包含三平台数值回归、兼容时差退化检查、散布抽查和旧版读取验证。
+普通 `main` 推送执行开发回归。推送 `qualify-*` 或手动运行 [Desktop release](../.github/workflows/release.yml) 执行全量验收，生成安装包、测试记录和校验清单。没有写入发布页的步骤。执行机调度失败时优先选择 **Re-run failed jobs**，同一批必须配对的记录仍要满足各自的来源与运行轮次检查。
 
-获准发布后，确认已更新 `rocket/__init__.py` 的版本号和 `docs/releases/vX.Y.Z.md`，合并到主分支后，在 GitHub Actions 的 **Desktop release → Run workflow** 选择 `main` 并填写对应 `release_tag`（格式为 `vX.Y.Z`）。留空时只构建。
+正式发布前，核对 `rocket/__init__.py`、安装链接和版本说明。将验收提交原样合入 `main`，或合入后在 `main` 运行一次完整验收。合并提交或变基产生的新 SHA 需要重新验收。记录成功运行的数字 ID。获准发布时在 `main` 手动运行 [Publish verified](../.github/workflows/publish-verified.yml)，填写 `run_id` 和 `tag`。例如 `v4.1.0rc1` 会创建预发布，不会替换 Latest。开发版本无法发布。
 
-正式发布会在三个原生平台完成全部回归、数值矩阵和解压启动检查，再创建指向本次主分支提交的版本标签与 GitHub Release，上传三个安装包、源码和 SHA-256 清单。版本不匹配或已有标签指向其他提交时拒绝发布。也保留直接推送版本标签触发的发布方式。所有发布入口均检查提交与 main 一致，扫描随包手册中的未发布标记，并将压缩包指纹与独立运行器的自检回执比对。
-
-也可以在合并后创建指向当前 main 提交的`release/vX.Y.Z`分支请求发布。发布任务校验分支名、源码版本及 main 提交完全一致，再创建标签和 Release。其他`release/**`分支只构建。此入口与手动发布共用全部原生测试和打包检查。
+发布任务从[指定运行下载产物](https://github.com/actions/download-artifact/blob/v7/README.md)，要求来自本仓库的桌面验收流程，提交仍在主分支顶端。逐平台核对三份 ZIP 和各自两次 100 例自检，再从同一提交打包源码，生成 SHA256SUMS.txt。上传前再次核对主分支、标签和运行结论。缺失或过期的产物需重新验收。不要用本地构建替换通过验收的附件。

@@ -20,7 +20,7 @@ def test_full_range_and_no_scheduled_release_check():
     assert not Path("tools/ci/nightly_grid.py").exists()
     for name in ("continuous-grid.yml", "parity.yml"):
         assert "schedule:" not in (workflows / name).read_text(encoding="utf-8")
-    assert "tools.ci.continuous_grid review" in (workflows / "release.yml").read_text(
+    assert "uses: ./.github/workflows/continuous-grid.yml" in (workflows / "release.yml").read_text(
         encoding="utf-8"
     )
 

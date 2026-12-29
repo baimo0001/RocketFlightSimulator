@@ -2,6 +2,8 @@
 
 RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项目，点 **运行仿真**，就能看到火箭何时离开导轨、升到多高、何时开伞、最后落在哪里。还可以导入自己的尺寸、推力曲线和地形，比较不同方案。
 
+当前源码为 **[4.1.0.dev1 开发版](docs/releases/v4.1.0.dev1.md)**。下方下载链接仍指向 4.0.0 稳定版。
+
 **[下载 4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)** · [安装指南](docs/INSTALL.md) · [零基础教程](docs/USAGE.md) · [手册目录](docs/README.md) · [4.0.0 版本说明](docs/releases/v4.0.0.md)
 
 ## 下载与启动

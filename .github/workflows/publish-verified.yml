@@ -1,0 +1,59 @@
+name: Publish verified
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '成功通过 Desktop release 验收的运行 ID'
+        required: true
+        type: string
+      tag:
+        description: '与源码版本一致的标签，例如 v4.1.0rc1 或 v4.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: publish-verified
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    env:
+      VERIFIED_RUN: ${{ inputs.run_id }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Validate desktop run and main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m tools.ci.promotion
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: desktop-*
+          path: release
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: platform-*
+          path: checks
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the exact desktop archives and manuals
+        run: python3 -m tools.ci.release_materials --archives release --checks checks
+      - name: Prepare source and checksums, recheck main and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m tools.ci.promotion --publish
