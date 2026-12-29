@@ -1,0 +1,206 @@
+{
+  "all_passed": false,
+  "applicable": 31,
+  "curves_equal_first": true,
+  "failed": [
+    [
+      "OR/single/matched/main",
+      "max_alpha_deg"
+    ],
+    [
+      "OR/serial/matched/main",
+      "max_alpha_deg"
+    ],
+    [
+      "OR/serial/matched/main",
+      "landing_distance_m"
+    ],
+    [
+      "OR/serial/matched/booster",
+      "max_alpha_deg"
+    ]
+  ],
+  "observations_equal_first": false,
+  "pairs": {
+    "OR/serial/matched/booster": {
+      "metrics": {
+        "landing_distance_m": {
+          "limit": 5.0,
+          "pass": true,
+          "value": 0.8846395618362899
+        },
+        "max_alpha_deg": {
+          "limit": 2.0,
+          "pass": false,
+          "value": -21.75352016364171
+        },
+        "max_speed_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.011458315220631924
+        },
+        "peak_m_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": -0.1469825036377266
+        },
+        "peak_s": {
+          "limit": 0.1,
+          "pass": true,
+          "value": 0.0038846919261903423
+        },
+        "rail_m_s_pct": {
+          "pass": null,
+          "value": null
+        },
+        "roll_max_abs_rad_s": {
+          "limit": 0.02,
+          "pass": true,
+          "value": 7.042918371258367e-05
+        },
+        "roll_rmse_rad_s": {
+          "limit": 0.01,
+          "pass": true,
+          "value": 1.731200028036557e-05
+        }
+      },
+      "samples": 70
+    },
+    "OR/serial/matched/main": {
+      "metrics": {
+        "landing_distance_m": {
+          "limit": 5.0,
+          "pass": false,
+          "value": 8.954448303514768
+        },
+        "max_alpha_deg": {
+          "limit": 2.0,
+          "pass": false,
+          "value": -16.573678594779096
+        },
+        "max_speed_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.002272142595936698
+        },
+        "peak_m_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.2771722533207782
+        },
+        "peak_s": {
+          "limit": 0.1,
+          "pass": true,
+          "value": -0.043129784510647085
+        },
+        "rail_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": -0.12199289642029966
+        },
+        "roll_max_abs_rad_s": {
+          "limit": 0.02,
+          "pass": true,
+          "value": 0.006431287236518202
+        },
+        "roll_rmse_rad_s": {
+          "limit": 0.01,
+          "pass": true,
+          "value": 0.004206538550500264
+        }
+      },
+      "samples": 184
+    },
+    "OR/single/matched/main": {
+      "metrics": {
+        "landing_distance_m": {
+          "limit": 5.0,
+          "pass": true,
+          "value": 3.593901244985193
+        },
+        "max_alpha_deg": {
+          "limit": 2.0,
+          "pass": false,
+          "value": -12.086412277997598
+        },
+        "max_speed_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.009139866825790977
+        },
+        "peak_m_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.17927048281873115
+        },
+        "peak_s": {
+          "limit": 0.1,
+          "pass": true,
+          "value": 0.002343384987701036
+        },
+        "rail_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": -0.18895696867566722
+        },
+        "roll_max_abs_rad_s": {
+          "limit": 0.02,
+          "pass": true,
+          "value": 0.0025656143526520125
+        },
+        "roll_rmse_rad_s": {
+          "limit": 0.01,
+          "pass": true,
+          "value": 0.0014511203922971728
+        }
+      },
+      "samples": 136
+    },
+    "RP/single/matched/main": {
+      "metrics": {
+        "landing_distance_m": {
+          "limit": 5.0,
+          "pass": true,
+          "value": 1.3514105181675327
+        },
+        "max_alpha_deg": {
+          "limit": 2.0,
+          "pass": true,
+          "value": 1.1508443973916975
+        },
+        "max_speed_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.003223014046216832
+        },
+        "peak_m_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": 0.06749204017656722
+        },
+        "peak_s": {
+          "limit": 0.1,
+          "pass": true,
+          "value": 0.009027492681216387
+        },
+        "rail_m_s_pct": {
+          "limit": 1.0,
+          "pass": true,
+          "value": -9.869329388316418e-07
+        },
+        "roll_max_abs_rad_s": {
+          "limit": 0.02,
+          "pass": true,
+          "value": 0.0045695475475449054
+        },
+        "roll_rmse_rad_s": {
+          "limit": 0.01,
+          "pass": true,
+          "value": 0.003615106093697923
+        }
+      },
+      "samples": 136
+    }
+  },
+  "passed": 27
+}

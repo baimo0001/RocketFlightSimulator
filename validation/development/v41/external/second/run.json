@@ -1,0 +1,17 @@
+{
+  "finished_utc": "2026-12-29T06:09:57.595459+00:00",
+  "freeze_sha256": "bda6cdecc6044549a8d31fd2ef8347231c28effeed1579e76b085c9c8c82b5bc",
+  "jar_sha256": "b4528835f68717daa705c1e8e82bb43e47c794b3c2690dc8915124ce41610933",
+  "java": "openjdk version \"25.0.4.1\" 2026-08-18 LTS",
+  "numpy": "1.26.4",
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.12.11",
+  "rfs_solver_sha256": "78d38f10bcb350cb180d69cacd9b7a63546aedcad198cf5e83b0c52d9c70c4ea",
+  "rocketpy": "1.14.0",
+  "scipy": "1.14.1",
+  "sha256": {
+    "curves.csv": "769b149bc61a2b0d7fbce943911639edf1843acb205df81146e89bd750399f2d",
+    "observations.json": "6ff5db07058196020beaf1b37a144a573af5ceac08bf2d4a2f66b4aae9154fde"
+  },
+  "started_utc": "2026-12-29T06:08:45.741960+00:00"
+}
