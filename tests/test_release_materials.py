@@ -45,13 +45,21 @@ def test_draft_fails_in_each_bundled_document(tmp_path):
         path.write_text(__version__, encoding="utf8")
 
 
-def test_installers_match_tested_digests_and_checks(tmp_path):
+def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
+    checked = []
+
+    def inspect(report, *, packaged, target):
+        assert packaged and report == dict(name=target)
+        checked.append(target)
+
+    monkeypatch.setattr("tools.ci.release_materials.check_measurement", inspect)
     for name in ("Windows-x64", "macOS-arm64", "macOS-x86_64"):
         label = name.split("-x64")[0]
         path = tmp_path / f"RocketFlightSimulator-{label}-v{__version__}.zip"
         path.write_bytes(name.encode())
         folder = tmp_path / ("platform-" + name)
         folder.mkdir()
+        (folder / "chart.json").write_text(json.dumps(dict(name=name)))
         (folder / "launch.json").write_text(
             json.dumps(dict(zip_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
         )
@@ -67,6 +75,11 @@ def test_installers_match_tested_digests_and_checks(tmp_path):
                 )
             )
     check_archives(tmp_path, tmp_path)
+    assert checked == ["Windows-x64", "macOS-arm64", "macOS-x86_64"]
+    (folder / "chart.json").unlink()
+    with pytest.raises(FileNotFoundError):
+        check_archives(tmp_path, tmp_path)
+    (folder / "chart.json").write_text(json.dumps(dict(name=name)))
     path.write_bytes(b"wrong")
     with pytest.raises(ValueError):
         check_archives(tmp_path, tmp_path)

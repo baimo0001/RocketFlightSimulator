@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rocket import __version__
 from tools.ci.bundle_docs import MANUALS, ROOT
+from tools.ci.chart_gate import check_measurement
 
 
 def check_manuals(root=ROOT):
@@ -38,6 +39,8 @@ def check_archives(archives, checks):
             or report["failures"]
         ):
             raise ValueError(f"Unverified release package: {name}")
+        chart = json.loads((folder / "chart.json").read_bytes())
+        check_measurement(chart, packaged=True, target=name)
 
 
 if __name__ == "__main__":
