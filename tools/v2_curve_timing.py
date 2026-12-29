@@ -4,6 +4,7 @@ from contextlib import nullcontext
 import hashlib
 import json
 import platform
+import sys
 import time
 import tkinter as tk
 from pathlib import Path
@@ -20,7 +21,26 @@ def main():
     parser.add_argument('--count',type=int,default=20)
     parser.add_argument('--timeout-s',type=int,default=100,help='Watchdog for the full series, not a latency criterion')
     parser.add_argument('--profile', action='store_true')
-    args=parser.parse_args()
+    measure(parser.parse_args())
+
+
+def _translated():
+    if sys.platform != 'darwin' or platform.machine() != 'x86_64':
+        return False
+    # Rosetta also reports x86_64. A translated timing is diagnostic only.
+    import subprocess
+    value = subprocess.check_output(['/usr/sbin/sysctl', '-in', 'sysctl.proc_translated'])
+    return value.strip() == b'1'
+
+
+def measure(args):
+    # Match app.py for both the source and the frozen benchmark.
+    if sys.platform == 'win32':
+        import ctypes
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
     root=tk.Tk()
     root.attributes('-alpha',0.)
     p=load_project(args.project)
@@ -91,6 +111,8 @@ def main():
         p95={k:float(np.percentile([r[k] for r in warm],95)) if all(k in r for r in warm) else None
              for k in ('preview','primary','chart','including_comparison')}
         report=dict(platform=platform.platform(),python=platform.python_version(),unit='seconds',
+                    system=platform.system(),architecture=platform.machine(),packaged=bool(getattr(sys,'frozen',False)),
+                    translated=_translated(),
                     input_sha256=hashlib.sha256(args.project.read_bytes()).hexdigest(),post_hoc=True,
                     trigger='edit and immediately run',first_trigger_ms=500,warmup='after map',window='Tk mapped, alpha=0',cold=rows[0],
                     warm=warm,p95=p95,missing_preview=sum('preview' not in r for r in warm),
@@ -100,7 +122,8 @@ def main():
             report['profile'] = profile(warm)
             print(report['profile'], flush=True)
         args.output.write_text(json.dumps(report,indent=2)+'\n',encoding='utf-8')
-        print(p95,report['missing_preview'],report['stalls'],report['max_gap_s'],flush=True)
+        if sys.stdout:
+            print(p95,report['missing_preview'],report['stalls'],report['max_gap_s'],flush=True)
         app.dirty=False
         root.after(20,app._close)
 

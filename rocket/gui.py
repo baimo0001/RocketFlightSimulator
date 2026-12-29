@@ -1666,7 +1666,8 @@ class App:
             variable.set(f'{value:.2f} {unit}' if value is not None else '未取得')
         self.popout_button.state(['!disabled'])
         self.replay_button.state(['!disabled'])
-        self._clear_plots()
+        reusable = next((c for c in self.canvases if c.refresh_flight(result)), None)
+        self._clear_plots(reusable)
         self._queue_visible_plot()
         for row in self.event_tree.get_children():
             self.event_tree.delete(row)
@@ -1680,17 +1681,22 @@ class App:
         self.status.set('仿真完成 · '+STATUS_LABELS[flight['status']])
         self.draw_schematic()
 
-    def _clear_plots(self):
+    def _clear_plots(self, reusable=None):
         self._discard_prepared_plots()
         if self.motor_preload_job is not None:
             self.root.after_cancel(self.motor_preload_job)
             self.motor_preload_job = None
         for kind in PLOT_TYPES:
+            if kind == 'flight' and reusable is not None:
+                continue
             for child in self.plot_frames[kind].winfo_children():
                 if child is not self.curve_preview:
                     child.destroy()
         self.canvases.clear()
         self.plots_built.clear()
+        if reusable is not None:
+            self.canvases.append(reusable)
+            self.plots_built.add('flight')
 
     def _queue_visible_plot(self, event=None):
         if self.result and self.plot_job is None:
@@ -1767,6 +1773,10 @@ class App:
         return canvas
 
     def _queue_motor_preload(self, reference):
+        # A resize or a late frame from the previous run can finish while a
+        # new primary calculation is in progress. Keep the new preview visible.
+        if self.busy:
+            return
         self._remove_curve_preview()
         if self.compare_job is not None:
             self.root.after_cancel(self.compare_job)
@@ -1777,7 +1787,8 @@ class App:
 
     def _preload_motor(self, reference):
         self.motor_preload_job = None
-        if reference.closed or not self.result or not reference.get_tk_widget().winfo_ismapped():
+        if (reference.closed or self.busy or self.stale or not self.result
+                or not reference.get_tk_widget().winfo_ismapped()):
             return
         view = reference._view()
         if (reference.render_future is not None or reference.resize_job is not None

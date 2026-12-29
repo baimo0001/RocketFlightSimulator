@@ -1,9 +1,12 @@
 """Profile edit-to-presentation times on either checkout, without changing GUI code."""
 
 import argparse
+import hashlib
+import platform
+import sys
 import json
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, process_time
 from unittest.mock import patch
 
 
@@ -12,22 +15,40 @@ def _measured_primary(project, epoch):
     from rocket.desktop_jobs import _primary
 
     start = perf_counter()
+    cpu = process_time()
     result = _primary(project, epoch)
-    result["_worker_times"] = start, perf_counter()
+    result["_worker_times"] = start, perf_counter(), process_time() - cpu
     return result
 
 
-def measure(count, speed, preset="project", after_preview=False):
+def measure(count, speed, preset="project", after_preview=False, project=None):
     import tkinter as tk
     import numpy as np
     from rocket.gui import App
     from rocket import desktop_jobs
     from rocket.plot_view import PlotRenderer
 
+    if count < 1:
+        raise ValueError("At least one warm measurement required")
+    if sys.platform == "win32":
+        import ctypes
+
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)
+        except (AttributeError, OSError):
+            pass
     root = tk.Tk()
     root.attributes("-alpha", 0.0)
     root.geometry("1220x790+20+20")
-    app = App(root)
+    if project is not None:
+        from rocket.project import load_project
+
+        settings = load_project(project)
+        settings["attitude"]["mode"] = "B"
+        settings["wind"]["speed_m_s"] = speed
+        app = App(root, settings)
+    else:
+        app = App(root)
     app.schedule_warmup()
     rows, state = [], {}
     ready, poll = app._queue_motor_preload, app._poll_comparison
@@ -37,7 +58,9 @@ def measure(count, speed, preset="project", after_preview=False):
     prepare, render = PlotRenderer.prepare, PlotRenderer.render
     if preset != "project":
         app.variables["solver.rtol"].set("1e-7" if preset == "reference" else "1e-5")
-        app.variables["attitude.max_step_s"].set(".01" if preset == "reference" else ".02")
+        app.variables["attitude.max_step_s"].set(
+            ".01" if preset == "reference" else ".02"
+        )
 
     def mark(key):
         if state:
@@ -79,14 +102,17 @@ def measure(count, speed, preset="project", after_preview=False):
 
     def applied(result):
         mark("apply_s")
-        left, right = result.pop("_worker_times")
+        left, right, cpu = result.pop("_worker_times")
         state.update(
             worker_start_s=left - state["start"],
+            worker_cpu_s=cpu,
             compute_done_s=right - state["start"],
             rtol=result["project"]["solver"]["rtol"],
             step_s=result["project"]["attitude"]["max_step_s"],
             calc_path=result["flight"].get("calc_path", "unrecorded"),
-            solver_id=result["flight"].get("solver_id", result["project"]["solver"]["method"]),
+            solver_id=result["flight"].get(
+                "solver_id", result["project"]["solver"]["method"]
+            ),
         )
         apply(result)
         mark("applied_s")
@@ -99,17 +125,18 @@ def measure(count, speed, preset="project", after_preview=False):
         ):
             mark("prepare_s")
             renderer._benchmark = state
+            state["reused"] = renderer.canvas is not None
         result = prepare(renderer)
         if getattr(renderer, "_benchmark", None) is state:
             mark("prepared_s")
+            # render() now prepares lazily. Paint begins after this nested call.
+            mark("render_s")
         return result
 
     def rendered(renderer, view):
-        if getattr(renderer, "_benchmark", None) is state:
-            mark("render_s")
         frame = render(renderer, view)
         if getattr(renderer, "_benchmark", None) is state:
-            state["render_done_s"] = perf_counter() - state["start"]
+            mark("render_done_s")
         return frame
 
     def done():
@@ -155,7 +182,7 @@ def measure(count, speed, preset="project", after_preview=False):
     app._poll_comparison = completed
     app.apply_result = applied
     root.after(1000, start)
-    root.after(120000, close)
+    root.after(max(120, 15 * (count + 1)) * 1000, close)
     with (
         patch.object(desktop_jobs, "_primary", _measured_primary),
         patch.object(desktop_jobs.FlightWorkers, "curves", submit),
@@ -163,7 +190,9 @@ def measure(count, speed, preset="project", after_preview=False):
         patch.object(PlotRenderer, "render", rendered),
     ):
         root.mainloop()
-    if len(rows) != count + 1 or any(r["reason"] or not r["process_pool"] for r in rows):
+    if len(rows) != count + 1 or any(
+        r["reason"] or not r["process_pool"] for r in rows
+    ):
         raise RuntimeError("Incomplete chart or model comparison")
     for row in rows:
         timeline = [
@@ -187,6 +216,12 @@ def measure(count, speed, preset="project", after_preview=False):
         if sorted(timeline) != timeline:
             raise ValueError(("Non-monotone chart timeline", row))
     return dict(
+        phases=summarize(rows[1:]),
+        platform=platform.platform(),
+        python=platform.python_version(),
+        input_sha256=hashlib.sha256(project.read_bytes()).hexdigest()
+        if project is not None
+        else None,
         speed_m_s=speed,
         preset=preset,
         preview="elapsed" if after_preview else "cancelled",
@@ -200,14 +235,54 @@ def measure(count, speed, preset="project", after_preview=False):
     )
 
 
+def summarize(rows):
+    """Per-sample elapsed intervals, never differences of unrelated percentiles."""
+    import numpy as np
+
+    boundaries = (
+        ("submit", "edit", "submit"),
+        ("queue", "submit", "worker_start"),
+        ("compute", "worker_start", "compute_done"),
+        ("transfer", "compute_done", "returned"),
+        ("dispatch", "returned", "apply"),
+        ("apply", "apply", "applied"),
+        ("layout_queue", "applied", "prepare"),
+        ("prepare", "prepare", "prepared"),
+        ("paint", "render", "render_done"),
+        ("present", "render_done", "curve"),
+    )
+    durations = {
+        name: [row[end + "_s"] - row[start + "_s"] for row in rows]
+        for name, start, end in boundaries
+    }
+    durations["worker_cpu"] = [row["worker_cpu_s"] for row in rows]
+    return {
+        name: dict(
+            median_s=float(np.median(values)), p95_s=float(np.percentile(values, 95))
+        )
+        for name, values in durations.items()
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
+    parser.add_argument(
+        "--project",
+        type=Path,
+        help="Use the same input as the loaded release benchmark",
+    )
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--speed", type=float, default=5.0)
-    parser.add_argument("--preset", choices=("project", "reference", "fast"), default="project")
+    parser.add_argument(
+        "--preset", choices=("project", "reference", "fast"), default="project"
+    )
     parser.add_argument("--after-preview", action="store_true")
     args = parser.parse_args()
-    data = measure(args.count, args.speed, args.preset, args.after_preview)
-    args.output.write_text(json.dumps(data, indent=2, allow_nan=False))
+    data = measure(
+        args.count, args.speed, args.preset, args.after_preview, args.project
+    )
+    args.output.parent.mkdir(exist_ok=True, parents=True)
+    with args.output.open("x", encoding="utf-8") as stream:
+        json.dump(data, stream, indent=2, allow_nan=False)
     print(data["curve_p95_s"], data["sensitivity_p95_s"], data["curve_first"])

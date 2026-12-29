@@ -138,6 +138,94 @@ class UiPerformanceTests(unittest.TestCase):
         self.assertTrue(popup.closed)
         self.assertTrue(source.toolbar._buttons['Home'].cget('image'))
 
+    def test_idle_flight_reuses_both_figures_and_clears_the_previous_zoom(self):
+        from rocket.plot_view import PlotRenderer, PlotView
+
+        app = self.app
+        app.show_page('结果')
+        app.apply_result(run_project(app.get_project(), compare_models=False))
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented)
+        canvas = app.canvases[0]
+        left = canvas.figure.axes[0]
+        line = canvas.plot_renderer.canvas.figure.axes[0].lines[0]
+        canvas.toolbar.push_current()
+        left.set_xlim(1., 3.)
+        canvas.toolbar.push_current()
+        canvas.draw()
+        self.wait_for(lambda: canvas.presented.limits[0]['xlim'] == (1., 3.))
+        project = app.get_project()
+        project['body']['drag_coefficient'] = .83
+        project['solver']['output_step_s'] = .005
+        changed = run_project(project, compare_models=False)
+        app.apply_result(changed)
+        self.assertIs(app.canvases[0], canvas)
+        self.assertIsNone(canvas.presented)
+        self.assertEqual(str(canvas.toolbar._buttons['Save'].cget('state')), 'disabled')
+        self.wait_for(lambda: canvas.presented)
+        self.assertIs(canvas.figure.axes[0], left)
+        self.assertIs(canvas.plot_renderer.canvas.figure.axes[0].lines[0], line)
+        self.assertEqual(str(canvas.toolbar._buttons['Back'].cget('state')), 'disabled')
+        self.assertEqual(str(canvas.toolbar._buttons['Save'].cget('state')), 'normal')
+        self.assertEqual(list(line.get_ydata()), [r['altitude_m'] for r in changed['flight']['samples']])
+        current = canvas.presented
+        image, _, expected = PlotRenderer(changed, 'flight_combined').render(
+            PlotView(current.width, current.height, current.dpi, ()))
+        self.assertTrue(canvas.plot_renderer.canvas.buffer_rgba().tobytes() == image.tobytes())
+        # Tk owns navigation. The Agg worker receives explicit view limits.
+        for updated, fresh in zip(canvas.figure.axes, expected.axes, strict=True):
+            self.assertEqual(updated._get_view(), fresh._get_view())
+        for figure in (canvas.figure, canvas.plot_renderer.canvas.figure):
+            for updated, fresh in zip(figure.axes, expected.axes, strict=True):
+                self.assertEqual(updated.get_xlim(), fresh.get_xlim())
+                self.assertEqual(updated.get_ylim(), fresh.get_ylim())
+                for actual, reference in zip(updated.lines, fresh.lines, strict=True):
+                    self.assertEqual(list(actual.get_xdata()), list(reference.get_xdata()))
+                    self.assertEqual(list(actual.get_ydata()), list(reference.get_ydata()))
+
+    def test_late_frame_keeps_the_next_flight_preview_visible(self):
+        app = self.app
+        app.show_page('结果')
+        result = run_project(app.get_project(), compare_models=False)
+        app.apply_result(result)
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented)
+        app.busy = True
+        try:
+            app._show_curve_preview([(0., 0.), (1., 2.), (3., 0.)])
+            app._queue_motor_preload(app.canvases[0])
+            self.assertIsNotNone(app.curve_preview)
+            self.assertTrue(app.curve_preview.winfo_ismapped())
+        finally:
+            app.busy = False
+        app.apply_result(result)
+        self.wait_for(lambda: app.curve_preview is None)
+
+    def test_marker_count_and_inflight_updates_require_a_fresh_chart(self):
+        app = self.app
+        app.show_page('结果')
+        result = run_project(app.get_project(), compare_models=False)
+        app.apply_result(result)
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented)
+        previous = app.canvases[0]
+        previous.toolbar.pan()
+        self.assertFalse(previous.refresh_flight(result))
+        previous.toolbar.pan()
+        previous.toolbar.zoom()
+        self.assertFalse(previous.refresh_flight(result))
+        previous.toolbar.zoom()
+        with patch.object(previous, 'save_future', object()):
+            self.assertFalse(previous.refresh_flight(result))
+        with patch.object(previous, 'render_future', object()):
+            self.assertFalse(previous.refresh_flight(result))
+        flight = result['flight']
+        dense = dict(flight, samples=[flight['samples'][0]] * 25_001)
+        self.assertFalse(previous.refresh_flight(dict(result, flight=dense)))
+        events = [e for e in flight['events'] if e['event'] != 'deployment']
+        app.apply_result(dict(result, flight=dict(flight, events=events)))
+        self.assertTrue(previous.closed)
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented)
+        self.assertIsNot(app.canvases[0], previous)
+        self.assertEqual(len(app.canvases[0].figure.axes[0].lines), 7)
+
     def test_short_charts_keep_data_and_restore_stacked_axes_when_enlarged(self):
         from rocket.plot_view import PlotRenderer, PlotView
 

@@ -44,6 +44,7 @@ MANUALS = {
     "docs/ORK_IMPORT.md",
     "docs/THREE_DIMENSIONAL_FLIGHT.md",
     "docs/UI.md",
+    "docs/V41_CHARTS.md",
     "docs/V2_DISTRIBUTION.md",
     "docs/V2_MODELS.md",
     "docs/VALIDITY.md",

@@ -41,6 +41,7 @@ def main():
     parser.add_argument('--project', type=Path, help='载入 JSON 项目')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--check-card', type=Path, metavar='JSON', help='离线校验 T0/T1/T2 数据卡')
+    mode.add_argument('--chart-check', type=Path, help=argparse.SUPPRESS)
     mode.add_argument('--platform-check', action='store_true', help='离线复算 100 组标准工况并核对平台差异')
     parser.add_argument('--check-output', type=Path, help='平台自检结果另存为新 JSON 文件')
     mode.add_argument('--run', action='store_true', help='无界面竖直飞行计算')
@@ -116,6 +117,12 @@ def main():
             return 1
         if sys.stdout:
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    if args.chart_check:
+        if not args.project:
+            parser.error('--chart-check requires a benchmark --project')
+        from tools.v2_load_timing import main as chart_check
+        chart_check(args.project, args.chart_check, 20, in_process=True)
         return 0
     if args.platform_check:
         from rocket.platform_check import main as platform_check

@@ -377,6 +377,10 @@ def _thrust_plot(fig, flight):
     axis.grid(alpha=.2)
 
 
+def flight_markers(flight):
+    return [e for e in flight['events'] if e['event'] in ('burnout', 'apogee', 'deployment', 'landing')]
+
+
 def make_figure(result, kind='flight'):
     if kind == 'wind_scan':
         from .wind_scan import make_scan_figure
@@ -460,10 +464,9 @@ def make_figure(result, kind='flight'):
         ax.set(xlabel='时间 / s',ylabel='高度 / m');right.set_ylabel('竖直速度 / m/s')
         ax.grid(alpha=.25,linestyle='--');lines=line1+line2
         ax.legend(lines,[x.get_label() for x in lines],loc='upper right',fontsize=10)
-        for event in flight['events']:
-            if event['event'] in ['burnout','apogee','deployment','landing']:
-                ax.plot(event['time_s'],event['altitude_m'],'o',markersize=4,color='#b8802c')
-                ax.axvline(event['time_s'],alpha=.18,color='#b8802c',linestyle='--')
+        for event in flight_markers(flight):
+            ax.plot(event['time_s'],event['altitude_m'],'o',markersize=4,color='#b8802c')
+            ax.axvline(event['time_s'],alpha=.18,color='#b8802c',linestyle='--')
     elif kind == 'flight':
         fields = [('altitude_m','高度 / m'), ('velocity_m_s','速度 / m/s'),
                   ('acceleration_m_s2','加速度 / m/s²'), ('dynamic_pressure_pa','动压 / Pa')]

@@ -12,6 +12,7 @@ import time
 import zipfile
 
 from tools.v2_startup_series import boot_time, measure
+from tools.ci.chart_gate import FIXTURE, check_measurement
 
 
 def verify(command, target):
@@ -74,6 +75,10 @@ def run(archive,out):
             reports.append(result)
         if reports[0]!=reports[1]:
             raise ValueError('Packaged self-check did not reproduce exactly')
+        # Timings vary by design. Leave the two numerical fingerprints untouched.
+        chart=(out/'chart.json').resolve()
+        subprocess.run([binary,'--chart-check',chart,'--project',FIXTURE], check=True, timeout=540)
+        check_measurement(json.loads(chart.read_bytes()), packaged=True)
 
 
 if __name__=='__main__':

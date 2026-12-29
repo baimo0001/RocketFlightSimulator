@@ -38,7 +38,7 @@ def background(path,start,stop,events,timeout,lower=False):
     events.put(dict(flights=n,cpu_s=time.process_time()-first,wall_s=time.monotonic()-wall))
 
 
-def main(project,out,count,workers=None,lower=False,profile=False):
+def main(project,out,count,workers=None,lower=False,profile=False,*,in_process=False):
     cpus=os.cpu_count() or 1
     n=max(1,min(6,round(.625*cpus)))
     if workers is not None:
@@ -62,8 +62,13 @@ def main(project,out,count,workers=None,lower=False,profile=False):
             if events.get(timeout=75)!='ready':
                 raise RuntimeError('Background worker failed to initialize')
         start.set()
-        subprocess.run([sys.executable,'-m','tools.v2_curve_timing',str(project),str(out),
-                        '--count',str(count),'--timeout-s',str(timeout),*(['--profile'] if profile else [])],check=True,timeout=timeout+30)
+        if in_process:
+            # A frozen executable cannot import a module with python -m.
+            from tools.v2_curve_timing import measure
+            measure(argparse.Namespace(project=project,output=out,count=count,timeout_s=timeout,profile=profile))
+        else:
+            subprocess.run([sys.executable,'-m','tools.v2_curve_timing',str(project),str(out),
+                            '--count',str(count),'--timeout-s',str(timeout),*(['--profile'] if profile else [])],check=True,timeout=timeout+30)
         stop.set()
         stats=[events.get(timeout=30) for _ in workers]
     finally:
@@ -80,8 +85,9 @@ def main(project,out,count,workers=None,lower=False,profile=False):
     rec.update(logical_cpus=cpus,background=stats,below_normal=lower,
                measured_fraction=sum(x['cpu_s']/x['wall_s'] for x in stats)/cpus)
     out.write_text(json.dumps(rec,indent=2)+'\n',encoding='utf8')
-    print(json.dumps({k:rec[k] for k in ('platform','logical_cpus','measured_fraction','cold',
-          'p95','missing_preview','stalls','max_gap_s')}),flush=True)
+    if sys.stdout:
+        print(json.dumps({k:rec[k] for k in ('platform','logical_cpus','measured_fraction','cold',
+              'p95','missing_preview','stalls','max_gap_s')}),flush=True)
 
 
 if __name__=='__main__':

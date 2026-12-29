@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from PIL import Image, ImageTk
 
 from . import ui_style as ui
-from .report import make_figure
+from .report import flight_markers, make_figure
 
 
 log = logging.getLogger(__name__)
@@ -121,6 +121,27 @@ class PlotView:
     limits: tuple
 
 
+def _update_flight(figure, result):
+    """Refresh one owner's artists from full-resolution samples, including marker times."""
+    flight = result['flight']
+    samples = flight['samples']
+    left, right = figure.axes
+    times = [r['time_s'] for r in samples]
+    left.lines[0].set_data(times, [r['altitude_m'] for r in samples])
+    right.lines[0].set_data(times, [r['velocity_m_s'] for r in samples])
+    for i, event in enumerate(flight_markers(flight)):
+        t = event['time_s']
+        left.lines[1+2*i].set_data([t], [event['altitude_m']])
+        left.lines[2+2*i].set_xdata([t, t])
+    for axis in (left, right):
+        if figure.get_constrained_layout():
+            # Short panes use an iterative layout. Start it from the original
+            # subplot, so the previous zoom cannot shift the next frame.
+            axis._set_position(axis.get_subplotspec().get_position(figure))
+        axis.relim()
+        axis.autoscale(enable=True)
+
+
 class PlotRenderer:
     """Keep the Agg figure and its renderer on the drawing worker."""
 
@@ -136,7 +157,9 @@ class PlotRenderer:
             figure = make_figure(self.result, self.kind)
             ui.style_plot(figure)
             self.canvas = FigureCanvasAgg(figure)
-            self.result = None
+        elif self.result is not None:
+            _update_flight(self.canvas.figure, self.result)
+        self.result = None
 
     def _prepare(self, view):
         self.prepare()
@@ -226,6 +249,31 @@ class PlotCanvas(FigureCanvasTkAgg):
         self.loading = widget.create_text(0, 0, text='正在生成曲线…', fill=ui.theme.MUTED)
         widget.bind('<Map>', self.resize, add='+')
         self.mpl_connect('close_event', self._close_plot)
+
+    def refresh_flight(self, result):
+        """Reuse an idle chart only. Active pan, zoom, save or render keeps its own result."""
+        widget = self.get_tk_widget()
+        if (self.closed or self.plot_renderer.kind != 'flight_combined'
+                or not widget.winfo_ismapped() or self.presented is None
+                or self.render_future is not None or self.save_future is not None
+                or self.resize_job is not None or self.toolbar.mode
+                # Avoid a long synchronous relim() in Tk. Dense curves use the
+                # original all-worker construction path, never fewer samples.
+                or len(result['flight']['samples']) > 25_000
+                or len(self.figure.axes[0].lines) != 1+2*len(flight_markers(result['flight']))):
+            return False
+        # These are the toolbar's private axes, never the worker's Agg figure.
+        _update_flight(self.figure, result)
+        self.toolbar.update()
+        self.toolbar.set_message('')
+        self.toolbar.disable_tools()
+        widget.itemconfigure(self._tkcanvas_image_region, image='')
+        self.loading = widget.create_text(widget.winfo_width()/2, widget.winfo_height()/2,
+                                          text='正在更新曲线…', fill=ui.theme.MUTED)
+        self.presented = self.request = None
+        self.plot_renderer.result = result
+        self.draw_idle()
+        return True
 
     def use_prepared(self, prepared):
         """Transfer ownership of an idle render, including its navigation axes."""
@@ -399,6 +447,10 @@ class ChineseToolbar(NavigationToolbar2Tk):
     def set_message(self, message):
         message=str(message).replace('pan/zoom','平移视图').replace('zoom rect','框选缩放')
         super().set_message(message)
+
+    def disable_tools(self):
+        for button in self._buttons.values():
+            button.configure(state='disabled')
 
     def enable_tools(self):
         for button in self._buttons.values():
