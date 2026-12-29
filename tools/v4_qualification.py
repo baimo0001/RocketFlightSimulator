@@ -29,7 +29,7 @@ from rocket.project import load_project
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / 'examples/山谷两级与六自由度.json'
-PROTOCOL = 'v4.6dof.3'
+PROTOCOL = 'v4.6dof.4'
 COUNT = 1000
 SEED = (4, 20261227)
 FAMILIES = (
@@ -301,6 +301,7 @@ def _track(p, key, part, separation, ground):
             stages = {s['stage'] for s in part['samples']}
             require(stages == set(range(1, len(p['boosters'])+2)), 'incomplete stage samples')
     return dict(**state, status=part['status'], solver=part['solver_id'], dof=info['degrees_of_freedom'],
+                calc_path=part['calc_path'],
                 peak_m=info.get('primary_apogee_m', info['apogee_m']),
                 peak_s=info.get('primary_apogee_time_s', info['apogee_time_s']),
                 deployment_s=info['deployment_time_s'], burnout_s=None if primary else info['burnout_time_s'],
@@ -615,6 +616,14 @@ def expected_inputs(count):
     return ids
 
 
+def require_compiled(row):
+    for snapshot in (row, row.get('reference')):
+        if snapshot is None:
+            continue
+        for key, part in snapshot['sections'].items():
+            require(part.get('calc_path') == 'compiled', f'{key}: expected compiled six-DOF equations')
+
+
 def capture(output, count=COUNT, workers=3, native=None):
     require(1 <= count <= COUNT and workers > 0, f'choose 1–{COUNT} cases and positive workers')
     info = environment()
@@ -641,6 +650,8 @@ def capture(output, count=COUNT, workers=3, native=None):
         with ProcessPoolExecutor(workers) as pool:
             for case, row in zip(cases, pool.map(run, range(count)), strict=True):
                 require(all(row.get(k) == value for k, value in case.items()), 'different worker inputs')
+                if native and not row['errors']:
+                    require_compiled(row)
                 line = encode(row)+b'\n'
                 report.write(line)
                 checksum.update(line)

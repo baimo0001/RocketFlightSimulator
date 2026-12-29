@@ -176,3 +176,12 @@ def test_actions_revision_and_attempt_must_be_real(monkeypatch):
     monkeypatch.delenv('GITHUB_RUN_ATTEMPT')
     with pytest.raises(ValueError, match='attempt'):
         q.batch_identity(True)
+
+
+def test_release_gate_rejects_python_fallback_on_any_track():
+    row = dict(sections=dict(primary=dict(calc_path='compiled')))
+    row['reference'] = copy.deepcopy(row)
+    q.require_compiled(row)
+    row['reference']['sections']['booster_1'] = dict(calc_path='python')
+    with pytest.raises(ValueError, match='booster_1'):
+        q.require_compiled(row)

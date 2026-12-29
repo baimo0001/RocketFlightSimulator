@@ -126,6 +126,9 @@ def qualify(folder):
               'wrong stratified reference cohort')
     records = {name: read(folder / ('v4-' + name) / 'qualification.jsonl') for name in q.PLATFORMS}
     report = compare(records, ids, batch, manifest)
+    for _, rows, _ in records.values():
+        for row in rows:
+            q.require_compiled(row)
     q.require(q.source_manifest() == manifest and q.batch_identity(ci=True) == batch, 'source changed')
     return report
 
