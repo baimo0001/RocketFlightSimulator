@@ -63,3 +63,14 @@ def test_refuses_unknown_and_alternative_models_and_bad_quaternions():
     d.reference_damping = False
     d.mode = "A"
     assert accelerator.bind_rigid(d) is None
+
+
+@native
+def test_every_published_field_matches_the_python_reference(monkeypatch):
+    p = cases()["single"]
+    native = integrate_flight(p, build_motor(p))
+    monkeypatch.setenv("NEBULA_PURE_PYTHON", "1")
+    reference = integrate_flight(p, build_motor(p))
+    assert len(native["samples"]) == len(reference["samples"])
+    for a, b in zip(native["samples"], reference["samples"], strict=True):
+        assert a == pytest.approx(b, rel=1.0e-10, abs=1.0e-10)

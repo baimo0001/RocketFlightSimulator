@@ -8,6 +8,8 @@ from math import hypot, sumprod, radians, tan
 import numpy as np
 
 from .mass import MassState
+from .atmosphere import AirState
+from .environment import flow_numbers
 from .project import ProjectError
 from .aerodynamics import AeroCoefficients
 
@@ -43,7 +45,7 @@ cdef inline tuple derivative(const double[:] s, double ax, double ay, double az,
 
 
 cdef struct Air:
-    double density, gravity, temperature, east, north
+    double density, gravity, temperature, pressure, east, north
 
 
 cdef class Atmosphere:
@@ -79,7 +81,7 @@ cdef class Atmosphere:
         cdef Air a
         if h>11000.:
             pressure*=exp(-9.80665*(h-11000.)/(287.05287*temp))
-        a.temperature=temp
+        a.temperature,a.pressure=temp,pressure
         a.density=pressure/(287.05287*temp)*self.density_factor
         a.gravity=9.80665
         if self.variable:
@@ -101,7 +103,7 @@ cdef class RigidPoint:
     cdef Recovery recovery
     cdef MotorTable motor
     cdef dict deployments
-    cdef object coefficients, stage, components
+    cdef object coefficients, stage, components, dynamics
     cdef double scale,area,nozzle,damp,jet,diameter,tilt_x,tilt_y,offset_x,offset_y
     cdef double fx,fy,fz,dry_z,fuel_r2,mass_factor,spin,roll_damping
     cdef double removed,removed_center,removed_inertia,released_z
@@ -110,6 +112,7 @@ cdef class RigidPoint:
     cdef double ignition, cutoff, shift
 
     def __init__(self,d,staged=False,terminal=False):
+        self.dynamics=d
         self.env=Atmosphere(d.models,d.p['launch']['altitude_m'])
         self.angular=Angular(d)
         self.drag=Drag(d.aero)
@@ -216,7 +219,7 @@ cdef class RigidPoint:
                     natural_frequency=frequency,damping_ratio=ratio,
                     frequency_adjacent_discontinuity=False)
 
-    def point(self,double t,const double[:] s,bint summary=False):
+    def point(self,double t,const double[:] s,bint summary=False,bint sample=False):
         if s.shape[0]!=13:
             raise ValueError('Expected 13 rigid-body state elements')
         cdef Basis r=axes(s[6],s[7],s[8],s[9])
@@ -252,6 +255,7 @@ cdef class RigidPoint:
         cdef double fe,fn,fu,axial,normal,drag,torque,lx,ly,lz,me,mn,mu
         cdef double l=0.,m=0.,n=0.,spin=0.,roll
         if deployed:
+            load.axial,load.cn,load.pitch=cd,0.,0.
             drag=-.5*air.density*(self.scale*cd*self.area+chute)*speed
             fe,fn,fu=drag*x,drag*y,drag*z
         else:
@@ -272,8 +276,29 @@ cdef class RigidPoint:
             m=sumprod((r.ye,r.yn,r.yu),moments)
             n=sumprod((a,b,c),moments)
         roll=qa*self.diameter*(spin-self.roll_damping*s[12]*self.diameter/(2.*max(speed,1.e-9)))
-        return derivative(s,(tx+fe)/body.mass,(ty+fn)/body.mass,(tz+fu)/body.mass-air.gravity,
-                          l-damping*s[10],m-damping*s[11],n+roll,body.ix,body.iy,body.iz)
+        l,m,n=l-damping*s[10],m-damping*s[11],n+roll
+        rates=derivative(s,(tx+fe)/body.mass,(ty+fn)/body.mass,(tz+fu)/body.mass-air.gravity,
+                         l,m,n,body.ix,body.iy,body.iz)
+        if not sample:
+            return rates
+
+        # Only published samples need the Python drag decomposition, sensor
+        # fields and pressure traces. Reuse the same forces and frame as RHS.
+        d=self.dynamics
+        frame=((r.xe,r.xn,r.xu),(r.ye,r.yn,r.yu),(a,b,c))
+        omega=(s[10],s[11],s[12])
+        enu=(sumprod((r.xe,r.ye,a),omega),sumprod((r.xn,r.yn,b),omega),sumprod((r.xu,r.yu,c),omega))
+        rigid=d.rigid.sample((s[6],s[7],s[8],s[9]),omega,(body.ix,body.iy,body.iz),
+                             (l,m,n),rates,frame,air.gravity)
+        state=AirState(air.density,air.pressure,air.temperature,sqrt(1.4*287.05287*air.temperature))
+        _,reynolds=flow_numbers(state,speed,d.p['body']['length_m'])
+        coeff=d._coefficients(mach,reynolds,alpha,body.thrust)
+        _,remaining,pressure=d.motor.at(t)
+        return dict(rigid=rigid,air=state,q=q,mach=mach,reynolds=reynolds,coefficients=coeff,
+                    mass=MassState(body.mass,body.cg,body.inertia,body.flow),thrust=body.thrust,
+                    pressure=pressure,remaining=remaining,cda=chute,alpha=alpha,axis=frame[2],omega=enu,
+                    derivative=rates,drag_vertical=fu,signed_axial=load.axial,cn=load.cn,
+                    normal_force_n=qa*load.cn,pitch_moment_nm=qa*load.pitch)
 
 
 include "_section.pxi"

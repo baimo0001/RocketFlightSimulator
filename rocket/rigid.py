@@ -95,6 +95,16 @@ class RigidBody:
         moments = (l-damping*a, m-damping*b, n+roll)
         return qdot(q, omega)+euler_rates(omega, moments, inertia), moments
 
+    def sample(self, q, omega, inertia, moments, derivative, axes, gravity):
+        # An ideal accelerometer at the CG reads a - g, in body axes.
+        ax, ay, az = derivative[3:6]
+        force = (ax, ay, az+gravity)
+        fx, fy, fz = (math.sumprod(axis, force) for axis in axes)
+        row = self.fields(q, omega, inertia, moments, derivative[10:])
+        row.update(acceleration_east_m_s2=ax, acceleration_north_m_s2=ay,
+                   specific_force_x_m_s2=fx, specific_force_y_m_s2=fy, specific_force_z_m_s2=fz)
+        return row
+
     @staticmethod
     def fields(q, omega, inertia, moments, angular_acceleration):
         w, x, y, z = normalized(q)

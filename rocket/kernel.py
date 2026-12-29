@@ -1008,7 +1008,10 @@ class _Flight:
                     value = value.copy()
                     value[12] = math.radians(self.p['rigid_body'].get('spin_deg_s', 0.))
                 model_time = self.attached_time(float(ti))
-                d = self.dynamics.evaluate(model_time, value, guided, True)
+                if self.rigid and self.fast and not guided:
+                    d = self.fast(model_time, value, sample=True)
+                else:
+                    d = self.dynamics.evaluate(model_time, value, guided, True)
                 estimate = d["coefficients"].drag
                 mass = d["mass"]
                 row = dict(

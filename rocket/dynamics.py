@@ -219,13 +219,7 @@ class FlightDynamics:
                     rotation.damping_nms_rad, q*self.area, speed, inertia, deployed)
             derivative=derivative[:6]+rates
             if details:
-                extra['rigid'] = self.rigid.fields(quaternion, omega, inertia, moments, rates[4:])
-                # An ideal accelerometer at the CG reads a - g, in body axes.
-                force = (ax, ay, az+gravity)
-                fx, fy, fz = (math.sumprod(axis, force) for axis in axes)
-                extra['rigid'].update(acceleration_east_m_s2=ax, acceleration_north_m_s2=ay,
-                                      specific_force_x_m_s2=fx, specific_force_y_m_s2=fy,
-                                      specific_force_z_m_s2=fz)
+                extra['rigid'] = self.rigid.sample(quaternion, omega, inertia, moments, derivative, axes, gravity)
         if not details:return derivative
         return dict(**extra,air=air,speed=speed,q=q,mach=mach,reynolds=reynolds,coefficients=coeff,mass=mass,
             thrust=thrust,pressure=pressure,remaining=remaining,cda=chute,alpha=alpha,axis=(ae,an,au),

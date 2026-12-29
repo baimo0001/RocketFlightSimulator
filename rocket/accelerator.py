@@ -67,7 +67,7 @@ def bind_rigid(dynamics, custom=False):
         phases = [_rigid.RigidPoint(d, staged=True, terminal=(d is dynamics.phases[-1])).point
                   for d in dynamics.phases]
         index = dynamics.motor.index
-        return lambda t, y, summary=False: phases[index(t)](t, y, summary)
+        return lambda t, y, summary=False, sample=False: phases[index(t)](t, y, summary, sample)
     if (type(dynamics) is FlightDynamics and type(dynamics.motor) is Motor
             and dynamics.models.mass is None and _supported_rigid(dynamics)):
         return _rigid.RigidPoint(dynamics).point
