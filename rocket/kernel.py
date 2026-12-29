@@ -211,7 +211,8 @@ class _Flight:
             self.q = dict(self.q, method="LSODA")
             self.warnings.append("固定网格仅支持当前编译版标准 B 内置模型，本次回退 LSODA。")
         if self.rigid or self.staged or self.terrain:
-            self.warnings.append("4.0 扩展模型用于数值研究，未通过独立实飞验证。")
+            prefix = "六自由度" if self.rigid else "4.0 扩展"
+            self.warnings.append(prefix+"模型用于数值研究，未通过独立实飞验证。")
         self.start = self.dynamics.evaluate(0.0, self.state, True, True)
         # All six-DOF output uses the initial loaded CG as zero. A supplied
         # free-flight state is already in the caller's reference frame.

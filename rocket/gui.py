@@ -297,7 +297,8 @@ class App:
         bar.add_cascade(label='查看',menu=view)
         simulation = tk.Menu(bar,tearoff=False)
         for label,command in [('检查参数',self.check),('运行仿真',self.run),('取消计算',self.cancel.set),
-                              ('实飞标定…',self.open_calibration),('落点散布…',self.open_dispersion)]:
+                              ('实飞标定…',self.open_calibration),('飞控日志核对…',self.compare_flight_log),
+                              ('落点散布…',self.open_dispersion)]:
             simulation.add_command(label=label,command=command)
         bar.add_cascade(label='仿真',menu=simulation)
         simulation.add_separator()
@@ -397,6 +398,29 @@ class App:
             self.analysis_windows.append(window)
             return window
         return self._guard(edit)
+
+    def compare_flight_log(self):
+        if self.busy or self.export_future is not None or self.compare_stop is not None:
+            self.status.set('请等待当前计算或导出完成后再核对飞控记录。')
+            return
+        if not self.result or self.stale or 'rigid_body' not in self.result['project']:
+            messagebox.showinfo('飞控日志核对', '请先启用六自由度并运行一次仿真。日志采用机体 +Z 向前，角速度 rad/s，比力 m/s²。',
+                                parent=self.root)
+            return
+        source = filedialog.askopenfilename(parent=self.root, title='选择主段飞控日志（+Z 指向箭头）',
+                                            filetypes=[('飞控 CSV', '*.csv')])
+        if not source:
+            return
+        folder = filedialog.askdirectory(parent=self.root, title='选择核对报告位置（将新建子目录）')
+        if folder:
+            from datetime import datetime
+            from .flight_log import attach_log
+            target = Path(folder)/('飞控核对_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
+            self.export_button.state(['disabled'])
+            self.status.set('正在对齐飞控记录并生成对照报告…')
+            result = self.result
+            self.export_future = self.render_executor.submit(lambda: export_report(attach_log(result, source), target))
+            self._queue_poll()
 
     def open_calibration(self):
         if self.calibration_window is None:

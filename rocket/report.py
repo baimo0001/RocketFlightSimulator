@@ -710,6 +710,9 @@ def export_report(result, directory):
     for key in ('stage_history', 'separation_checks'):
         if flight.get(key):
             tables.append((key+'.csv', flight[key]))
+    if log := result.get('flight_log'):
+        if log['aligned']:
+            tables.append(('flight_log.csv', log['aligned']))
     if frames := flight.get('sensor_samples'):
         tables.append(('sensor.csv', frames))
     for filename, rows in tables:
@@ -767,6 +770,9 @@ def export_report(result, directory):
         FigureCanvasAgg(fig)
         fig.savefig(d/f'{kind}.png', dpi=150)
         fig.clear()
+    if log:
+        from .flight_log_report import render
+        extra_html = render(log, d, _figure_class()) + extra_html
     replay_link = ''
     if advanced:
         from .replay import export_replay

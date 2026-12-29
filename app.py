@@ -84,6 +84,7 @@ def main():
     parser.add_argument('--seed', type=int, help='蒙特卡洛随机种子')
     parser.add_argument('--workers', type=int, help='并行进程数，0为自动')
     parser.add_argument('--mc-config', type=Path, help='落点散布设置 JSON 或先前的 result.json')
+    parser.add_argument('--flight-log', type=Path, help='六自由度主段飞控 CSV 对照（与 --run 配合）')
     parser.add_argument('--export', type=Path, help='报告输出目录（与 --run 或 --monte-carlo 配合）')
     parser.add_argument('--demo', action='store_true', help='使用演示项目')
     parser.add_argument('--smoke-test', type=Path, help=argparse.SUPPRESS)
@@ -95,6 +96,8 @@ def main():
         parser.error('--correct-raw-accel 需要和 --calibrate-port 一起使用')
     if args.port_events and not args.calibrate_port:
         parser.error('--port-events 需要和 --calibrate-port 一起使用')
+    if args.flight_log and not args.run:
+        parser.error('--flight-log 只适用于 --run')
     if args.calibrate_port and not (args.project or args.import_ork):
         parser.error('首飞标定需要提供首飞工程 --project 或 --import-ork')
     if args.compare_variants and (args.monte_carlo is None or args.trials_jsonl):
@@ -277,10 +280,16 @@ def main():
         if args.run:
             from rocket.pipeline import run_project
             result = run_project(p)
+            if args.flight_log:
+                from rocket.flight_log import attach_log
+                result = attach_log(result, args.flight_log)
             if args.export:
                 from rocket.report import export_report
                 export_report(result, args.export)
-            output = json.dumps(result['flight']['summary'], ensure_ascii=False, indent=2)
+            summary = result['flight']['summary']
+            if args.flight_log:
+                summary = dict(summary, flight_log={k:v for k,v in result['flight_log'].items() if k!='aligned'})
+            output = json.dumps(summary, ensure_ascii=False, indent=2, allow_nan=False)
             if sys.stdout:
                 print(output)
             return 0
