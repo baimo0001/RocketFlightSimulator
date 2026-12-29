@@ -39,6 +39,7 @@ MANUALS = {
     "docs/CALIBRATION.md",
     "docs/CONFIGURATIONS.md",
     "docs/FLIGHT_CARD.md",
+    "docs/FLIGHT_LOG.md",
     "docs/MONTE_CARLO.md",
     "docs/ORK_IMPORT.md",
     "docs/THREE_DIMENSIONAL_FLIGHT.md",
