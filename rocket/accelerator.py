@@ -64,7 +64,8 @@ def bind_rigid(dynamics, custom=False):
     if type(dynamics) is StagedDynamics:
         if not all(_supported_rigid(d) for d in dynamics.phases):
             return None
-        phases = [_rigid.RigidPoint(d, staged=True).point for d in dynamics.phases]
+        phases = [_rigid.RigidPoint(d, staged=True, terminal=(d is dynamics.phases[-1])).point
+                  for d in dynamics.phases]
         index = dynamics.motor.index
         return lambda t, y, summary=False: phases[index(t)](t, y, summary)
     if (type(dynamics) is FlightDynamics and type(dynamics.motor) is Motor

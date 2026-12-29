@@ -1,4 +1,5 @@
 """Local ENU raster, node heights relative to the launch pad. No network access."""
+from bisect import bisect_right
 import csv
 import math
 from pathlib import Path
@@ -31,7 +32,6 @@ class Terrain:
 
     def height(self, east, north):
         # Clamp only for provisional RHS evaluations. The edge is a terminal event.
-        from bisect import bisect_right
         x, y = self.x, self.y
         e, n = min(x[-1], max(x[0], east)), min(y[-1], max(y[0], north))
         i = min(len(x)-2, bisect_right(x, e)-1)

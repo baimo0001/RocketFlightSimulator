@@ -16,6 +16,10 @@ class SectionFlight:
     def __init__(self, run, name, index=None):
         self.run, self.name = run, name
         self.loads = SectionLoads(run, name, index)
+        self.fast = None
+        if run.rigid and run.fast is not None:
+            from ._rigid import SectionPoint
+            self.fast = SectionPoint(self.loads).point
         r = run.p['recovery']
         cfg = self.loads.stage or {}
         self.trigger = cfg.get('recovery_trigger', 'none' if name == 'payload' else 'separation')
@@ -111,8 +115,10 @@ class SectionFlight:
         peak.terminal = not powered
         active = self.t >= self.deploy
 
+        evaluate = self.fast or self.loads.evaluate
+
         def rhs(t, y):
-            return self.loads.evaluate(t, y, self.cda(t) if active else 0.)
+            return evaluate(t, y, self.cda(t) if active else 0.)
 
         step = q['max_step_s']
         if getattr(self.loads.wind, 'gusts', ()):
@@ -249,6 +255,7 @@ class SectionFlight:
                    opening_load_estimate_n=self.opening)
         if self.run.rigid:
             out['launch_cg_height_m'] = self.launch_cg_height
+            out['calc_path'] = 'compiled' if self.fast and self.nfev else 'python'
         if self.status == 'landed':
             speed = math.hypot(*y[3:6])
             if stop == self.start:

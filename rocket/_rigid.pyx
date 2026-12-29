@@ -106,16 +106,24 @@ cdef class RigidPoint:
     cdef double fx,fy,fz,dry_z,fuel_r2,mass_factor,spin,roll_damping
     cdef double removed,removed_center,removed_inertia,released_z
 
-    def __init__(self,d,staged=False):
+    cdef bint terminal
+    cdef double ignition, cutoff, shift
+
+    def __init__(self,d,staged=False,terminal=False):
         self.env=Atmosphere(d.models,d.p['launch']['altitude_m'])
         self.angular=Angular(d)
         self.drag=Drag(d.aero)
         self.recovery=Recovery(d)
         self.deployments=d.deployments
-        if staged:
+        if staged and not terminal:
             self.stage=d
         else:
-            self.motor=MotorTable(d)
+            self.motor=MotorTable(d,terminal)
+            self.terminal=terminal
+            if terminal:
+                self.ignition=d.motor.starts[-1]
+                self.cutoff=d.motor.stops[-1]
+                self.shift=d.loaded.shift
             if d.p.get('separation',{}).get('enabled'):
                 self.removed=d.mass.removed
                 self.removed_center=d.mass.center
@@ -140,7 +148,7 @@ cdef class RigidPoint:
     cdef Vehicle vehicle(self,double t) except *:
         cdef MotorState state
         cdef Vehicle v
-        cdef double offset
+        cdef double offset,base,attached
         cdef bint released
         if self.stage is not None:
             # The stack owns the active motor, ignition clock and inertia at
@@ -151,21 +159,34 @@ cdef class RigidPoint:
             v.mass,v.cg,v.inertia,v.flow=mass
             v.ix,v.iy,v.iz=self.stage.principal(t,mass,fuel)
             return v
-        state=self.motor.at(t)
+        state=self.motor.at(t-self.ignition)
         v.mass,v.cg,v.inertia,v.flow=state.mass,state.cg,state.inertia,state.flow
         v.thrust=state.thrust
+        if self.terminal:
+            # No boosters remain. As in StackedMass, scale after the primary
+            # inertia floor and preserve the absolute burnout boundary.
+            v.mass*=self.mass_factor
+            v.cg+=self.shift
+            v.inertia*=self.mass_factor
+            v.flow*=self.mass_factor
+            if not 0.<=v.cg<=self.motor.length:
+                raise ProjectError('分级后的重心超出当前箭体。')
+            if self.motor.proportional and t>=self.cutoff:
+                v.thrust=0.
         released=t>=<double>self.deployments.get('primary',INFINITY)
         if self.removed and released:
+            attached=v.mass
             v.mass-=self.removed
             if not v.mass>0.:
                 raise ProjectError('分离后箭体质量必须为正。')
             offset=v.cg-self.removed_center
             v.cg+=self.removed*offset/v.mass
-            v.inertia=v.inertia-self.removed_inertia-self.removed*offset*offset*state.mass/v.mass
+            v.inertia=v.inertia-self.removed_inertia-self.removed*offset*offset*attached/v.mass
             if not (0.<=v.cg<=self.motor.length and v.inertia>0.):
                 raise ProjectError('分离后箭体重心或惯量无效，请核对部件表与分离物的质量和位置。')
-        v.ix=v.inertia+state.inertia*(self.fx-1.)
-        v.iy=v.inertia+state.inertia*(self.fy-1.)
+        base=state.inertia*self.mass_factor if self.terminal else state.inertia
+        v.ix=v.inertia+base*(self.fx-1.)
+        v.iy=v.inertia+base*(self.fy-1.)
         v.iz=(self.dry_z+self.fuel_r2*state.remaining)*self.mass_factor*self.fz
         if released:
             v.iz-=self.released_z
@@ -178,7 +199,7 @@ cdef class RigidPoint:
                            double mach, double cd, double damping, double chute, bint deployed):
         cdef double stiffness,frequency,cg=body.cg
         if deployed:
-            stiffness=q*self.area*sum(g*(x-cg) for g,x in self.components)
+            stiffness=q*self.area*sum([g*(x-cg) for g,x in self.components])
             frequency=sqrt(max(0.,stiffness)/body.inertia)
             ratio=damping/(2.*body.inertia*frequency) if frequency>0. else 0.
         else:
@@ -253,3 +274,6 @@ cdef class RigidPoint:
         roll=qa*self.diameter*(spin-self.roll_damping*s[12]*self.diameter/(2.*max(speed,1.e-9)))
         return derivative(s,(tx+fe)/body.mass,(ty+fn)/body.mass,(tz+fu)/body.mass-air.gravity,
                           l-damping*s[10],m-damping*s[11],n+roll,body.ix,body.iy,body.iz)
+
+
+include "_section.pxi"

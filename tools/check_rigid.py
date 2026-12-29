@@ -153,6 +153,57 @@ def compare_states(count=10000):
     return results
 
 
+def compare_sections(each=2500):
+    from rocket._rigid import SectionPoint
+    from rocket.section_loads import SectionLoads
+
+    rng = np.random.default_rng(SEED)
+    run = vehicle(
+        cases()["five"],
+        dict(
+            mass_factor=1.03,
+            cd_factor=0.943,
+            cg_shift_m=0.001,
+            thrust_factor=1.02,
+            thrust_tilt_north_deg=-0.01,
+            density_factor=1.03,
+            mean_wind_ramp_m=0.6,
+        ),
+    )
+    results = {}
+    for name, index in [
+        ("booster", 0),
+        ("booster", 1),
+        ("upper", None),
+        ("payload", None),
+    ]:
+        loads = SectionLoads(run, name, index)
+        point = SectionPoint(loads).point
+        start = run.motor.releases[index] if index is not None else 4.0
+        end = loads.burnout or start
+        key = name if index is None else f"booster_{index + 1}"
+        worst = 0.0
+        for i in range(each):
+            t = float(
+                rng.uniform(start, max(start, end) + (0.02 if i % 2 == 0 else 125.0))
+            )
+            y = rng.normal(size=13)
+            y[:2] *= 22.0
+            y[2] = rng.uniform(-3.0, 1500.0)
+            y[3:6] *= 100.0
+            y[10:13] *= 18.0
+            cda = (
+                0.0
+                if name == "payload" or i % 3 == 0 or t < end
+                else rng.uniform(0.001, 0.15)
+            )
+            worst = max(
+                worst, _error(point(t, y, cda), loads.evaluate(t, y, cda), (key, i, t))
+            )
+        results[key] = dict(n=each, rhs_max_relative=float(worst))
+    return results
+
+
 def _tracks(f):
     return [f, *f.get("boosters", ()), *[f[k] for k in ("upper", "payload") if k in f]]
 
@@ -167,6 +218,8 @@ def compare_trajectories():
             raise AssertionError("Backend selection failed")
         land = height = time = 0.0
         for a, b in zip(_tracks(native), _tracks(py), strict=True):
+            if a["calc_path"] != "compiled" or b["calc_path"] != "python":
+                raise AssertionError("Unexpected backend on an independent track")
             if not (a["status"] == b["status"] == "landed"):
                 raise AssertionError((name, a["status"], b["status"]))
             land = max(
@@ -199,6 +252,7 @@ def main():
         seed=SEED,
         limit=RELATIVE,
         main=compare_states(),
+        sections=compare_sections(),
         trajectories=compare_trajectories(),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -206,7 +260,7 @@ def main():
         json.dump(report, stream, indent=2, allow_nan=False)
         stream.write("\n")
     print(
-        f"Passed {sum(r['n'] for r in report['main'].values())} states and {len(report['trajectories'])} flights"
+        f"Passed {sum(r['n'] for k in ('main', 'sections') for r in report[k].values())} states and {len(report['trajectories'])} flights"
     )
 
 

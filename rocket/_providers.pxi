@@ -72,8 +72,11 @@ cdef class MotorTable:
     cdef double dry, moment, second, fuel_x, fuel_second, factor, shift, length, prop, finish, tf
     cdef bint proportional
 
-    def __init__(self,d):
-        m,engine = getattr(d.mass, 'loaded', d.mass),d.motor
+    def __init__(self,d,terminal=False):
+        if terminal:
+            m,engine = d.loaded.mass,d.motor.motors[-1]
+        else:
+            m,engine = getattr(d.mass, 'loaded', d.mass),d.motor
         self.dry,self.moment,self.second = m.dry,m.moment,m.second
         self.factor,self.shift,self.length = m.factor,m.shift,m.length
         self.fuel_x = m.fuel_x

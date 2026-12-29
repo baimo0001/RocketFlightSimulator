@@ -9,7 +9,7 @@ from rocket import accelerator
 from rocket.kernel import integrate_flight
 from rocket.motor import build_motor
 from rocket.project import ProjectError
-from tools.check_rigid import cases, compare_states, vehicle
+from tools.check_rigid import cases, compare_sections, compare_states, vehicle
 
 native = pytest.mark.skipif(
     accelerator._rigid is None or os.environ.get("NEBULA_PURE_PYTHON") == "1",
@@ -19,6 +19,7 @@ native = pytest.mark.skipif(
 
 @native
 def test_six_dof_random_components_and_diagnostics():
+    assert len(compare_sections(each=80)) == 4
     rows = compare_states(1024)
     assert sum(row["n"] for row in rows.values()) == 1024
 
