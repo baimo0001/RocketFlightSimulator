@@ -35,7 +35,8 @@ class ReplayTests(unittest.TestCase):
         grid = data['grid']
         for y, row in zip(grid['y'], grid['z'], strict=True):
             for x, z in zip(grid['x'], row, strict=True):
-                self.assertAlmostEqual(ground.height(x, y), z, places=4)
+                offset = self.result['flight']['summary']['launch_cg_height_m']
+                self.assertAlmostEqual(ground.height(x, y)-offset, z, places=4)
 
     def test_minimal_nonrigid_and_escaped_data(self):
         attack = '</script><script>alert(1)</script>'

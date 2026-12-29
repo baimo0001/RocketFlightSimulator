@@ -45,12 +45,13 @@ def test_independent_mass_integral_and_powered_handoff():
         assert released > dry
 
 
-def test_independent_height_check_rejects_an_ignition_relative_release():
+@pytest.mark.parametrize('sign', [-1., 1.])
+def test_independent_height_check_rejects_double_or_missing_pad_shift(sign):
     p = q.project(9)
     flight = q.run_project(p, compare_models=False)['flight']
     q.snapshot(p, flight)
     first = flight['boosters'][0]['samples'][0]
-    first['altitude_m'] -= q.pad_height(p)
+    first['altitude_m'] += sign*q.pad_height(p)
     with pytest.raises(ValueError, match='booster_1 release height'):
         q.snapshot(p, flight)
 

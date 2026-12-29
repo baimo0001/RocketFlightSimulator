@@ -54,6 +54,7 @@ MANUALS = {
     "docs/releases/v3.2.0.md",
     "docs/releases/v4.0.0.md",
     "docs/releases/v4.1.0.dev1.md",
+    "docs/releases/v4.1.0.md",
     "docs/V3_REVIEW.md",
     # V3_PROTOCOL.md is the byte-exact registration used by the archived study.
     "docs/V3_PROTOCOL_GUIDE.md",

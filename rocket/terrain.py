@@ -40,29 +40,29 @@ class Terrain:
         lo, hi = self.grid[j], self.grid[j+1]
         return (1-v)*((1-u)*lo[i]+u*lo[i+1])+v*((1-u)*hi[i]+u*hi[i+1])-self.origin
 
-    def clearance(self, t, state):
-        return state[2]-self.height(state[0], state[1])
+    def clearance(self, t, state, offset=0.):
+        return state[2] - (self.height(state[0], state[1]) - offset)
 
     def edge(self, t, state):
         e, n = state[0], state[1]
         return min(e-self.x[0], self.x[-1]-e, n-self.y[0], self.y[-1]-n)
 
-    def fields(self, state):
-        ground = float(self.height(state[0], state[1]))
+    def fields(self, state, offset=0.):
+        ground = float(self.height(state[0], state[1])) - offset
         return dict(ground_m=ground, agl_m=max(0., float(state[2])-ground),
                     altitude_m=float(state[2]))
 
-    def first_contact(self, sol, landing_index):
+    def first_contact(self, sol, landing_index, offset=0.):
         """Check interior cell boundaries as well as solver endpoints for thin ridges."""
         import numpy as np
         from bisect import bisect_left, bisect_right
         from scipy.optimize import brentq, minimize_scalar
-        candidates = np.flatnonzero(np.minimum(sol.y[2, :-1], sol.y[2, 1:]) <= self.maximum+1.e-7)
+        candidates = np.flatnonzero(np.minimum(sol.y[2, :-1], sol.y[2, 1:]) <= self.maximum-offset+1.e-7)
         if not len(candidates):
             return
 
         def gap(t):
-            return self.clearance(t, sol.sol(t))
+            return self.clearance(t, sol.sol(t), offset)
 
         for k in candidates:
             a, b = map(float, sol.t[k:k+2])

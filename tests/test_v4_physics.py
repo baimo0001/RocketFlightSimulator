@@ -78,7 +78,8 @@ def test_raster_order_and_csv_origins(tmp_path):
         read_dem(csv)
 
 
-def test_thin_ridge_first_hit_preempts_later_event():
+@pytest.mark.parametrize('offset', [0., 1.25])
+def test_thin_ridge_first_hit_preempts_later_event(offset):
     profile = [0., 0., 10., 0., 0.]
     ground = Terrain(dict(east_m=[-1., 4., 4.01, 4.02, 11.], north_m=[-1., 1.],
                           elevations_m=[profile, profile]))
@@ -87,8 +88,8 @@ def test_thin_ridge_first_hit_preempts_later_event():
     sol = SimpleNamespace(t=np.asarray([0., 1.]), y=np.column_stack((point(0),point(1))),
                           sol=point, t_events=[np.array([]), np.array([1.])],
                           y_events=[np.array([]), np.asarray([point(1)])])
-    ground.first_contact(sol, 0)
-    assert sol.t[-1] == pytest.approx(.4005, abs=1.e-11)
+    ground.first_contact(sol, 0, offset)
+    assert sol.t[-1] == pytest.approx(.4005 + .0001*offset, abs=1.e-11)
     assert sol.t_events[0][0] == sol.t[-1]
     assert not sol.t_events[1].size and not sol.y_events[1].size
 

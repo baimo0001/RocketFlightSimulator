@@ -12,15 +12,6 @@ from .section_loads import SectionLoads
 from .separation import _empty, _sample
 
 
-def _launch_cg_height(run):
-    """Vertical distance from the pad to the fully loaded vehicle CG at ignition."""
-    # A supplied free-flight state already includes its altitude and has no rail exit.
-    if not run.rigid or not any(e['event'] == 'rail_exit' for e in run.events):
-        return 0.
-    length = run.motor.length if run.staged else run.p['body']['length_m']
-    return (length - run.start['mass'].cg_m) * run.rail[2]
-
-
 class SectionFlight:
     def __init__(self, run, name, index=None):
         self.run, self.name = run, name
@@ -44,7 +35,7 @@ class SectionFlight:
         # split_state balances the bodies in the carrier's ignition-CG frame.
         # Translate only this independent copy, once, before any contact test,
         # force evaluation, peak measurement or dense-output interpolation.
-        self.launch_cg_height = _launch_cg_height(run)
+        self.launch_cg_height = run.launch_cg_height
         self.initial[2] += self.launch_cg_height
         self.t, self.state = self.start, self.initial.copy()
         self.segments, self.events = [], []
@@ -77,8 +68,19 @@ class SectionFlight:
     def cda(self, t):
         return self.chute.area_m2*self.chute.fraction(t-self.deploy)
 
+    def reported(self, t, y, mass):
+        # Integration, atmosphere, wind and contact remain in pad coordinates.
+        row = _sample(t, y, mass, self.run.terrain)
+        if self.run.rigid:
+            ground = row.get('ground_m', 0.) - self.launch_cg_height
+            altitude = float(y[2]) - self.launch_cg_height
+            if self.status == 'landed' and t == self.t:
+                altitude = ground
+            row.update(altitude_m=altitude, ground_m=ground, agl_m=max(0., altitude-ground))
+        return row
+
     def event(self, name, t, y):
-        info = _sample(t, y, self.loads.properties(t)[0].mass, self.run.terrain)
+        info = self.reported(t, y, self.loads.properties(t)[0].mass)
         self.events.append(dict(event=name, **info))
 
     def integrate(self, target):
@@ -211,7 +213,7 @@ class SectionFlight:
         rows = []
         for t, y in zip(times, self.states(times), strict=True):
             data = self.loads.evaluate(t, y, self.cda(t), True)
-            row = _sample(t, y, data['mass_kg'], self.run.terrain)
+            row = self.reported(t, y, data['mass_kg'])
             row.update(data)
             rows.append(row)
         return rows
@@ -239,7 +241,7 @@ class SectionFlight:
         out = _empty(mass)
         out.update(status=self.status, end_time_s=stop, release_time_s=self.start,
                    release_mass_kg=self.loads.properties(self.start)[0].mass,
-                   apogee_m=self.height, apogee_time_s=self.peak,
+                   apogee_m=self.height - self.launch_cg_height, apogee_time_s=self.peak,
                    solver_id=self.run.q['method'] if self.nfev else 'none', nfev=self.nfev,
                    degrees_of_freedom=6 if self.run.rigid else 3, events=self.events,
                    deployment_time_s=self.deploy if self.deploy <= stop else None,
@@ -247,7 +249,6 @@ class SectionFlight:
                    opening_load_estimate_n=self.opening)
         if self.run.rigid:
             out['launch_cg_height_m'] = self.launch_cg_height
-            flight['summary']['launch_cg_height_m'] = self.launch_cg_height
         if self.status == 'landed':
             speed = math.hypot(*y[3:6])
             if stop == self.start:

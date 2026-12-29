@@ -16,7 +16,7 @@ def _frame(sample):
     return [round(float(x), 9) if x is not None else None for x in row]
 
 
-def _grid(project, tracks):
+def _grid(project, tracks, offset=0.):
     from .terrain import Terrain
 
     rows = [row for track in tracks for row in track['frames']]
@@ -43,7 +43,8 @@ def _grid(project, tracks):
 
     x = axis(0, ground and ground.x)
     y = axis(1, ground and ground.y)
-    z = [[round(ground.height(e, n), 5) if ground else 0 for e in x] for n in y]
+    flat = -offset if offset else 0
+    z = [[round(ground.height(e, n) - offset, 5) if ground else flat for e in x] for n in y]
     return dict(x=x, y=y, z=z)
 
 
@@ -68,18 +69,21 @@ def replay_data(result):
                                     for k in extra] for s in samples]))
     rows = section_event_rows(f)
     events = [[round(e['time_s'], 9), event_label(f, e), e['event']] for _, e in rows]
-    return dict(tracks=tracks, grid=_grid(p, tracks), events=events, inactive=inactive,
+    offset = f.get('summary', {}).get('launch_cg_height_m', 0.)
+    return dict(tracks=tracks, grid=_grid(p, tracks, offset), events=events, inactive=inactive,
                 eventSections=[key for key, _ in rows],
                 terrain='terrain' in p, rigid=f['samples'][0].get('qw') is not None,
                 status=STATUS_LABELS.get(f['status'], f['status']))
 
 
 def export_replay(result, path):
-    template = Path(__file__).with_name('assets') / 'flight_replay.html'
+    template = (Path(__file__).with_name('assets') / 'flight_replay.html').read_text(encoding='utf-8')
     data = json.dumps(replay_data(result), ensure_ascii=False, allow_nan=False,
                       separators=(',', ':')).replace('<', r'\u003c')
+    if result['flight'].get('summary', {}).get('launch_cg_height_m'):
+        template = template.replace('相对高度以发射点为零', '所有轨迹的相对高度以点火整箭重心为零')
     target = Path(path)
-    target.write_text(template.read_text(encoding='utf-8').replace('__FLIGHT_DATA__', data),
+    target.write_text(template.replace('__FLIGHT_DATA__', data),
                       encoding='utf-8')
     return target
 

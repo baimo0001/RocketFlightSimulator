@@ -213,6 +213,12 @@ class _Flight:
         if self.rigid or self.staged or self.terrain:
             self.warnings.append("4.0 扩展模型用于数值研究，未通过独立实飞验证。")
         self.start = self.dynamics.evaluate(0.0, self.state, True, True)
+        # All six-DOF output uses the initial loaded CG as zero. A supplied
+        # free-flight state is already in the caller's reference frame.
+        self.launch_cg_height = 0.
+        if self.rigid and initial_state is None:
+            length = self.motor.length if self.staged else p['body']['length_m']
+            self.launch_cg_height = (length - self.start['mass'].cg_m) * self.rail[2]
         self.chutes = (
             self.models.recovery.chutes
             if hasattr(self.models.recovery, "chutes")
@@ -282,6 +288,24 @@ class _Flight:
         if self.cancel is not None and self.cancel.is_set():
             raise ProjectError("计算已取消")
 
+    @property
+    def ground_depth(self):
+        # Until rail exit a vehicle sliding backwards is stopped by its tail.
+        return self.launch_cg_height if self.rail_exited else 0.
+
+    def reported(self, value, contact=False):
+        if self.terrain:
+            fields = self.terrain.fields(value, self.launch_cg_height)
+        elif self.rigid:
+            z = float(value[2])
+            fields = dict(altitude_m=z, ground_m=-self.launch_cg_height,
+                          agl_m=max(0., z + self.launch_cg_height))
+        else:
+            return {}
+        if contact and self.rigid and self.rail_exited:
+            fields.update(altitude_m=fields['ground_m'], agl_m=0.)
+        return fields
+
     def event(self, name, time, value):
         self.events.append(
             dict(
@@ -292,8 +316,8 @@ class _Flight:
                 speed_m_s=math.sqrt(sum(float(v) ** 2 for v in value[3:6])),
             )
         )
-        if self.terrain:
-            self.events[-1].update(self.terrain.fields(value))
+        if self.terrain or self.rigid:
+            self.events[-1].update(self.reported(value, name == "landing"))
         if self.separation_enabled or self.staged or self.terrain:
             self.events[-1].update(east_m=float(value[0]), north_m=float(value[1]))
         if name == "burnout":
@@ -416,7 +440,7 @@ class _Flight:
             self.terrain_limit = True
             self.event("terrain_limit", self.t, self.state)
             return True
-        ground = self.terrain.height(*self.state[:2]) if self.terrain else 0.
+        ground = (self.terrain.height(*self.state[:2]) if self.terrain else 0.) - self.ground_depth
         if self.state[2] <= ground:
             self.landed = True
             if ground-self.state[2] > 1.e-6:
@@ -593,7 +617,9 @@ class _Flight:
         if self.terrain:
             add("terrain_limit", lambda ti, yi: self.terrain.edge(ti, yi), -1)
         if self.airborne:
-            add("landing", lambda ti, yi: self.terrain.clearance(ti, yi) if self.terrain else yi[2], -1)
+            depth = self.ground_depth
+            add("landing", lambda ti, yi: (self.terrain.clearance(ti, yi, depth)
+                                           if self.terrain else yi[2] + depth), -1)
         else:
             add("clearance", lambda ti, yi: yi[2] - self.clearance, 1)
             add("failed_ascent", lambda ti, yi: yi[2] + self.clearance, -1)
@@ -695,7 +721,7 @@ class _Flight:
         if not sol.success:
             raise ProjectError("飞行积分未收敛：" + sol.message)
         if self.terrain and "landing" in names:
-            self.terrain.first_contact(sol, names.index("landing"))
+            self.terrain.first_contact(sol, names.index("landing"), self.ground_depth)
         if self.fast and not self.fixed and self.q["method"] == "RK45":
             sol.sol = batch_dense(sol.sol)
         return sol
@@ -935,12 +961,14 @@ class _Flight:
                 inside = (observation_times >= begin) & (observation_times <= finish)
                 if inside.any():
                     z = dense(observation_times[inside])[2]
-                    heights[inside] = z if self.terrain else np.maximum(0., z)
+                    heights[inside] = z if self.terrain or self.rigid else np.maximum(0., z)
             for time, state in self.post_stage_states.items():
                 heights[observation_times == time] = state[2]
             if self.post_release_state is not None:
                 heights[observation_times == self.deployments["primary"]] = self.post_release_state[2]
-            if self.terrain and self.landed:
+            if self.rigid and self.landed:
+                heights[observation_times >= self.t] = self.reported(self.state, True)['altitude_m']
+            elif self.terrain and self.landed:
                 heights[observation_times > self.t] = self.state[2]
             observed["observed_heights_m"] = heights.tolist()
         return observed
@@ -1034,8 +1062,8 @@ class _Flight:
                     row["cd_" + name] = self.dynamics.scale * getattr(estimate, name, 0.0)
                 if self.landed and abs(ti - self.t) < 1e-8:
                     row["altitude_m"] = 0.0
-                if self.terrain:
-                    row.update(self.terrain.fields(value))
+                if self.terrain or self.rigid:
+                    row.update(self.reported(value, self.landed and ti == self.t))
                 if self.rigid:
                     row.update(d["rigid"])
                 if self.staged:
@@ -1223,6 +1251,7 @@ class _Flight:
             summary['landing_ground_m'] = self.terrain.height(*self.state[:2]) if self.landed else None
         if self.rigid:
             summary['degrees_of_freedom'] = 6
+            summary['launch_cg_height_m'] = self.launch_cg_height
         if self.staged:
             from .stages import attach_stages
             attach_stages(self, recovery, observation_times)

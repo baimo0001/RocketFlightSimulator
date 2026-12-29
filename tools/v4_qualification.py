@@ -29,7 +29,7 @@ from rocket.project import load_project
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / 'examples/山谷两级与六自由度.json'
-PROTOCOL = 'v4.6dof.2'
+PROTOCOL = 'v4.6dof.3'
 COUNT = 1000
 SEED = (4, 20261227)
 FAMILIES = (
@@ -218,7 +218,7 @@ def check_handoff_height(p, key, child, retained, offset):
         position = nose + (dry*cfg.get('dry_cg_m', half) + remaining*cfg.get('propellant_cg_m', half))/(dry+remaining)
     else:
         position = p['separation'][key+'_position_m']
-    expected = retained['altitude_m'] + offset + (retained['cg_m']-position)*retained['axis_up']
+    expected = retained['altitude_m'] + (retained['cg_m']-position)*retained['axis_up']
     _near(first['altitude_m'], expected, key + ' release height', 1.e-7)
 
 
@@ -236,7 +236,7 @@ _SAMPLE_COLUMNS = (
     'velocity_m_s', 'speed_m_s', 'mass_kg', 'qw', 'qx', 'qy', 'qz', 'axis_east', 'axis_north', 'axis_up',
     'omega_x_rad_s', 'omega_y_rad_s', 'omega_z_rad_s', 'inertia_x_kg_m2', 'inertia_y_kg_m2',
     'inertia_z_kg_m2', 'torque_x_nm', 'torque_y_nm', 'torque_z_nm', 'alpha_x_rad_s2',
-    'alpha_y_rad_s2', 'alpha_z_rad_s2',
+    'alpha_y_rad_s2', 'alpha_z_rad_s2', 'ground_m', 'agl_m',
 )
 
 
@@ -258,14 +258,9 @@ def _samples(p, key, part, separation, ground):
     require(np.all(np.diff(t) > 0.), 'non-increasing sample times')
     require(np.all(inertia > 0.) and np.all(mass > 0.), 'non-positive mass or inertia')
     require(np.all(np.diff(mass) <= 1.e-10), 'mass increased')
-    if ground is None:
-        z = np.zeros_like(altitude)
-        surface_error = 0.
-    else:
-        z = ground(east, north)
-        reported = np.asarray(list(map(itemgetter('ground_m', 'agl_m'), rows)), dtype=float)
-        surface_error = _max_abs(reported - np.column_stack((z, np.maximum(0., altitude-z))))
+    z = (np.zeros_like(altitude) if ground is None else ground(east, north)) - pad_height(p)
     clearance = altitude - z
+    surface_error = _max_abs(data[:, -2:] - np.column_stack((z, np.maximum(0., clearance))))
     require(np.min(clearance) >= -1.e-6, 'trajectory below ground')
     # SciPy rotates the body +Z vector independently of the production basis().
     computed = Rotation.from_quat(q[:, [1, 2, 3, 0]]).apply([0., 0., 1.])
@@ -295,7 +290,7 @@ def _track(p, key, part, separation, ground):
     if not primary:
         require(abs(part['release_time_s']-state['begin_s']) <= 1.e-8, 'first sample time')
     if ground is not None:
-        require(abs(info['landing_ground_m'] - state['ground_m']) <= 1.e-6, 'landing DEM elevation')
+        require(abs(info['landing_ground_m'] - (state['ground_m'] + pad_height(p))) <= 1.e-6, 'landing DEM elevation')
     events = [(e['event'], e['time_s'], e['altitude_m']) for e in part['events']]
     if primary:
         times = {e['event']: e['time_s'] for e in part['events']}
@@ -473,9 +468,7 @@ def validate_snapshot(p, result):
     _near(sections['primary']['start_mass_kg'], dry+propellant, 'total mass budget', 1.e-10)
     _near(result['time_s'], sections['primary']['landing_s'], 'primary time')
     _near(result['quaternion_error'], max(s['quaternion_error'] for s in sections.values()), 'norm summary', 1.e-15)
-    offset = pad_height(p)
-    _near(result['peak_m'], max(s['peak_m'] - (0. if k == 'primary' else offset)
-                                for k, s in sections.items() if k != 'payload'), 'all-stage peak')
+    _near(result['peak_m'], max(s['peak_m'] for k, s in sections.items() if k != 'payload'), 'all-stage peak')
     _stage_history(p, result, stages)
 
 
@@ -490,11 +483,13 @@ def snapshot(p, flight):
     ground = surface(p)
     sections = {}
     offset = pad_height(p)
+    _near(summary['launch_cg_height_m'], offset, 'ignition CG height')
     carrier = {row['time_s']: row for row in flight['samples']}
     for key, part in tracks.items():
         try:
             if key != 'primary':
                 check_handoff_height(p, key, part, carrier[part['release_time_s']], offset)
+                _near(summary[key+'_apogee_m'], part['apogee_m'], key+' peak datum')
             sections[key] = _track(p, key, part, separation, ground)
         except (KeyError, ValueError, TypeError) as error:
             raise ValueError(f'{key}: {error}') from error

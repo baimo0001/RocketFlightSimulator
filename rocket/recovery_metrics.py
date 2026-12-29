@@ -46,8 +46,6 @@ def altimeter_samples(flight):
             sections.append(flight['upper'])
         highest = max(sections, key=lambda s: s.get('apogee_m') or 0.)
         shared = [s for s in flight['samples'] if s['time_s'] < highest['release_time_s']]
-        if offset := highest.get('launch_cg_height_m'):
-            return shared + [dict(s, altitude_m=s['altitude_m']-offset) for s in highest['samples']]
         return shared + highest['samples']
     return flight['samples']
 

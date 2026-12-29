@@ -277,13 +277,6 @@ def detached_booster(run, index, cfg, flight, observation_times):
     return child.result(flight, observation_times)
 
 
-def peak_from_ignition(child):
-    """Compare section peaks in the same datum as the main flight and altimeter."""
-    if child['apogee_m'] is not None:
-        return child['apogee_m'] - child.get('launch_cg_height_m', 0.)
-    return None
-
-
 def attach_payload(run, result, observation_times=None):
     """Retain section data and report the peak of the highest rocket section."""
     summary = result['summary']
@@ -305,7 +298,7 @@ def attach_payload(run, result, observation_times=None):
         child = result[name] = trajectory.result(result, observation_times)
         for key in ('status', 'mass_kg', 'apogee_m', 'apogee_time_s', 'airtime_s', 'landing_time_s', 'east_m',
                     'north_m', 'landing_speed_m_s', 'landing_energy_j', 'opening_load_estimate_n'):
-            summary[name+'_'+key] = peak_from_ignition(child) if key == 'apogee_m' else child[key]
+            summary[name+'_'+key] = child[key]
         if child['status'] in ('truncated', 'model_limit', 'terrain_limit') and not run.ascent_only:
             label = '独立上段' if name == 'upper' else '固定翼载荷'
             result['warnings'].append(label+'轨迹截断，未推算落点与完整留空时间。')

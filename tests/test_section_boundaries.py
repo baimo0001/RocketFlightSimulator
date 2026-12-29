@@ -157,7 +157,7 @@ def test_full_stack_tracks_its_own_low_aft_section(order):
     if order == 'reverse':
         assert first['deployment_time_s'] == pytest.approx(first['apogee_time_s']+.08)
         separation = next(e for e in f['events'] if e['event'] == 'stage_1_separation')
-        assert first['apogee_m'] < separation['altitude_m'] + first['launch_cg_height_m']
+        assert first['apogee_m'] < separation['altitude_m']
     else:
         assert next(e['time_s'] for e in f['events'] if e['event']=='rail_exit') < first['release_time_s']
         assert first['release_time_s'] == pytest.approx(.65)
@@ -181,12 +181,12 @@ def test_pad_offset_uses_loaded_cg_and_rail_projection_once(terrain):
         nose = p['body']['length_m'] + sum(b['length_m'] for b in p['boosters'][i+1:])
         pos = nose + stage.get('dry_cg_m', stage['length_m']/2.)
         retained = next(r for r in f['samples'] if r['time_s'] == child['release_time_s'])
-        expected = retained['altitude_m'] + height + (retained['cg_m']-pos)*retained['axis_up']
+        expected = retained['altitude_m'] + (retained['cg_m']-pos)*retained['axis_up']
         assert child['launch_cg_height_m'] == pytest.approx(height, abs=1.e-12)
         assert child['samples'][0]['altitude_m'] == pytest.approx(expected, abs=1.e-8)
     assert f['samples'][0]['altitude_m'] == 0.
     assert f['summary']['apogee_m'] == pytest.approx(max(
-        f['summary']['primary_apogee_m'], *(c['apogee_m']-height for c in f['boosters'])))
+        f['summary']['primary_apogee_m'], *(c['apogee_m'] for c in f['boosters'])))
 
 
 def test_actual_contact_at_release_still_suppresses_burn_and_recovery(monkeypatch):
