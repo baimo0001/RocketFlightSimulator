@@ -64,7 +64,7 @@ cdef class Wind:
 
 
 cdef struct MotorState:
-    double thrust, mass, cg, inertia, flow
+    double thrust, mass, cg, inertia, flow, remaining
 
 
 cdef class MotorTable:
@@ -111,6 +111,7 @@ cdef class MotorTable:
         inertia=self.second+remaining*self.fuel_second-m*cg*cg
         s.mass,s.cg=m*self.factor,cg+self.shift
         s.inertia,s.flow=max(inertia*self.factor,1.e-12),flow*self.factor
+        s.remaining=remaining
         s.thrust=thrust*self.tf
         return s
 

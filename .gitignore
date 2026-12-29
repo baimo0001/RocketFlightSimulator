@@ -28,6 +28,8 @@ RocketFlightSimulator.spec
 
 /rocket/_point*.so
 /rocket/_point*.pyd
+/rocket/_rigid*.so
+/rocket/_rigid*.pyd
 
 !/validation/v2_release/
 

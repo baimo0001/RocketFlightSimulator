@@ -1,0 +1,64 @@
+"""Fast-path selection must not change the requested physics or fixed-mesh contract."""
+
+from copy import deepcopy
+import os
+
+import pytest
+
+from rocket import accelerator
+from rocket.kernel import integrate_flight
+from rocket.motor import build_motor
+from rocket.project import ProjectError
+from tools.check_rigid import cases, compare_states, vehicle
+
+native = pytest.mark.skipif(
+    accelerator._rigid is None or os.environ.get("NEBULA_PURE_PYTHON") == "1",
+    reason="requires the optional rigid-body extension",
+)
+
+
+@native
+def test_six_dof_random_components_and_diagnostics():
+    rows = compare_states(1024)
+    assert sum(row["n"] for row in rows.values()) == 1024
+
+
+@native
+def test_six_dof_never_takes_the_twelve_state_fixed_stepper():
+    p = cases()["single"]
+    p["solver"]["method"] = "fixed-DOP853"
+    flight = integrate_flight(p, build_motor(p))
+    assert flight["fixed_fallback"] and flight["solver_id"] == "LSODA"
+    assert flight["calc_path"] == "compiled"
+    with pytest.raises(ProjectError, match="固定网格"):
+        integrate_flight(p, build_motor(p), {"fixed_mesh": True})
+
+
+def test_six_dof_pure_and_missing_extension(monkeypatch):
+    p = cases()["single"]
+    original = deepcopy(p)
+    monkeypatch.setenv("NEBULA_PURE_PYTHON", "1")
+    f = integrate_flight(p, build_motor(p), retain_samples=False)
+    assert f["calc_path"] == "python"
+    monkeypatch.delenv("NEBULA_PURE_PYTHON")
+    monkeypatch.setattr(accelerator, "_rigid", None)
+    g = integrate_flight(p, build_motor(p), retain_samples=False)
+    assert p == original and f == g
+
+
+@native
+def test_refuses_unknown_and_alternative_models_and_bad_quaternions():
+    import numpy as np
+
+    d = vehicle(cases()["single"], {}).dynamics
+    assert accelerator.bind_rigid(d, True) is None
+    fast = accelerator.bind_rigid(d)
+    with pytest.raises(ProjectError, match="四元数"):
+        fast(0.0, np.zeros(13))
+    with pytest.raises(ValueError):
+        fast(0.0, np.zeros(12))
+    d.reference_damping = True
+    assert accelerator.bind_rigid(d) is None
+    d.reference_damping = False
+    d.mode = "A"
+    assert accelerator.bind_rigid(d) is None

@@ -133,7 +133,7 @@ class _Flight:
         ascent_only,
         stop_at_rail_exit,
     ):
-        from .accelerator import bind
+        from .accelerator import bind, bind_rigid
 
         self.p, self.motor, self.env, self.cancel = p, motor, env, cancel
         self.retain_samples, self.ascent_only, self.stop_at_rail_exit = (
@@ -190,7 +190,10 @@ class _Flight:
         self.dynamics = driver(
             self.p, self.motor, self.env, self.models, self.rail, self.deployments
         )
-        self.fast = None if self.rigid or self.staged or self.terrain else bind(self.dynamics, self.custom)
+        if self.rigid:
+            self.fast = bind_rigid(self.dynamics, self.custom)
+        else:
+            self.fast = None if self.staged or self.terrain else bind(self.dynamics, self.custom)
         self.solvers = {}
         self.used_compiled = False
         self.period_caps = self.period_retries = 0
@@ -200,7 +203,7 @@ class _Flight:
         requested = self.q["method"] == "fixed-DOP853"
         strict = self.env.get("fixed_mesh", False)
         self.fixed = False
-        if (requested or strict) and self.fast and self.physics == "standard":
+        if not self.rigid and (requested or strict) and self.fast and self.physics == "standard":
             from . import _point
 
             self.fixed = hasattr(_point, "friction_signals")
@@ -723,7 +726,7 @@ class _Flight:
             raise ProjectError("飞行积分未收敛：" + sol.message)
         if self.terrain and "landing" in names:
             self.terrain.first_contact(sol, names.index("landing"), self.ground_depth)
-        if self.fast and not self.fixed and self.q["method"] == "RK45":
+        if self.fast and not self.rigid and not self.fixed and self.q["method"] == "RK45":
             sol.sol = batch_dense(sol.sol)
         return sol
 
@@ -752,10 +755,10 @@ class _Flight:
             calls += 1
             if calls % 64 == 0:
                 self.check_cancel()
-            if self.fast and not on_rail:
-                return self.fast(ti, yi)
             if self.staged and ti >= target and target in self.motor.releases:
                 ti = math.nextafter(target, -math.inf)
+            if self.fast and not on_rail:
+                return self.fast(ti, yi)
             return self.dynamics.evaluate(ti, yi, on_rail)
 
         step = self.q["max_step_s"]
@@ -786,7 +789,8 @@ class _Flight:
             if self.fast and not on_rail:
                 self.used_compiled = True
                 details = [
-                    self.fast(float(ti), value, True) for ti, value in zip(times, values.T, strict=True)
+                    self.fast(self.attached_time(float(ti)), value, True)
+                    for ti, value in zip(times, values.T, strict=True)
                 ]
             else:
                 details = [
