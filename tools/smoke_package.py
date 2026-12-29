@@ -21,6 +21,7 @@ def check_multistage_report(folder, flight):
     assert len(parts) == 5 and len(flight['separation_checks']) == 3
     for name, part in zip(names, parts, strict=True):
         assert part['status'] == 'landed'
+        assert part['calc_path'] == 'compiled', f'{name} did not use the bundled rigid-body extension'
         assert part.get('summary', part)['degrees_of_freedom'] == 6
         with (folder / (name + '.csv')).open(encoding='utf-8-sig', newline='') as stream:
             rows = list(csv.DictReader(stream))
@@ -36,6 +37,24 @@ def check_multistage_report(folder, flight):
         sample = min(part['samples'], key=lambda s: abs(s['time_s']-.7))
         assert abs(sample['time_s']-.7) < 1.e-10 and abs(sample['thrust_n']-expected) < 1.e-8
     print('Five rigid tracks, concurrent thrust, recovery interlock and terrain contacts passed', flush=True)
+
+
+def check_imu(executable, examples, scratch):
+    demo = examples / '飞控核对'
+    report = Path(scratch) / '合成飞控核对'
+    subprocess.run([executable, '--project', demo / '六自由度单级.json', '--run', '--flight-log',
+                    demo / '合成飞控.csv', '--export', report], cwd=scratch, check=True, timeout=120)
+    result = json.loads((report / 'result.json').read_bytes())
+    assert result['flight']['calc_path'] == 'compiled'
+    log = result['flight_log']
+    summary = log['summary']
+    assert summary['samples'] == len(log['aligned']) > 300
+    offset = summary['log_trigger_s'] - summary['simulation_trigger_s']
+    assert abs(offset - 12.) < 1.e-8 and abs(summary['rmse_roll_rad_s'] - .02) < 2.e-7
+    assert summary['landing_error_m'] is None
+    assert 'flight_log.png' in (report / 'report.html').read_text(encoding='utf-8')
+    assert all((report / name).stat().st_size > 500 for name in ('flight_log.csv', 'flight_log.png'))
+    print('Six-channel synthetic log, clock alignment, native execution and report passed', flush=True)
 
 
 def smoke(archive):
@@ -124,6 +143,8 @@ def smoke(archive):
             saved_curve = (output / 'curve.svg').read_text(encoding='utf-8')
             assert '<svg' in saved_curve[:1024] and '高度 / m' in saved_curve
             print(f'{archive.name} / {name}: GUI, four charts and aerodynamic report passed', flush=True)
+
+        check_imu(executable, examples, scratch)
 
         # Exercise all four input formats with the extracted program's reader and writer.
         from rocket.project import load_project

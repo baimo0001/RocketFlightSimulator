@@ -20,6 +20,7 @@ from .geometry import NOSE_SHAPES, nose_radius, body_radius, contraction
 
 log = logging.getLogger(__name__)
 
+LOG_EXAMPLE = '飞控核对/六自由度单级'
 PLOT_TYPES = ('flight', 'separation', 'motor', 'stability', 'aerodynamics', 'calibration')
 
 
@@ -280,6 +281,7 @@ class App:
                      '上升定高侧面开伞', '起飞定时顶部开伞', '双段分离回收',
                      '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
             examples.add_command(label=name, command=lambda title=name: self.open_project(example=title))
+        examples.add_command(label='六自由度飞控核对（合成）', command=lambda: self.open_project(example=LOG_EXAMPLE))
         files.add_cascade(label='仿真示例', menu=examples)
         files.add_separator();files.add_command(label='导入推力曲线…',command=self.import_motor)
         files.add_command(label='导入OpenRocket项目…',command=self.import_ork)
@@ -407,8 +409,12 @@ class App:
             messagebox.showinfo('飞控日志核对', '请先启用六自由度并运行一次仿真。日志采用机体 +Z 向前，角速度 rad/s，比力 m/s²。',
                                 parent=self.root)
             return
+        options = {}
+        if self.log_example:
+            options['initialdir'] = str(Path(__file__).resolve().parents[1]/'examples'/Path(LOG_EXAMPLE).parent)
+            options['initialfile'] = '合成飞控.csv'
         source = filedialog.askopenfilename(parent=self.root, title='选择主段飞控日志（+Z 指向箭头）',
-                                            filetypes=[('飞控 CSV', '*.csv')])
+                                            filetypes=[('飞控 CSV', '*.csv')], **options)
         if not source:
             return
         folder = filedialog.askdirectory(parent=self.root, title='选择核对报告位置（将新建子目录）')
@@ -984,6 +990,7 @@ class App:
                                             terrain, f"{1+len(p.get('boosters', []))} 级动力")))
 
     def load_into_form(self, p):
+        self.log_example = False
         p=without_source_fields(p)
         self.loading = True
         self.clear_results()
@@ -1317,6 +1324,11 @@ class App:
                 self.filepath = None if example else Path(path)
                 self.result = None
                 self.load_into_form(p)
+                if example == LOG_EXAMPLE:
+                    self.log_example = True
+                    self.show_page('发射')
+                    self.status.set('合成示例 · 运行仿真后选「仿真 → 飞控日志核对…」，打开合成飞控.csv。')
+                    return
                 self.show_page(('发射' if 'boosters' in p else '分离回收') if example else '概览')
                 if example:
                     self.status.set(f'已载入 {example} · 合成示例，仅供仿真，修改后可另存为新项目。')

@@ -30,6 +30,40 @@ class GuiTests(unittest.TestCase):
                 self.assertEqual(self.app.sim_tabs.select(), str(self.app.pages['分离回收']))
 
 
+    def test_flight_log_sample_and_background_export(self):
+        import json
+        from pathlib import Path
+        from rocket.gui import LOG_EXAMPLE
+
+        self.app.open_project(example=LOG_EXAMPLE)
+        self.assertTrue(self.app.log_example)
+        self.assertIsNone(self.app.filepath)
+        result = run_project(self.app.get_project(), compare_models=False)
+        self.app.apply_result(result)
+        with tempfile.TemporaryDirectory() as folder, patch('rocket.gui.messagebox.showinfo') as notice:
+            sample = Path(__file__).resolve().parents[1]/'examples/飞控核对/合成飞控.csv'
+            with (patch('rocket.gui.filedialog.askopenfilename', return_value=str(sample)) as choose,
+                  patch('rocket.gui.filedialog.askdirectory', return_value=folder)):
+                self.app.compare_flight_log()
+                self.assertTrue(self.app.export_button.instate(['disabled']))
+                self.app.compare_flight_log()
+                choose.assert_called_once()
+                options = choose.call_args.kwargs
+                self.assertEqual(Path(options['initialdir'])/options['initialfile'], sample)
+                self.wait_for(lambda: self.app.export_future is None, timeout=30)
+            self.assertTrue(self.app.export_button.instate(['!disabled']))
+            self.assertNotIn('flight_log', result)
+            dest, = Path(folder).glob('飞控核对_*')
+            exported = json.loads((dest/'result.json').read_bytes())['flight_log']
+            self.assertAlmostEqual(exported['summary']['rmse_roll_rad_s'], 0.02, places=5)
+            self.assertTrue((dest/'flight_log.csv').is_file())
+            self.assertTrue((dest/'flight_log.png').is_file())
+            notice.assert_called_once()
+            self.app.load_into_form(default_project())
+            self.assertFalse(self.app.log_example)
+            self.app.compare_flight_log()
+            self.assertEqual(notice.call_count, 2)
+
     def test_manual_liftoff_mass_reconciles_only_one_selected_part(self):
         from rocket.separation_ui import _masses_g
         from rocket.motor import build_motor
