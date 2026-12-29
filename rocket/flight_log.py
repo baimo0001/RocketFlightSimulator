@@ -54,8 +54,13 @@ def read_flight_log(path):
                 value = _value(row, k, i + 1)
                 if observed.setdefault(k, value) != value:
                     raise ProjectError(f"{k} 只接受同一次飞行的单个确认值")
-    if np.any(np.diff(data[:, 0]) <= 0):
-        raise ProjectError("飞控日志 time_s 必须严格递增，不能重复或回跳")
+    reversal = np.flatnonzero(np.diff(data[:, 0]) <= 0)
+    if len(reversal):
+        i = int(reversal[0])
+        raise ProjectError(
+            f"飞控日志 time_s 必须严格递增。数据行 {i+1} 到 {i+2} "
+            f"从 {data[i, 0]:.12g} s 变为 {data[i+1, 0]:.12g} s，请核对原始时钟"
+        )
     if ("landing_east_m" in observed) != ("landing_north_m" in observed):
         raise ProjectError("实测落点须同时提供 landing_east_m 和 landing_north_m")
     if observed.get("rail_exit_speed_m_s", 0.0) < 0:
@@ -76,6 +81,11 @@ def trigger_index(t, axial, name):
     i = int(starts[0])
     if i == 0:
         raise ProjectError(f"{name}起始即超过 2g，缺少起飞前记录，无法确定起飞时刻")
+    # Include the last pre-trigger sample. A long gap across the threshold
+    # leaves the alignment undefined even when the first three readings are high.
+    dt = np.diff(t)
+    if np.any(dt[i - 1 : i + 2] > 10 * np.median(dt)):
+        raise ProjectError(f"{name}起飞阈值附近有超过中位采样间隔 10 倍的空隙，无法对时")
     return i
 
 

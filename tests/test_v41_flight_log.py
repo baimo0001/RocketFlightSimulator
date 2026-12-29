@@ -115,7 +115,7 @@ def test_short_ascent_has_no_fake_peak(result):
 @pytest.mark.parametrize(
     ("key", "value", "expected"),
     [
-        ("time_s", "0", "递增"),
+        ("time_s", "0", "递增.*数据行 1 到 2"),
         ("omega_z_rad_s", "nan", "无效"),
         ("altitude_m", "inf", "无效"),
         ("specific_force_x_m_s2", "", "无效"),
@@ -169,3 +169,19 @@ def test_report_escapes_source_and_exports_aligned_series(tmp_path, result):
             len(list(csv.DictReader(stream)))
             == copy["flight_log"]["summary"]["samples"]
         )
+
+
+@pytest.mark.parametrize("gap_after", [2, 3, 4])
+def test_trigger_cannot_span_a_clock_gap(gap_after):
+    t = np.arange(9, dtype=float)
+    t[gap_after+1:] += 25
+    a = np.array([10, 10, 10, 45, 45, 44, 44, 45, 45])
+    with pytest.raises(ProjectError, match="无法对时"):
+        trigger_index(t, a, "实测")
+
+
+def test_late_gap_does_not_invalidate_an_earlier_trigger():
+    t = np.arange(9, dtype=float)
+    t[7:] += 25
+    a = np.array([10, 10, 10, 45, 45, 44, 44, 45, 45])
+    assert trigger_index(t, a, "实测") == 3
