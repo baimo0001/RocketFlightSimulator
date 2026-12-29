@@ -1,0 +1,31 @@
+{
+  "sha256": "a1b33b9a603a440593d1cc2e19c4a2634c8f24fc824c58b4f2cb983a6e900486",
+  "original_frames": 4698,
+  "accepted_original": false,
+  "rejected_data_row": 136,
+  "clock_ms": [
+    -31.0,
+    1071727.0,
+    14.0
+  ],
+  "diagnostic": {
+    "diagnostic_frames": 4697,
+    "start_data_row": 118,
+    "trigger_s": -0.408,
+    "pad_accel_xyz_source_m_s2": [
+      10.295056,
+      -0.038443564,
+      0.27700818
+    ],
+    "median_dt_ms": 22.0,
+    "max_dt_ms": 45.0,
+    "pad_baro_m": 0.200714116,
+    "filtered_peak_m": 529.5436858840001,
+    "peak_time_after_trigger_s": 9.555,
+    "unfiltered_max_baro_m": 530.0349,
+    "ascent_max_abs_roll_rad_s": 6.3949226821556655,
+    "ascent_max_angular_speed_rad_s": 14.723139709916543,
+    "ascent_max_axial_m_s2": 243.830608
+  },
+  "use": "Import diagnostics only. No prediction, fit or flight qualification."
+}
