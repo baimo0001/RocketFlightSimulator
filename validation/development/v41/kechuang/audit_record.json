@@ -1,0 +1,81 @@
+{
+  "flights": 121,
+  "supplementary_values": 21,
+  "flights_with_extras": 20,
+  "observations": 142,
+  "events_reporting_peak": 62,
+  "topics": 112,
+  "distinct_passages": 117,
+  "documented_exclusions": 55,
+  "by_grade": {
+    "1": 12,
+    "2": 109
+  },
+  "by_group": {
+    "其他模型及探空火箭": 113,
+    "水火箭": 5,
+    "液体动力": 2,
+    "商品动力改装": 1
+  },
+  "by_primary_metric": {
+    "峰高": 61,
+    "水平距离": 15,
+    "降速": 2,
+    "降速趋稳高度": 1,
+    "高度待核": 3,
+    "下降时间": 2,
+    "故障发生时间": 2,
+    "故障发生距离": 4,
+    "故障发生高度": 5,
+    "斜飞可见段": 1,
+    "点火至落地时间": 1,
+    "留空时间": 1,
+    "离架偏斜角": 1,
+    "空速": 1,
+    "级间延时": 1,
+    "落地计时": 1,
+    "落点距离待核": 1,
+    "途中高度": 3,
+    "遥测失联时间": 1,
+    "飞行距离待核": 14
+  },
+  "pages_checked": true,
+  "pressure": {
+    "source": "https://www.kechuang.org/p/489874",
+    "sha256": "fc38fd101cd58b318ca6ab46a1f9998c3cba2b0927d77b1fff306b7ec3ae1eca",
+    "samples": 1015,
+    "pre_boundary_samples": 684,
+    "third_column_minimum_count": 5,
+    "pre_boundary_pressure_median_raw": 97008.5,
+    "lowest_pressure_raw": 94745,
+    "lowest_pressure_median5_raw": 94751,
+    "first_peak_sample_one_based": 838,
+    "apparent_height_m": {
+      "0C": 187.841,
+      "15C": 198.156,
+      "30C": 208.472
+    },
+    "sensitivity_15C_m": {
+      "last_50_pre_boundary_samples": 201.791,
+      "first_50_samples": 195.17,
+      "no_median_filter": 198.688
+    }
+  },
+  "rf": {
+    "source": "https://www.kechuang.org/p/191176",
+    "sha256": "674ab074819ed3269d4545152256402585e1e786401bc4166eebf77571ecc0a6",
+    "samples": 58,
+    "unique_whole_second_timestamps": 4,
+    "samples_in_each_second": [
+      6,
+      19,
+      20,
+      13
+    ]
+  },
+  "tables_sha256_lf": {
+    "flights.csv": "ff2afdb665228d48d2a9b6a8c5afe14a36f8a13d565f05e1cb086404335b3a8c",
+    "exclusions.csv": "9ddfc171fc7b9f37ef73089992378e383c84d7fb2cdb9f888c25d6cd895ef3d4",
+    "supplement.csv": "297964f9fee1a8312cc070ecbe76b08e2d0ebc86edb9a4853bc3c34392101de0"
+  }
+}

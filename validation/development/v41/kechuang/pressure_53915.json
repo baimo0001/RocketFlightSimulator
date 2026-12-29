@@ -1,0 +1,21 @@
+{
+  "source": "https://www.kechuang.org/p/489874",
+  "sha256": "fc38fd101cd58b318ca6ab46a1f9998c3cba2b0927d77b1fff306b7ec3ae1eca",
+  "samples": 1015,
+  "pre_boundary_samples": 684,
+  "third_column_minimum_count": 5,
+  "pre_boundary_pressure_median_raw": 97008.5,
+  "lowest_pressure_raw": 94745,
+  "lowest_pressure_median5_raw": 94751,
+  "first_peak_sample_one_based": 838,
+  "apparent_height_m": {
+    "0C": 187.841,
+    "15C": 198.156,
+    "30C": 208.472
+  },
+  "sensitivity_15C_m": {
+    "last_50_pre_boundary_samples": 201.791,
+    "first_50_samples": 195.17,
+    "no_median_filter": 198.688
+  }
+}
