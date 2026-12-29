@@ -1,0 +1,165 @@
+{
+  "jar_sha256": "b4528835f68717daa705c1e8e82bb43e47c794b3c2690dc8915124ce41610933",
+  "files": [
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/SimModels/StandardMiniDX3WAvionics.ork",
+      "sha256": "b24bf91e90e7432e97ec1f734b2eb9b4d675e252f8e74903e8bdf927f565102e"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_1_GPS.TXT",
+      "sha256": "09b3f7feeffe3d1a331313bbcbff737be5e7e3b0c97da6661d417c4a507bc692"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_2_GPS.TXT",
+      "sha256": "34abda0e21834693ca1cac09ffbc9bb11745887d48ad0fe8a48f8c6e67e15079"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_3_GPS.TXT",
+      "sha256": "b2986691bbdc1fce637536e8db5aed150c0620c3e2a74ec29bb0e08a4059b70a"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_4_GPS.TXT",
+      "sha256": "63c90afebee4dd64aae894335c177311d671c1745fa6076409356c870b82b712"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_5_GPS.TXT",
+      "sha256": "629618c7d536fdef57eeff3e90e01c9ff162f02f145b3319012cb7cff4cdce3a"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_6_GPS.TXT",
+      "sha256": "d7fbea3d8003a974b8e607eb3559f3e9e32c6291842f34d7da2729ace5d9c3c7"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_7_GPS.TXT",
+      "sha256": "72f1a07d5577b744657db279ec33d1f9021d82d84cfb9ab08fc6509cb434d042"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_8_GPS.TXT",
+      "sha256": "a9c52e7618e24af374139965d8c8251b7d70e92b8b7ee7453a7b8deb060fe21f"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/SimModels/Estes_Top_Shot_Avionics.ork",
+      "sha256": "73dc1ea9479b3464e3920e905cfc6e2ff9e10ed01fb681ae823fb8144e4d14f8"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_1.csv",
+      "sha256": "88fa453139709224d2252f2e4bf1c9c15196a3a1c44f76b9a0b8839b65de3b12"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_2.csv",
+      "sha256": "cc4c85c80950e4a10e4c8934009cf778ab0fa9c46721cd7559a528df30003682"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_3.csv",
+      "sha256": "a8fcd1ae56f8d97f6fe29ea1be92abcbb500b9f6e6c8f0e5da1adbd87b34afd4"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_4.csv",
+      "sha256": "e20e43a13c63d11d1406ce7100dac4cf928e9fa6860d6e5c0c152dc80f22c70b"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_5.csv",
+      "sha256": "2e10f71dcc060d969136eeecd3d1b83df196132ef2c62cb05f3f80ebd1a16178"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E12-6_6.csv",
+      "sha256": "e44858a2e3a7159241e0f4c8a7f70d260c1207ec9f87b08ad70b368ca6dcc88e"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Top_Shot/TopShot_14DEC2017_E9-6_7_cato..csv",
+      "sha256": "5dd0cbb2790ae3c0d765a89df61bec634d0ba86e9f205442ef14a7a9c1816d54"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/SimModels/MiniDX3MinDiamWAvionics.ork",
+      "sha256": "399bf2ed9b6ccaa4220d95d7638a3c4c054da2b334f1c6607436bfe2d0476e4f"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_22OCT2018_G69N-P_1_FIPa.csv",
+      "sha256": "3558867131aa48c0e78f1359c46553694f544e7d5c3f7a3cb165c25f06d16091"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_22OCT2018_G69N-P_2_FIPa.csv",
+      "sha256": "dab8455877bbde7ce36dedce62edc05cbb83b6ad7571e2d1f6225d5b1163a1e6"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_22OCT2018_G69N-P_3_FIPa.csv",
+      "sha256": "9eb4e796c31b65ea3c87fe4ba4517f110a2b89f0a20db5912c4279b7ebf2cefd"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_22OCT2018_G69N-P_4_FIPa.csv",
+      "sha256": "81e0a152634c9118124a50fb846f59ea0930dd89393e5f6abf65d7510da26ca1"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_22OCT2018_G69N-P_5_FIPa.csv",
+      "sha256": "04de3cd8df2ab4288125c61170b4b627a65f31d5781cc996e96a8702f89a31e7"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_1_FIP.csv",
+      "sha256": "9fa2c518448d18b553d0cb2e17b443e92a7fcf3beeacf95e1c90749f42d8da51"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_2_FIP.csv",
+      "sha256": "c960f9618fe83754b37ef40c623bd599d25919eea37810255aaf2f6323aa023e"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_3_FIP.csv",
+      "sha256": "d49353ee6f21551a43fa5a28931292cfb9d886a4ab471469186a65d5765e33d8"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_4_FIP.csv",
+      "sha256": "2c6e6d889e7c5f5851494ce87e2bc84b131206ca9bb665f92510b589f77e3284"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_5_FIP.csv",
+      "sha256": "87f8ea5b92777943ba452e949ec7ae6ff94d5ad0016d013d984d7ac5d783a522"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/G69_Rocket/G69_30JUN2017_G69N-P_6_FIP.csv",
+      "sha256": "4c91fd0d33f018cbf3c3276cd67c024ab58be1e43160fb727a583add37c9c0ae"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/SimModels/Estes_Emerald_Streak.ork",
+      "sha256": "c10b507d2fd112951a8bfcad2429130fb2fbd43beca5e5414f7131c1b0edc2ae"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-5_1.csv",
+      "sha256": "013c6fd5d14cb8a13b4c6d84cc0aa38deac16612300a9a2ac499b8b92ae31184"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-5_2.csv",
+      "sha256": "cbb9fb4266e7a55a559e76a8f226ca21ee135e5666271a608bdc618a9d0e3db3"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-5_3.csv",
+      "sha256": "de70993207aef53357bd7a8c9dd4ddfd916bc6297e9d6680337cf75f5ab83e9b"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-7_1.csv",
+      "sha256": "6069b319732017e1c7f33ff7798f758301f8c45c7c3bd258d36b048658154fb9"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-7_2.csv",
+      "sha256": "70ca39f9ed40c84d5dc558f8a166219e3cb71a8af0715edabafd02f65e884137"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_C6-7_3.csv",
+      "sha256": "7bef1affbe0721f8aa22d799775d3b468f561b87cf95fb2f952d3be134c9f455"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_D13-10W_1.csv",
+      "sha256": "331cb6495d93760025fd526b7e63b727c03723bc0a6d7bba1590a5683937402e"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_QC6-5_1.csv",
+      "sha256": "9be8158fc3e3329fad7b80d55068ffaffaa10978bd996afb5895c745c46c7311"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_QC6-5_2.csv",
+      "sha256": "11f0326ad3e82f1ee5686aeba2d75506817d0387cf8f4bbfa2d5d2f33d208452"
+    },
+    {
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/Emerald_Streak/Emerald_Streak_9MAR2017_QC6-5_3.csv",
+      "sha256": "09e271ff2df927a93fd3897e54ef5b7dc65cd9c77abcc7c8f5d73edb138cf0ee"
+    }
+  ]
+}
