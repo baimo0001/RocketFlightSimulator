@@ -10,7 +10,7 @@
 | 运动方程的符号和量纲是否一致 | [解析测试](../../../tests/test_v41_analytics.py) | 自由进动、滚转与恢复力矩、伞降终端速度、变质量导数 |
 | 独立软件会得到什么结果 | [第一轮归因](external/exploration.md)、[判定规则](external/decision.md)、[第二轮结果](external/README.md) | 31 项可比量中 27 项达标。三处峰值攻角和一处落点超限 |
 | 六自由度加速能否复现 | [本机测量与复算命令](native/README.md)、[图表分段计时](../../../docs/V41_CHARTS.md) | 编译核和 Python、版本间耗时、固定步长和自适应复算、旧工程回归 |
-| 发布流程能否保留原包 | [第 56 轮离线核对](promotion56.json)、[发布步骤](../../../docs/DEVELOPMENT.md#发布版本) | 4.0.0 三份程序包和 UTC 源码 ZIP 与原附件相同。未创建远端草稿 |
+| 发布流程能否保留原包 | [第 56 轮离线核对](promotion56.json)、[发布步骤](../../../docs/DEVELOPMENT.md#发布版本) | 4.0.0 三份程序包和 UTC 源码 ZIP 与原附件相同。[GitHub 草稿试跑](draft56.json)已完成，临时草稿已删除，原发布与标签未变 |
 
 运行 `python validation/development/v41/external/verify_archive.py` 检查两轮资料和评分是否一致。命令成功表示档案能复核，判定仍为 27/31。单级 RocketPy 1.14.0 有 8 项达到限值，四处超限均来自与 OpenRocket 24.12 的比较。
 

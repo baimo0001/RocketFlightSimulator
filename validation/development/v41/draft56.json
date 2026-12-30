@@ -1,0 +1,38 @@
+{
+  "utc_date": "2026-12-29",
+  "run": 52227077960,
+  "run_number": 56,
+  "commit": "d3ebb44b4adc91dd682defc6c6226b2828dd8bc7",
+  "target_branch": "qualify-4.0.0",
+  "source": "https://github.com/baimo0001/RocketFlightSimulator/actions/runs/52227077960",
+  "compared_with": "https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0",
+  "draft_created": true,
+  "published": false,
+  "draft_removed": true,
+  "rehearsal_tag_created": false,
+  "release_tag_unchanged": true,
+  "local_zip_byte_comparison": [
+    "RocketFlightSimulator-Windows-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-arm64-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-x86_64-v4.0.0.zip",
+    "RocketFlightSimulator-Source-v4.0.0.zip"
+  ],
+  "github_draft_asset_sha256": {
+    "RocketFlightSimulator-Windows-v4.0.0.zip": "c336c057ef9db10de6ddebabbe9a838687ac4691d7642ee9af7d51e83d02c7df",
+    "RocketFlightSimulator-macOS-arm64-v4.0.0.zip": "6279145648fd9b9093ab388cd826504e4746880b9157eaacc8402156f33c125a",
+    "RocketFlightSimulator-macOS-x86_64-v4.0.0.zip": "2387a46defbfe1052ec38db86e135f0df5aad23181c12d1e0dcf9e1b64144a9a",
+    "RocketFlightSimulator-Source-v4.0.0.zip": "940aeca9ce04397c08430b98b70d039b23c1a0276f332a464bba9c73c4638012",
+    "SHA256SUMS.txt": "0bcddfce5b412318625803322dc933938da38ec517aaf6af62160941dfbbe3cc"
+  },
+  "github_official_matching_zip_digests": [
+    "RocketFlightSimulator-Windows-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-arm64-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-x86_64-v4.0.0.zip",
+    "RocketFlightSimulator-Source-v4.0.0.zip"
+  ],
+  "draft_download_byte_comparison": [
+    "RocketFlightSimulator-macOS-arm64-v4.0.0.zip"
+  ],
+  "method": "从第 56 轮存档提取三个桌面程序。用相同提交在 UTC 生成源码 ZIP 和新的摘要清单。四个 ZIP 在本地与正式附件逐字节相同。GitHub 草稿页面的五个摘要与本地文件一致，正式页四个 ZIP 的摘要逐一相同。额外下载草稿的 arm64 包直接比较。只删除试跑草稿。",
+  "scope": "旧版构建没有 4.1 的图表记录。该试验验证历史附件的提取、暂存、上传和核对，未用旧运行 ID 请求新版本的正式发布。新的摘要清单按当前格式生成，比较范围不含旧清单的排版。"
+}
