@@ -1,0 +1,103 @@
+{
+  "commit": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
+  "host": "Apple M2",
+  "official": false,
+  "macOS_ad_hoc": true,
+  "notarized": false,
+  "arm64": [
+    {
+      "arch": "arm64",
+      "archive": "RocketFlightSimulator-macOS-arm64-v4.1.0.dev1.zip",
+      "zip_sha256": "9b29ede75d239bde1b011cbcb3d0bc831945b998d2a2320a1d669365cb2741b5",
+      "check_sha256": "b369e3c0194c7136fe044cfdd4d9da2620fbaf1d131c49fa11030e28417c0f74",
+      "chart_sha256": "e07ca171234c88dac084119cb295f9cb32d478b871e5a3d0ebe6f1bc5e6ae2c3",
+      "launch_sha256": "53080cc19dbffe6bd052ee38a739b598cb137d09a0b07cbf55e4db3e92e188a9",
+      "self_checks": 2,
+      "passed": true,
+      "count": 100,
+      "landed": 96,
+      "translated": false,
+      "local_chart_gate_passed": true,
+      "first_edit_s": 1.0246821670007193,
+      "warm_20_p95_s": 0.2935814292046416,
+      "measured_fraction": 0.5924375863221881,
+      "max_warm_s": 0.30118008400313556,
+      "p95": {
+        "preview": 0.09993957500191755,
+        "primary": 0.23150221634932677,
+        "chart": 0.29358142920464164,
+        "including_comparison": 0.502209852400847
+      },
+      "application_digest": "00895faf218b0574e86f9103db4051780f53e3d5a00ee833671fbffd156d6b34",
+      "label": "local observation on the build host",
+      "warnings_about_macOS_sandbox": true,
+      "assessment_override": true,
+      "smoke_passed": true,
+      "prior_100_same_except_binary_hash": true
+    },
+    {
+      "arch": "arm64",
+      "archive": "RocketFlightSimulator-macOS-arm64-v4.1.0.dev1.zip",
+      "zip_sha256": "9b29ede75d239bde1b011cbcb3d0bc831945b998d2a2320a1d669365cb2741b5",
+      "check_sha256": "b369e3c0194c7136fe044cfdd4d9da2620fbaf1d131c49fa11030e28417c0f74",
+      "chart_sha256": "b613bcb330bf1bd4a49e753e96cda8b29b1bb695c54f8b221ecf0fb1ecd730d3",
+      "launch_sha256": "a1b10bd0ede626fa7f8504a7741881ab3e1d282404c5b490b2962e545be3a7d4",
+      "self_checks": 2,
+      "passed": true,
+      "count": 100,
+      "landed": 96,
+      "translated": false,
+      "local_chart_gate_passed": true,
+      "first_edit_s": 0.9424079169984907,
+      "warm_20_p95_s": 0.3145246190542821,
+      "measured_fraction": 0.5946646421076389,
+      "max_warm_s": 0.3555138329975307,
+      "p95": {
+        "preview": 0.140334108954994,
+        "primary": 0.24909584790293596,
+        "chart": 0.31452461905428214,
+        "including_comparison": 0.5332893583101396
+      },
+      "application_digest": "00895faf218b0574e86f9103db4051780f53e3d5a00ee833671fbffd156d6b34",
+      "label": "local observation on the build host",
+      "warnings_about_macOS_sandbox": true,
+      "assessment_override": true,
+      "smoke_passed": true,
+      "prior_100_same_except_binary_hash": true
+    }
+  ],
+  "x86_64": [
+    {
+      "arch": "x86_64",
+      "archive": "RocketFlightSimulator-macOS-x86_64-v4.1.0.dev1.zip",
+      "zip_sha256": "050172d9ea5442f29688635c870d9b58af168899980eb935746a93d7731f63f8",
+      "check_sha256": "1f017c0ae0e6dc26a15197a24f579815fff21a44ac59514c58b442b19324c307",
+      "chart_sha256": "e5ac05b2e969774aa030d3b8eda47858d121fc440aba436ee9d8d42376923834",
+      "launch_sha256": "b894d055720f0277abf982fa2565df2a39de724d4b2853bdd65b5dbb0d6bec01",
+      "self_checks": 2,
+      "passed": true,
+      "count": 100,
+      "landed": 96,
+      "translated": true,
+      "local_chart_gate_passed": false,
+      "first_edit_s": 1.562860209000064,
+      "warm_20_p95_s": 0.495780987496255,
+      "measured_fraction": 0.5989276841223945,
+      "max_warm_s": 0.5060431250021793,
+      "p95": {
+        "preview": 0.1919599520479096,
+        "primary": 0.4078356166632148,
+        "chart": 0.495780987496255,
+        "including_comparison": 0.8505303666534019
+      },
+      "application_digest": "5050b391717dff1872bab6733018f8539d5524ddc8beda80fd174d6e7c8f7dce",
+      "label": "local observation on the build host",
+      "warnings_about_macOS_sandbox": true,
+      "assessment_override": true,
+      "smoke_passed": true,
+      "prior_100_same_except_binary_hash": true
+    }
+  ],
+  "windows": null,
+  "note": "两次独立解压同一个 Apple 芯片包，四次各 100 例原始结果一致。Intel 包的两次各 100 例结果一致，但使用 Rosetta，原生计时验收拒绝。均为本地开发机运行。"
+}

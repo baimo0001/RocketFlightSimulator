@@ -3,11 +3,11 @@
     "ci": false,
     "batch": {
       "ci": false,
-      "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd"
+      "commit": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1"
     },
-    "source": "758f42140bcee0cc21162540bffe070b1b656f151a96bfc500e9a5dcc4b167fe",
+    "source": "af30deb1349c08cd43e1d58d34791d6bd62022ca4d2e9b4a533d51bcb05141e4",
     "protocol": "v4.6dof.4",
-    "sha256": "4091bfc5c578d4f3bc8a80844a42c3471121e2b0b7debdbb95cbd1f292f387db",
+    "sha256": "fd7920df5b33f51cd7dd8dadbcb125d0299dee63c1f04acfe5164feb14d20821",
     "rows_sha256": "30e34d2c62331b856c7cdd426271421517142e92b13c6690a7f364017366d220",
     "inputs_sha256": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c",
     "environment": {
@@ -22,7 +22,7 @@
       "system": "Darwin",
       "system_version": "27.3.0"
     },
-    "workers": 2,
+    "workers": 3,
     "families": {
       "single_flat": 100,
       "single_valley": 100,
@@ -67,11 +67,11 @@
     "ci": false,
     "batch": {
       "ci": false,
-      "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd"
+      "commit": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1"
     },
-    "source": "758f42140bcee0cc21162540bffe070b1b656f151a96bfc500e9a5dcc4b167fe",
+    "source": "af30deb1349c08cd43e1d58d34791d6bd62022ca4d2e9b4a533d51bcb05141e4",
     "protocol": "v4.6dof.4",
-    "sha256": "fb12df0f03bbae44ae6670ac7e966532e8a6c754e8de0d3fa82632162630a237",
+    "sha256": "3248c48eaf2ba7d485ecd074b4f6fe913004d1e8a5702bf1ff82c90723807db6",
     "rows_sha256": "49252730cbff160b0a5c23a84400031f34c01d760ba39f7bf92ab2b096d4da49",
     "inputs_sha256": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c",
     "environment": {
