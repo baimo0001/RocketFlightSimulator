@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import zipfile
 from pathlib import Path
 from tools.ci import promotion
 
@@ -56,18 +57,29 @@ def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
     for name in ("Windows-x64", "macOS-arm64", "macOS-x86_64"):
         label = name.split("-x64")[0]
         path = tmp_path / f"RocketFlightSimulator-{label}-v{__version__}.zip"
-        path.write_bytes(name.encode())
+        system, architecture = {
+            "Windows-x64": ("Windows", "AMD64"),
+            "macOS-arm64": ("Darwin", "arm64"),
+            "macOS-x86_64": ("Darwin", "x86_64"),
+        }[name]
+        executable = ("RocketFlightSimulator/RocketFlightSimulator.exe" if system == "Windows"
+                      else "RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator")
+        with zipfile.ZipFile(path, "x") as bundle:
+            bundle.writestr(executable, name.encode())
         folder = tmp_path / ("platform-" + name)
         folder.mkdir()
         (folder / "chart.json").write_text(json.dumps(dict(name=name)))
         (folder / "launch.json").write_text(
-            json.dumps(dict(zip_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+            json.dumps(dict(zip_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                            os=system, arch=architecture))
         )
         for i in [1, 2]:
             (folder / f"check-{i}.json").write_text(
                 json.dumps(
                     dict(
-                        platform=dict(packaged=True, version=__version__),
+                        platform=dict(packaged=True, version=__version__, system=system,
+                                      architecture=architecture, extension=True,
+                                      executable_sha256=hashlib.sha256(name.encode()).hexdigest()),
                         count=100,
                         passed=True,
                         failures=[],
@@ -80,10 +92,20 @@ def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
     with pytest.raises(FileNotFoundError):
         check_archives(tmp_path, tmp_path)
     (folder / "chart.json").write_text(json.dumps(dict(name=name)))
+    original = path.read_bytes()
     path.write_bytes(b"wrong")
     with pytest.raises(ValueError):
         check_archives(tmp_path, tmp_path)
-    path.write_bytes(name.encode())
+    path.write_bytes(original)
+    authentic = (folder / "check-1.json").read_bytes()
+    for change in (dict(executable_sha256="0"*64), dict(architecture="arm64"), dict(extension=False)):
+        replaced = json.loads(authentic)
+        replaced["platform"].update(change)
+        for i in (1, 2):
+            (folder / f"check-{i}.json").write_text(json.dumps(replaced))
+        with pytest.raises(ValueError, match="executable|platform"):
+            check_archives(tmp_path, tmp_path)
+    (folder / "check-1.json").write_bytes(authentic)
     (folder / "check-2.json").write_text("{}")
     with pytest.raises(ValueError):
         check_archives(tmp_path, tmp_path)

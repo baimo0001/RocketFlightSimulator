@@ -4,10 +4,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import zipfile
 
 from rocket import __version__
 from tools.ci.bundle_docs import MANUALS, ROOT
-from tools.ci.chart_gate import check_measurement
+from tools.ci.chart_gate import TARGETS, check_measurement
 
 
 def check_manuals(root=ROOT):
@@ -19,6 +20,27 @@ def check_manuals(root=ROOT):
         body = (root / name).read_text(encoding="utf-8-sig")
         if "尚未发布" in body or (name in required and __version__ not in body):
             raise ValueError(f"Draft or stale release material: {name}")
+
+
+def check_executable(archive, name, launch, fingerprint):
+    expected = TARGETS[name]
+    if (
+        (launch["os"], launch["arch"].lower()) != expected
+        or (fingerprint["system"], fingerprint["architecture"].lower()) != expected
+        or fingerprint["extension"] is not True
+    ):
+        raise ValueError(f"Wrong native platform or missing accelerator: {name}")
+    member = (
+        "RocketFlightSimulator/RocketFlightSimulator.exe"
+        if name == "Windows-x64"
+        else "RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator"
+    )
+    with zipfile.ZipFile(archive) as bundle:
+        if bundle.namelist().count(member) != 1:
+            raise ValueError(f"Missing or duplicate executable: {name}")
+        with bundle.open(member) as handle:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != fingerprint["executable_sha256"]:
+                raise ValueError(f"Tested executable differs from the ZIP: {name}")
 
 
 def check_archives(archives, checks):
@@ -39,6 +61,7 @@ def check_archives(archives, checks):
             or report["failures"]
         ):
             raise ValueError(f"Unverified release package: {name}")
+        check_executable(archive, name, launch, report["platform"])
         chart = json.loads((folder / "chart.json").read_bytes())
         check_measurement(chart, packaged=True, target=name)
 
