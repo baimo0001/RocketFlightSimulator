@@ -2,21 +2,21 @@
 
 RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项目，点 **运行仿真**，就能看到火箭何时离开导轨、升到多高、何时开伞、最后落在哪里。还可以导入自己的尺寸、推力曲线和地形，比较不同方案。
 
-**4.1.0rc1 是候选版。** 下方提供候选包，主要用于核对分离高度、原生计算和飞控导入。日常使用可继续选择 [4.0.0 稳定版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)。
+**4.1.0 正式版**统一了六自由度各段的高度零点，支持逐帧核对飞控记录。Apple M2 同机测试中，单级六自由度平地仿真的中位耗时缩短了 61.3%。
 
-**[下载 4.1.0rc1](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0rc1)** · [安装指南](docs/INSTALL.md) · [零基础教程](docs/USAGE.md) · [手册目录](docs/README.md) · [4.1.0rc1 版本说明](docs/releases/v4.1.0rc1.md)
+**[下载 4.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0)** · [安装指南](docs/INSTALL.md) · [零基础教程](docs/USAGE.md) · [手册目录](docs/README.md) · [4.1.0 版本说明](docs/releases/v4.1.0.md)
 
 ## 下载与启动
 
 桌面包自带运行环境。按下表下载一个 ZIP 即可。Mac 用户可在苹果菜单的 **关于本机** 里查看芯片或处理器名称。
 
-| 系统 | 4.1.0rc1 便携包 |
+| 系统 | 4.1.0 便携包 |
 | --- | --- |
-| Windows x64 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-Windows-v4.1.0rc1.zip) |
-| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-macOS-arm64-v4.1.0rc1.zip) |
-| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-macOS-x86_64-v4.1.0rc1.zip) |
+| Windows x64 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-Windows-v4.1.0.zip) |
+| Mac 搭载 Apple 芯片 | [macOS arm64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-arm64-v4.1.0.zip) |
+| Mac 搭载 Intel 处理器 | [macOS x86_64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-x86_64-v4.1.0.zip) |
 
-1. 从同一发布页下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/SHA256SUMS.txt)，按[文件核对步骤](docs/INSTALL.md#核对文件)检查下载的 ZIP。Windows 程序未签名，两个 Mac 包采用临时签名，未经 Apple 公证。
+1. 从同一发布页下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/SHA256SUMS.txt)，按[文件核对步骤](docs/INSTALL.md#核对文件)检查下载的 ZIP。Windows 程序未签名，两个 Mac 包采用临时签名，未经 Apple 公证。
 2. Windows 用户请完整解压，保留 `_internal` 等同级文件夹，双击 `RocketFlightSimulator.exe`。Mac 用户解压后双击 `RocketFlightSimulator.app`。遇到系统提示时，请看[首次打开](docs/INSTALL.md#首次打开)。
 3. 看到 **火箭设计**、**发动机与配置** 和 **飞行仿真** 三个工作区，就可以开始练习了。
 
@@ -32,14 +32,14 @@ RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项�
 
 **接下来只改一个数。** 把风速从 0 改为 3 m/s，风向保留北风。落地点会移到发射点的哪一边？[跟着教程复算并读出坐标](docs/USAGE.md#练习二-只改一项风速)。
 
-## 4.1.0rc1 飞控核对
+## 4.1.0 飞控核对
 
 打开 **文件 → 仿真示例 → 六自由度飞控核对（合成）**，运行后选 **仿真 → 飞控日志核对…**。使用随包 CSV 导出报告，可以检查角速度和比力曲线。自己的日志需先按[飞控数据格式](docs/FLIGHT_LOG.md)确认单位和机体轴方向。
 
 - 六自由度主段与分离体的高度统一从点火时整箭重心算起。读旧数据前请看[高度换算](docs/releases/v4.1.0.md)。
 - 标准 B 档六自由度可用原生加速。各段的 `calc_path` 标记实际计算路径。遇到不支持加速的输入时，程序改用 Python。
 - 峰顶附近出现超过中位采样间隔 10 倍的空隙时，实测峰高、峰时及对应误差留空。导出飞控核对报告时请选择新目录或空目录。
-- [实测与限制](docs/releases/v4.1.0rc1.md)列出计时条件、实飞误差和超出跨软件对照限值的 4 个指标。六自由度、地形和多级动力仍属实验模型。
+- [实测与限制](docs/releases/v4.1.0.md)列出计时条件、实飞误差和超出跨软件对照限值的 4 个指标。六自由度、地形和多级动力仍属实验模型。
 
 ## 六自由度与多级动力
 

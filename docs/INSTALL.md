@@ -4,17 +4,17 @@
 
 第一次使用只需选对压缩包，核对文件后解压打开。Windows 和 Mac 桌面包里已经包含 Python 和运行所需的组件。想直接看飞行曲线，可以跳过文末的自检和源码安装。
 
-本文适用于 [4.1.0rc1 候选版](releases/v4.1.0rc1.md)。校验清单、安装包和源码包须取自同一发布页。如需使用稳定版，请选择 [4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0)。
+本文适用于 [4.1.0 正式版](releases/v4.1.0.md)。校验清单、安装包和源码包须取自同一发布页。
 
 ## 选对下载包
 
-打开 [4.1.0rc1 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0rc1)，展开 **Assets**（下载文件），也可以直接点下表中的链接。只选一份与电脑匹配的 ZIP 压缩包，再下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/SHA256SUMS.txt) 这份文件校验清单。
+打开 [4.1.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0)，展开 **Assets**（下载文件），也可以直接点下表中的链接。只选一份与电脑匹配的 ZIP 压缩包，再下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/SHA256SUMS.txt) 这份文件校验清单。
 
 | 先看电脑信息 | 下载对应的压缩包 |
 | --- | --- |
-| Windows，在 **设置 → 系统** 中打开 **系统信息** 或 **关于**，查看“系统类型”，处理器为 x64 | [RocketFlightSimulator-Windows-v4.1.0rc1.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-Windows-v4.1.0rc1.zip) |
-| Mac，苹果菜单中的 **关于本机** 显示“芯片”为 Apple M 系列 | [RocketFlightSimulator-macOS-arm64-v4.1.0rc1.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-macOS-arm64-v4.1.0rc1.zip) |
-| Mac，**关于本机** 显示“处理器”为 Intel | [RocketFlightSimulator-macOS-x86_64-v4.1.0rc1.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-macOS-x86_64-v4.1.0rc1.zip) |
+| Windows，在 **设置 → 系统** 中打开 **系统信息** 或 **关于**，查看“系统类型”，处理器为 x64 | [RocketFlightSimulator-Windows-v4.1.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-Windows-v4.1.0.zip) |
+| Mac，苹果菜单中的 **关于本机** 显示“芯片”为 Apple M 系列 | [RocketFlightSimulator-macOS-arm64-v4.1.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-arm64-v4.1.0.zip) |
+| Mac，**关于本机** 显示“处理器”为 Intel | [RocketFlightSimulator-macOS-x86_64-v4.1.0.zip](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-x86_64-v4.1.0.zip) |
 
 名称里有 `Source` 或 `Source code` 的文件是程序源代码。如果解压后只看到 `app.py`、`requirements.txt` 和很多文件夹，请回到上表下载桌面包。
 
@@ -28,7 +28,7 @@ SHA-256 是根据文件内容算出的校验值。先留着原始 ZIP，打开�
 2. 复制下一行到窗口中，按回车。窗口会显示一串校验值。命令原理见 [Microsoft 的 Get-FileHash 说明](https://learn.microsoft.com/zh-cn/powershell/module/microsoft.powershell.utility/get-filehash)。
 
 ```powershell
-(Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v4.1.0rc1.zip).Hash
+(Get-FileHash -Algorithm SHA256 -LiteralPath .\RocketFlightSimulator-Windows-v4.1.0.zip).Hash
 ```
 
 **Mac**
@@ -38,8 +38,8 @@ SHA-256 是根据文件内容算出的校验值。先留着原始 ZIP，打开�
 3. 如果压缩包保存在默认的“下载”文件夹，也可以直接执行下面与芯片对应的一行。
 
 ```sh
-shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-arm64-v4.1.0rc1.zip"
-shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-x86_64-v4.1.0rc1.zip"
+shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-arm64-v4.1.0.zip"
+shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-x86_64-v4.1.0.zip"
 ```
 
 用输出的 64 个十六进制字符与清单中的同名文件逐字核对，英文字母大小写可以忽略。两者相同说明下载内容与清单一致。若有差异，先确认系统、版本和文件名，再从原发布页重新下载。若浏览器下载后自动解压，请保留原始 ZIP，使用它来核对。
@@ -96,7 +96,7 @@ shasum -a 256 "$HOME/Downloads/RocketFlightSimulator-macOS-x86_64-v4.1.0rc1.zip"
 
 ## 从源码运行
 
-下载[发布的源码包](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0rc1/RocketFlightSimulator-Source-v4.1.0rc1.zip)或使用仓库检出的源码。在含 `app.py` 和 `requirements.txt` 的目录打开终端。下例使用 Python 3.12，图形界面还需要 Tk。
+下载[发布的源码包](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-Source-v4.1.0.zip)或使用仓库检出的源码。在含 `app.py` 和 `requirements.txt` 的目录打开终端。下例使用 Python 3.12，图形界面还需要 Tk。
 
 **Windows PowerShell**
 
