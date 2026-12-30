@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from rocket import capped
-from rocket.kernel import integrate_flight
+from rocket.kernel import _Flight, integrate_flight
 from rocket.motor import build_motor
 from rocket.project import load_project
 from tools.v2_invariants import fixture
@@ -63,9 +63,34 @@ def test_compiled_steps_match_scipy_byte_for_byte(case, monkeypatch):
             attempts.append(taken)
             return taken
 
-    monkeypatch.setattr(capped, 'CappedStep', None)
-    expected = capture(p)
+    with monkeypatch.context() as slow:
+        slow.setattr(capped, 'CappedStep', None)
+        slow.setattr(_Flight, '_descent_sampler', lambda self: None)
+        expected = capture(p)
     monkeypatch.setattr(capped, 'CappedStep', Probe)
     actual = capture(p)
     assert any(attempts) and not all(attempts)
     assert actual == expected
+
+
+@pytest.mark.skipif(not capped.supported([]) or os.getenv('NEBULA_PURE_PYTHON') == '1',
+                    reason='Requires native Point and the pinned RK45')
+def test_min_step_doubles_at_power_of_two():
+    # The last step before t=1 is representable. After crossing t=1 the
+    # controller must reject the cap as too small, just like SciPy.
+    import math
+
+    p = edit(.5)
+    run = _Flight(p, build_motor(p), {}, None, None, None, False, False, False)
+    cap = 12 * math.ulp(0.5)
+    fast, slow = [
+        capped.RK45(run.fast, 1 - cap, run.state, 1.1, max_step=cap, first_step=cap)
+        for _ in range(2)
+    ]
+    trial = capped.CappedStep(run.fast.__self__, fast)
+    assert trial.advance()
+    slow.step()
+    assert fast.t == slow.t == 1.
+    assert not trial.advance()
+    assert fast.step() == slow.step()
+    assert fast.status == slow.status == 'failed'

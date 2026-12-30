@@ -71,6 +71,8 @@ cdef class CappedStep:
             self.work[j] = tmp[j]
         s.t_old, s.y_old = s.t, s.y
         s.t, s.y, s.f = end, self.buffer.copy(), self.slopes[6].copy()
-        s.h_previous, s.h_abs = h, self.cap
+        # SciPy tests > max_step before < min_step. Preserve the first
+        # branch even if the new time crosses a power of two and its ulp doubles.
+        s.h_previous, s.h_abs = h, nextafter(self.cap, INFINITY)
         s.nfev += 6
         return True

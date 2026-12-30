@@ -992,6 +992,15 @@ class _Flight:
             return math.nextafter(time, -math.inf)
         return time
 
+    def _descent_sampler(self):
+        # bind() already excludes terrain, multiple stages and custom models.
+        # An older compiled extension will use the ordinary sampler throughout.
+        if (self.fast and not self.rigid and not self.separation_enabled
+                and "primary" in self.deployments and self.physics == "standard"
+                and self.p["body"]["drag_model"] == "constant"):
+            return getattr(getattr(self.fast, "__self__", None), "descent_sample", None)
+        return None
+
     def samples(self):
         samples = []
         if self.retain_samples:
@@ -1002,7 +1011,18 @@ class _Flight:
                     [e["time_s"] for e in self.events],
                 ]
             )
+            descent_sample = self._descent_sampler()
+            after = max(self.motor.duration, self.deployments["primary"]) if descent_sample else None
+            template = None
             for ti, value, guided in sample_states(sample_times, self.segments, self.rail):
+                deployed = descent_sample is not None and ti > after and not guided
+                if deployed and template is not None:
+                    row = descent_sample(float(ti), value, template)
+                    if row is not None:
+                        if self.landed and abs(ti - self.t) < 1e-8:
+                            row["altitude_m"] = 0.0
+                        samples.append(row)
+                        continue
                 # Dense segments end on the pre-impulse state. Use the right-hand
                 # velocity here to match the already reduced mass of the carrier.
                 if ti in self.post_stage_states:
@@ -1087,6 +1107,8 @@ class _Flight:
                 if self.staged:
                     row["stage"] = 1+stage
                     row["cp_m"] = d["coefficients"].cp_m
+                if deployed:
+                    template = row
                 samples.append(row)
         return samples
 

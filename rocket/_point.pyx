@@ -2,6 +2,8 @@
 from libc.math cimport sqrt, atan2, fabs, pow, exp, copysign, sin, cos, log
 import numpy as np
 from .mass import MassState
+from math import degrees
+from .atmosphere import dynamic_viscosity
 from .project import ProjectError
 from .aerodynamics import AeroCoefficients
 
@@ -65,7 +67,21 @@ cdef class Point:
         if summary: return result
         return (f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7],f[8],f[9],f[10],f[11])
 
-    cdef object evaluate(self,double t,const double* y,bint summary,double* f):
+    def descent_sample(self,double t,const double[:] y,dict template):
+        """Refresh a post-burn, constant-drag sample after recovery has begun."""
+        if y.shape[0]!=12:
+            raise ValueError("Expected 12 axis state elements")
+        if (self.compat or self.ref or self.removed or self.drag.geometry
+                or t<=self.motor.finish or 'primary' not in self.deployments
+                or t<self.deployments['primary']):
+            return None
+        cdef double state[12]
+        cdef double f[12]
+        cdef int idx
+        for idx in range(12): state[idx]=y[idx]
+        return self.evaluate(t,state,False,f,template)
+
+    cdef object evaluate(self,double t,const double* y,bint summary,double* f,dict template=None):
         cdef double vx=y[3],vy=y[4],vz=y[5],a=y[6],b=y[7],c=y[8],i=y[9],j=y[10],k=y[11]
         cdef double east=0.,north=0.
         self.wind.velocity(t,y[2],&east,&north)
@@ -120,6 +136,22 @@ cdef class Point:
                 f[0],f[1],f[2]=vx,vy,vz
                 f[3],f[4],f[5]=(tx+factor*x)/m,(ty+factor*n)/m,(tz+factor*z)/m-gravity
                 f[6]=f[7]=f[8]=f[9]=f[10]=f[11]=0.
+                if template is not None:
+                    # Mass, CG, inertia, motor data, constant drag components
+                    # and zero lift/moment are invariant in this phase only.
+                    row=template.copy()
+                    row.update(
+                        time_s=t,altitude_m=max(0.,y[2]),velocity_m_s=vz,
+                        acceleration_m_s2=f[5],drag_n=factor*z,dynamic_pressure_pa=q,
+                        mach=mach,density_kg_m3=density,
+                        reynolds=density*v*self.motor.length/dynamic_viscosity(temp),
+                        east_m=y[0],north_m=y[1],
+                        speed_m_s=sqrt(sum([pow(vx,two),pow(vy,two),pow(vz,two)])),
+                        velocity_east_m_s=vx,velocity_north_m_s=vy,
+                        axis_east=a,axis_north=b,axis_up=c,
+                        omega_east_rad_s=i,omega_north_rad_s=j,omega_up_rad_s=k,
+                        alpha_deg=degrees(alpha),recovery_cda_m2=chute)
+                    return row
                 return None
         else:
             if not self.ref and v>1.e-9:
