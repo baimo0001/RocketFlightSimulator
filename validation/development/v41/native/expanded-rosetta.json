@@ -1,0 +1,171 @@
+{
+  "primary": {
+    "ci": false,
+    "batch": {
+      "ci": false,
+      "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd"
+    },
+    "source": "758f42140bcee0cc21162540bffe070b1b656f151a96bfc500e9a5dcc4b167fe",
+    "protocol": "v4.6dof.4",
+    "sha256": "4091bfc5c578d4f3bc8a80844a42c3471121e2b0b7debdbb95cbd1f292f387db",
+    "rows_sha256": "30e34d2c62331b856c7cdd426271421517142e92b13c6690a7f364017366d220",
+    "inputs_sha256": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c",
+    "environment": {
+      "arch": "arm64",
+      "bits": 64,
+      "implementation": "CPython",
+      "numpy": "1.26.4",
+      "python": "3.12.11",
+      "runner_arch": null,
+      "runner_os": null,
+      "scipy": "1.14.1",
+      "system": "Darwin",
+      "system_version": "27.3.0"
+    },
+    "workers": 2,
+    "families": {
+      "single_flat": 100,
+      "single_valley": 100,
+      "two_flat": 100,
+      "two_valley": 100,
+      "three_valley": 100,
+      "split": 100,
+      "glider": 100,
+      "split_glider": 100,
+      "powered_release": 100,
+      "powered_release_split": 100
+    },
+    "count": 1000,
+    "native_tracks": 2700,
+    "native_reference_tracks": 270,
+    "limits": {
+      "landing_mm": 1.0,
+      "peak_mm": 1.0,
+      "event_ms": 1.0
+    },
+    "cross_solver": {
+      "n": 100,
+      "failures": [],
+      "landing_mm": {
+        "maximum": 9.299627424351778e-05,
+        "index": 388,
+        "p95": 5.142801760805039e-05
+      },
+      "peak_mm": {
+        "maximum": 0.00030864708833178156,
+        "index": 88,
+        "p95": 8.271804290416181e-05
+      },
+      "event_ms": {
+        "maximum": 6.124362528225902e-05,
+        "index": 88,
+        "p95": 1.930631441382502e-05
+      }
+    }
+  },
+  "second": {
+    "ci": false,
+    "batch": {
+      "ci": false,
+      "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd"
+    },
+    "source": "758f42140bcee0cc21162540bffe070b1b656f151a96bfc500e9a5dcc4b167fe",
+    "protocol": "v4.6dof.4",
+    "sha256": "fb12df0f03bbae44ae6670ac7e966532e8a6c754e8de0d3fa82632162630a237",
+    "rows_sha256": "49252730cbff160b0a5c23a84400031f34c01d760ba39f7bf92ab2b096d4da49",
+    "inputs_sha256": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c",
+    "environment": {
+      "arch": "x86_64",
+      "bits": 64,
+      "implementation": "CPython",
+      "numpy": "1.26.4",
+      "python": "3.12.11",
+      "runner_arch": null,
+      "runner_os": null,
+      "scipy": "1.14.1",
+      "system": "Darwin",
+      "system_version": "27.3.0"
+    },
+    "workers": 4,
+    "families": {
+      "single_flat": 100,
+      "single_valley": 100,
+      "two_flat": 100,
+      "two_valley": 100,
+      "three_valley": 100,
+      "split": 100,
+      "glider": 100,
+      "split_glider": 100,
+      "powered_release": 100,
+      "powered_release_split": 100
+    },
+    "count": 1000,
+    "native_tracks": 2700,
+    "native_reference_tracks": 270,
+    "limits": {
+      "landing_mm": 1.0,
+      "peak_mm": 1.0,
+      "event_ms": 1.0
+    },
+    "cross_solver": {
+      "n": 100,
+      "failures": [],
+      "landing_mm": {
+        "maximum": 9.382023292345184e-05,
+        "index": 188,
+        "p95": 6.960740587568353e-05
+      },
+      "peak_mm": {
+        "maximum": 0.0003085694402216177,
+        "index": 88,
+        "p95": 8.280597114662665e-05
+      },
+      "event_ms": {
+        "maximum": 6.135333308066038e-05,
+        "index": 88,
+        "p95": 1.9413027985137887e-05
+      }
+    }
+  },
+  "between": {
+    "identical_rows": 0,
+    "LSODA": {
+      "n": 1000,
+      "failures": [],
+      "landing_mm": {
+        "maximum": 0.00010676364866439047,
+        "index": 818,
+        "p95": 2.8037237667906242e-05
+      },
+      "peak_mm": {
+        "maximum": 0.000294679864509817,
+        "index": 748,
+        "p95": 1.8382749544798457e-06
+      },
+      "event_ms": {
+        "maximum": 7.265067836215167e-05,
+        "index": 748,
+        "p95": 1.7889245640390066e-06
+      }
+    },
+    "DOP853": {
+      "n": 100,
+      "failures": [],
+      "landing_mm": {
+        "maximum": 5.2440990406202965e-05,
+        "index": 255,
+        "p95": 2.708479551573412e-06
+      },
+      "peak_mm": {
+        "maximum": 3.694822225952521e-07,
+        "index": 255,
+        "p95": 2.4658675101818484e-08
+      },
+      "event_ms": {
+        "maximum": 2.6004656206168875e-06,
+        "index": 255,
+        "p95": 9.387255417436772e-08
+      }
+    }
+  }
+}
