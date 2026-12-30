@@ -30,7 +30,7 @@
     "rocket/motor.py": "449110cb825e559051835a60a4f7576fb87f1b9059c20eb73406ce6e62cc5d00",
     "rocket/project.py": "8be562eebb74304293b80eab996340c48bc7fbc71e321065bcc741bf3a3d258f",
     "rocket/dynamics.py": "84644b2cdf084d132c609f63c87854f239e844071d5109c2f33daf65bc7a5ecf",
-    "rocket/accelerator.py": "7f29398321225f975b0d1927cfa18a16fc2a3cf3d75c417a8f6f90743fff5615",
+    "rocket/accelerator.py": "4e55a1687128e499dd46251b156cb161ef6940efbeb61dbc7e1f5dc2e99d185d",
     "rocket/_point.pyx": "5dbdbabcb96313fd29e272643d28a937b28357aaca3640de858adeec40a6f28a",
     "rocket/dense.py": "98c3ae9269ffc604dbabd32129aedffe1b4b6bf9a5e0ddbc0f6cc80d473c8451",
     "rocket/compatibility.py": "acad80278bb23843f083b3581c8e701601212fa45865f3589090bbb5ef33daed",

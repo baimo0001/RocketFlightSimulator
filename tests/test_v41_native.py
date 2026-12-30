@@ -7,7 +7,7 @@ import pytest
 
 from rocket import accelerator
 from rocket.kernel import integrate_flight
-from rocket.motor import build_motor
+from rocket.motor import Motor, build_motor
 from rocket.project import ProjectError
 from tools.check_rigid import cases, compare_sections, compare_states, vehicle
 
@@ -79,3 +79,21 @@ def test_every_published_field_matches_the_python_reference(monkeypatch):
                 assert a[key] is None
             else:
                 assert a[key] == pytest.approx(value, rel=1.0e-10, abs=1.0e-10), key
+
+
+@native
+@pytest.mark.parametrize("case", ["single", "two"])
+def test_custom_motor_callback_applies_to_the_whole_flight(monkeypatch, case):
+    class CustomMotor(Motor):
+        def at(self, t):
+            thrust, propellant, pressure = super().at(t)
+            return 0.85 * thrust, propellant, pressure
+
+    p = cases()[case]
+    motor = CustomMotor(**vars(build_motor(p)))
+    actual = integrate_flight(p, motor, retain_samples=False)
+    assert actual["calc_path"] == "python"
+    if case == "two":
+        assert actual["boosters"][0]["calc_path"] == "python"
+    monkeypatch.setenv("NEBULA_PURE_PYTHON", "1")
+    assert actual == integrate_flight(p, motor, retain_samples=False)

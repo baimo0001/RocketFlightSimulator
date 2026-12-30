@@ -62,6 +62,10 @@ def bind_rigid(dynamics, custom=False):
     from .stages import StagedDynamics
 
     if type(dynamics) is StagedDynamics:
+        # Each native phase interpolates the original tables. It cannot call
+        # a custom Motor.at() when control moves to a later motor.
+        if any(type(m) is not Motor for m in dynamics.motor.motors):
+            return None
         if not all(_supported_rigid(d) for d in dynamics.phases):
             return None
         phases = [_rigid.RigidPoint(d, staged=True, terminal=(d is dynamics.phases[-1])).point
