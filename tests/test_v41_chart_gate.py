@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from tools.benchmark_chart_phases import summarize
+from tools.benchmark_chart_phases import summarize, validate_timeline
 from tools.ci import chart_gate
 
 
@@ -97,6 +97,7 @@ def test_per_edit_intervals_precede_percentiles():
                 returned_s=start,
                 apply_s=start,
                 applied_s=start,
+                render_submit_s=start,
                 prepare_s=start,
                 render_s=start,
                 prepared_s=start,
@@ -122,3 +123,23 @@ def test_platform_replay_accepts_only_matching_fixture_and_native_measurement():
     assert chart_gate.check_measurement(report, packaged=True, target="macOS-x86_64") == 0.85
     with pytest.raises(ValueError):
         chart_gate.check_measurement(dict(report, translated=True), packaged=True, target="macOS-x86_64")
+
+
+def test_reused_canvas_tracks_parallel_application_and_rendering():
+    row = dict(
+        edit_s=0., debounce_end_s=.01, submit_s=.02, worker_start_s=.03,
+        compute_done_s=.06, worker_cpu_s=.03, returned_s=.07, apply_s=.08,
+        applied_s=.14, render_submit_s=.09, prepare_s=.10, prepared_s=.11,
+        render_s=.12, render_done_s=.13, curve_s=.15, reused=True,
+    )
+    validate_timeline(row)
+    validate_timeline(dict(row, applied_s=.115))
+    validate_timeline(dict(row, applied_s=.085, reused=False))
+    phases = summarize([row])
+    assert phases["layout_queue"]["median_s"] == pytest.approx(.01)
+    assert phases["apply_render_overlap"]["median_s"] == pytest.approx(.03)
+    for changes in (dict(reused=False), dict(render_submit_s=.075), dict(prepare_s=.088),
+                    dict(applied_s=.16), dict(render_done_s=.16), dict(curve_s=.135),
+                    dict(render_s=.105), dict(submit_s=float("nan"))):
+        with pytest.raises(ValueError, match="Non-monotone"):
+            validate_timeline(dict(row, **changes))

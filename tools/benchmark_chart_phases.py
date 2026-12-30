@@ -26,7 +26,7 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
     import numpy as np
     from rocket.gui import App
     from rocket import desktop_jobs
-    from rocket.plot_view import PlotRenderer
+    from rocket.plot_view import PlotCanvas, PlotRenderer
 
     if count < 1:
         raise ValueError("At least one warm measurement required")
@@ -55,6 +55,7 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
     sync, apply = app._sync_component_tree, app.apply_result
     preview = app._update_live_preview
     curves = desktop_jobs.FlightWorkers.curves
+    queue_render = PlotCanvas._start_render
     prepare, render = PlotRenderer.prepare, PlotRenderer.render
     if preset != "project":
         app.variables["solver.rtol"].set("1e-7" if preset == "reference" else "1e-5")
@@ -116,6 +117,13 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
         )
         apply(result)
         mark("applied_s")
+
+    def queued(canvas):
+        renderer = canvas.plot_renderer
+        if (renderer.kind == "flight_combined" and app.result is not None
+                and renderer.result is app.result):
+            mark("render_submit_s")
+        return queue_render(canvas)
 
     def prepared(renderer):
         if (
@@ -186,6 +194,7 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
     with (
         patch.object(desktop_jobs, "_primary", _measured_primary),
         patch.object(desktop_jobs.FlightWorkers, "curves", submit),
+        patch.object(PlotCanvas, "_start_render", queued),
         patch.object(PlotRenderer, "prepare", prepared),
         patch.object(PlotRenderer, "render", rendered),
     ):
@@ -195,26 +204,7 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
     ):
         raise RuntimeError("Incomplete chart or model comparison")
     for row in rows:
-        timeline = [
-            row[k + "_s"]
-            for k in (
-                "edit",
-                "debounce_end",
-                "submit",
-                "worker_start",
-                "compute_done",
-                "returned",
-                "apply",
-                "applied",
-                "prepare",
-                "prepared",
-                "render",
-                "render_done",
-                "curve",
-            )
-        ]
-        if sorted(timeline) != timeline:
-            raise ValueError(("Non-monotone chart timeline", row))
+        validate_timeline(row)
     return dict(
         phases=summarize(rows[1:]),
         platform=platform.platform(),
@@ -235,6 +225,19 @@ def measure(count, speed, preset="project", after_preview=False, project=None):
     )
 
 
+def validate_timeline(row):
+    """A reused plot can render while Tk is still applying the result."""
+    common = ("edit", "debounce_end", "submit", "worker_start", "compute_done", "returned", "apply")
+    render = ("render_submit", "prepare", "prepared", "render", "render_done")
+    # Tk cannot present a frame until both application and drawing finish.
+    # Only an idle, reused plot submits work from inside apply_result().
+    branches = (("applied",), render) if row["reused"] else (("applied", *render),)
+    for branch in branches:
+        stamps = [row[k + "_s"] for k in (*common, *branch, "curve")]
+        if not all(a <= b for a, b in zip(stamps, stamps[1:], strict=False)):
+            raise ValueError(("Non-monotone chart timeline", row))
+
+
 def summarize(rows):
     """Per-sample elapsed intervals, never differences of unrelated percentiles."""
     import numpy as np
@@ -246,7 +249,7 @@ def summarize(rows):
         ("transfer", "compute_done", "returned"),
         ("dispatch", "returned", "apply"),
         ("apply", "apply", "applied"),
-        ("layout_queue", "applied", "prepare"),
+        ("layout_queue", "render_submit", "prepare"),
         ("prepare", "prepare", "prepared"),
         ("paint", "render", "render_done"),
         ("present", "render_done", "curve"),
@@ -256,6 +259,9 @@ def summarize(rows):
         for name, start, end in boundaries
     }
     durations["worker_cpu"] = [row["worker_cpu_s"] for row in rows]
+    durations["apply_render_overlap"] = [
+        max(0., min(r["applied_s"], r["render_done_s"]) - r["prepare_s"]) for r in rows
+    ]
     return {
         name: dict(
             median_s=float(np.median(values)), p95_s=float(np.percentile(values, 95))
