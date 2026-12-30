@@ -1,0 +1,44 @@
+{
+  "commit": "d3ebb44b4adc91dd682defc6c6226b2828dd8bc7",
+  "run": 52227077960,
+  "offline": true,
+  "published": false,
+  "draft_created": false,
+  "chart_check_available_in_v400": false,
+  "packages": {
+    "Windows-x64": {
+      "zip_sha256": "c336c057ef9db10de6ddebabbe9a838687ac4691d7642ee9af7d51e83d02c7df",
+      "self_checks": [
+        100,
+        100
+      ],
+      "matching_checks_sha256": "4cd4669c971341f89fde4823ab537ed26feb772fdf2b43773339419ae1b59c9b",
+      "executable_sha256": "2db0e4e53a8597ff8a5f7a9601a0e0e6af4c157fb9b96bfe049e0d0eb5cb7709"
+    },
+    "macOS-arm64": {
+      "zip_sha256": "6279145648fd9b9093ab388cd826504e4746880b9157eaacc8402156f33c125a",
+      "self_checks": [
+        100,
+        100
+      ],
+      "matching_checks_sha256": "689faace278a5162fa9039aebda9c030a84e1ba4b309b9bf873016234efb68d7",
+      "executable_sha256": "b8f3c26a9fced8c2f94b57adedb02d96130627ed51eb55f7053bb599ed2cad76"
+    },
+    "macOS-x86_64": {
+      "zip_sha256": "2387a46defbfe1052ec38db86e135f0df5aad23181c12d1e0dcf9e1b64144a9a",
+      "self_checks": [
+        100,
+        100
+      ],
+      "matching_checks_sha256": "426e4850b98d40023d612aab4ed79c0c3131778eeeaa1631117961f009f613bd",
+      "executable_sha256": "2a4db07345ed7a8a166c48d6da8643869f526e29acbf30649de0c46044b16285"
+    }
+  },
+  "source_sha256": "940aeca9ce04397c08430b98b70d039b23c1a0276f332a464bba9c73c4638012",
+  "byte_equal": [
+    "RocketFlightSimulator-Windows-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-arm64-v4.0.0.zip",
+    "RocketFlightSimulator-macOS-x86_64-v4.0.0.zip",
+    "RocketFlightSimulator-Source-v4.0.0.zip"
+  ]
+}

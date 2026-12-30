@@ -167,7 +167,8 @@ def test_promotion_uses_an_explicit_asset_list(tmp_path, monkeypatch):
         promotion.stage(tmp_path, "v4.1.0", "example")
     extra.unlink()
 
-    def archive(command, check):
+    def archive(command, check, env):
+        assert env["TZ"] == "UTC"
         assert check and command[-1] == "example"
         Path(command[-2].split("=", 1)[1]).write_bytes(b"source")
 

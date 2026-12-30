@@ -55,8 +55,9 @@ def stage(folder, tag, sha):
     if set(folder.iterdir()) != set(assets) or any(p.is_symlink() or not p.is_file() for p in assets):
         raise ValueError("Only the three expected ZIP files may be promoted")
     source = folder / f"RocketFlightSimulator-Source-{tag}.zip"
+    # ZIP timestamps follow the local zone. Match the UTC release runner on every host.
     subprocess.run(["git", "archive", "--format=zip", f"--prefix=RocketFlightSimulator-{tag}/",
-                    f"--output={source}", sha], check=True)
+                    f"--output={source}", sha], check=True, env={**os.environ, "TZ": "UTC"})
     assets.append(source)
     manifest = folder / "SHA256SUMS.txt"
     with manifest.open("x", encoding="utf-8", newline="\n") as out:
