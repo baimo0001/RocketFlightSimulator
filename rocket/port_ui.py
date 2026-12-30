@@ -44,12 +44,12 @@ def open_port_calibration(app):
 
 def _fit(project, path, options, source_hash, cancel, progress):
     """Worker entry point. No Tk objects or mutable editor state on this thread."""
-    from .port_fit import calibrate_port
     from .port_log import read_port_log
 
     record = read_port_log(path, **options)
     if record['source_sha256'] != source_hash:
         raise ProjectError('文件已发生变化，请重新导入并核对表头。')
+    from .port_fit import calibrate_port
     return calibrate_port(project, record, cancel=cancel, progress=progress)
 
 

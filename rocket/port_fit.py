@@ -6,12 +6,15 @@ import hashlib
 import json
 from pathlib import Path
 
+# Preview and calibration can start on different threads. Import the same
+# module first so SciPy initializes once before either loads other subpackages.
+from .motor import build_motor
+
 import numpy as np
 from scipy.ndimage import median_filter
 from scipy.optimize import least_squares
 
 from .kernel import integrate_flight
-from .motor import build_motor
 from .port_log import event_delays
 from .project import ProjectError, save_project, validate_project, without_source_fields
 from .recovery_search import calibrate_time_gain, gain_summary

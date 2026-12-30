@@ -1,6 +1,7 @@
 """Pressure-log ingestion, unit semantics and independently measured event pairs."""
 import hashlib
 import json
+import sys
 
 import pytest
 
@@ -13,6 +14,18 @@ def write(tmp_path, text, encoding='utf-8-sig'):
     csv_path = tmp_path/'首飞.csv'
     csv_path.write_text(text, encoding=encoding)
     return csv_path
+
+
+def test_changed_file_is_rejected_before_loading_solver(tmp_path, monkeypatch):
+    from rocket.port_ui import _fit
+
+    path = write(tmp_path, 'time_s,pressure_pa,axial_specific_force_m_s2\n'
+                 '0,101224,9.8\n0.02,101222,12\n0.04,101220,15\n')
+    original = read_port_log(path)['source_sha256']
+    path.write_bytes(path.read_bytes().replace(b'101224', b'101225'))
+    monkeypatch.setitem(sys.modules, 'rocket.port_fit', None)
+    with pytest.raises(ProjectError, match='重新导入'):
+        _fit({}, path, {}, original, None, None)
 
 
 def test_previous_sensor_export_uses_only_the_port_and_acceleration(tmp_path):
