@@ -1,0 +1,52 @@
+[
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/MATLABModels/ParseTeensyLogger.m",
+    "sha256": "1af14a5bb20168aa4f12f193be46026a0a6a5192f835a353803c9625ec5fd4b8",
+    "size": 20542
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/MATLABModels/ParseTeensyLoggerEggfinder.m",
+    "sha256": "7098c50aa4727d714480aabcc65ed2333ffe2df43be01c7bae63fb3ed2c78ccc",
+    "size": 20177
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/MATLABModels/ScanTeensyDataLogger.m",
+    "sha256": "d13efed974c737831fd03ac55f4f0c68b49bfe9056f44dbcfbd45c9472411bea",
+    "size": 27176
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_1_Teensy.TXT",
+    "sha256": "2b8cca725a7b5fd6e7995272cf47356cadb50317b5e95f45e292e3e991afd767",
+    "size": 10441214
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_2_Teensy.TXT",
+    "sha256": "12f752fa1d21c27f26462fc69a380e4ffe181b4214f392a5761fdca484a8ef0c",
+    "size": 9954929
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_3_Teensy.TXT",
+    "sha256": "d17b644dac4641730ac2653934a91a5d7fae4eff50ca8e67325d41963bbdd3fe",
+    "size": 12346606
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_4_Teensy.TXT",
+    "sha256": "3f3c6284f174edfc232d6ed5212a9f7cf84e6f81bf7bed7effe29610e76fb0fa",
+    "size": 11624528
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_5_Teensy.TXT",
+    "sha256": "425b1ac3fbe4f794f3826de8b88018fee9c69492e18e0a4c62545ad8feda75bc",
+    "size": 9933464
+  },
+  {
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/First_Flight_DX3/20191115_DX3_F67-9W_6_Teensy.TXT",
+    "sha256": "bfea33e67007ae0e0ec7a0bfbab99e1b6e76fb3d12bced9c446bb84e1b0842b6",
+    "size": 10849264
+  },
+  {
+    "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20191115_DX3_F67-9W_7_Teensy.TXT",
+    "sha256": "34e2963eda0e95bcc2c67ddb40c5522928ad567977db5000995bcc4d8e230b27",
+    "size": 10831800
+  }
+]

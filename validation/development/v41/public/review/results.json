@@ -1,0 +1,1201 @@
+{
+  "summary": {
+    "plume": {
+      "Emerald": {
+        "primary": {
+          "n": 10,
+          "median_abs_pct": 6.022739608399631,
+          "max_abs_pct": 25.46301411991402,
+          "within_10_pct": 7,
+          "overestimated": 2
+        },
+        "default_plume": {
+          "n": 10,
+          "median_abs_pct": 6.978748656818799,
+          "max_abs_pct": 26.635715692237977,
+          "within_10_pct": 7,
+          "overestimated": 2
+        },
+        "median_change_m": -1.8592777299319323
+      },
+      "TopShot": {
+        "primary": {
+          "n": 6,
+          "median_abs_pct": 3.2853541255291807,
+          "max_abs_pct": 5.1471005595791945,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "default_plume": {
+          "n": 6,
+          "median_abs_pct": 3.665764891355251,
+          "max_abs_pct": 5.359667268904185,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "median_change_m": -3.4853247531716534
+      },
+      "G69": {
+        "primary": {
+          "n": 11,
+          "median_abs_pct": 40.35264234108981,
+          "max_abs_pct": 109.15947556599163,
+          "within_10_pct": 0,
+          "overestimated": 11
+        },
+        "default_plume": {
+          "n": 11,
+          "median_abs_pct": 35.43543325371988,
+          "max_abs_pct": 101.93242971994096,
+          "within_10_pct": 0,
+          "overestimated": 11
+        },
+        "median_change_m": -42.50595860258818
+      },
+      "all": {
+        "primary": {
+          "n": 27,
+          "median_abs_pct": 12.594385622342141,
+          "max_abs_pct": 109.15947556599163,
+          "within_10_pct": 13,
+          "overestimated": 15
+        },
+        "default_plume": {
+          "n": 27,
+          "median_abs_pct": 13.393645657618453,
+          "max_abs_pct": 101.93242971994096,
+          "within_10_pct": 13,
+          "overestimated": 15
+        },
+        "median_change_m": -3.4853247531716534
+      }
+    },
+    "g69_pairing": {
+      "n": 11,
+      "median_abs_diff_m": 2.1092159999999467,
+      "max_abs_diff_m": 7.8150719999999865,
+      "median_abs_pct_vs_raven": 0.23570124526552938,
+      "max_abs_pct_vs_raven": 0.8051145498392254,
+      "primary_to_slcf": {
+        "n": 11,
+        "median_abs_pct": 40.69810302325661,
+        "max_abs_pct": 109.44493971790578,
+        "within_10_pct": 0,
+        "overestimated": 11
+      },
+      "primary_to_openrocket": {
+        "n": 11,
+        "median_abs_pct": 3.8146138529440456,
+        "max_abs_pct": 3.8342126266798533,
+        "within_10_pct": 11,
+        "overestimated": 11
+      },
+      "openrocket_to_raven": {
+        "n": 11,
+        "median_abs_pct": 35.16993945502955,
+        "max_abs_pct": 101.47401970041632,
+        "within_10_pct": 0,
+        "overestimated": 11
+      }
+    },
+    "weather": {
+      "2017-06-30": {
+        "primary_m": {
+          "n": 6,
+          "median_abs_pct": 39.83213626450306,
+          "max_abs_pct": 109.15947556599163,
+          "within_10_pct": 0,
+          "overestimated": 6
+        },
+        "temperature_only_m": {
+          "n": 6,
+          "median_abs_pct": 41.30167821844351,
+          "max_abs_pct": 114.01303376253081,
+          "within_10_pct": 0,
+          "overestimated": 6
+        },
+        "weather_mph_m": {
+          "n": 6,
+          "median_abs_pct": 41.28416855211643,
+          "max_abs_pct": 112.91851704052539,
+          "within_10_pct": 0,
+          "overestimated": 6
+        },
+        "weather_ms_m": {
+          "n": 6,
+          "median_abs_pct": 41.21412614171235,
+          "max_abs_pct": 108.52873334691316,
+          "within_10_pct": 0,
+          "overestimated": 6
+        },
+        "weather_and_logged_pressure_m": {
+          "n": 6,
+          "median_abs_pct": 47.83320261276728,
+          "max_abs_pct": 122.90685382376658,
+          "within_10_pct": 0,
+          "overestimated": 6
+        }
+      },
+      "2017-12-14": {
+        "primary_m": {
+          "n": 6,
+          "median_abs_pct": 3.2853541255291807,
+          "max_abs_pct": 5.1471005595791945,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "temperature_only_m": {
+          "n": 6,
+          "median_abs_pct": 3.919117552847093,
+          "max_abs_pct": 5.462696474186611,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "weather_mph_m": {
+          "n": 6,
+          "median_abs_pct": 3.704321436093181,
+          "max_abs_pct": 5.665026081584556,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "weather_ms_m": {
+          "n": 6,
+          "median_abs_pct": 4.303128747616062,
+          "max_abs_pct": 5.308407546881452,
+          "within_10_pct": 6,
+          "overestimated": 2
+        },
+        "weather_and_logged_pressure_m": {
+          "n": 6,
+          "median_abs_pct": 1.393889251001781,
+          "max_abs_pct": 8.706650099045078,
+          "within_10_pct": 6,
+          "overestimated": 5
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-5_1.csv",
+      "airframe": "Emerald",
+      "observed_m": 232.62488400000004,
+      "primary_m": 203.32720905551395,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132559407
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-5_2.csv",
+      "airframe": "Emerald",
+      "observed_m": 241.39398000000003,
+      "primary_m": 203.32720905551395,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132559407
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-5_3.csv",
+      "airframe": "Emerald",
+      "observed_m": 215.5365768,
+      "primary_m": 203.32720905551395,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132559407
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-7_1.csv",
+      "airframe": "Emerald",
+      "observed_m": 201.1975656,
+      "primary_m": 203.3272090556523,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132572037
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-7_2.csv",
+      "airframe": "Emerald",
+      "observed_m": 201.33045840000003,
+      "primary_m": 203.3272090556523,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132572037
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_C6-7_3.csv",
+      "airframe": "Emerald",
+      "observed_m": 216.30772080000003,
+      "primary_m": 203.3272090556523,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 201.46793132572037
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_D13-10W_1.csv",
+      "airframe": "Emerald",
+      "observed_m": 533.73528,
+      "primary_m": 397.83019029063735,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 391.5710682700297
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_QC6-5_1.csv",
+      "airframe": "Emerald",
+      "observed_m": 231.1395936,
+      "primary_m": 217.99333648759963,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 215.55142903862313
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_QC6-5_2.csv",
+      "airframe": "Emerald",
+      "observed_m": 232.0177224,
+      "primary_m": 217.99333648759963,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 215.55142903862313
+    },
+    {
+      "file": "Emerald_Streak_9MAR2017_QC6-5_3.csv",
+      "airframe": "Emerald",
+      "observed_m": 234.08121839999998,
+      "primary_m": 217.99333648759963,
+      "proxy_diameter_m": 0.018,
+      "default_plume_m": 215.55142903862313
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_1_FIPa.csv",
+      "airframe": "G69",
+      "observed_m": 970.678272,
+      "primary_m": 1221.3585857063958,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1178.5686856632062,
+      "raven_peak_m": 970.678272,
+      "peak_after_trigger_s": 13.087499999999999,
+      "raven_terminal_2s_median_m": -1.1692676640000002,
+      "raven_raw_minus_smoothed_m": 2.4140160000000606,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 988.9089313647743,
+      "pad_axial_g": 1.0,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 0.49384059109368966,
+      "axial_0_to_2_body_integral_m_s": 182.704141239375,
+      "axial_first_below_1g_10_frames_s": 1.57875,
+      "axial_all_max_t_s": 139.5935,
+      "missing_derived_channels": [
+        "[Altitude (Accel-Ft)]",
+        "[Velocity (Accel-Ft/Sec)]",
+        "[Velocity (Accel-MPH)]"
+      ],
+      "slcf_file": "G69_22OCT2018_G69N-P_1.pf2",
+      "slcf_n": 2984,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 962.8632,
+      "slcf_max_raw_m": 963.168,
+      "slcf_header_m": 961.9488,
+      "slcf_peak_s_local": 14.0,
+      "slcf_drogue_s_local": 13.6,
+      "slcf_terminal_2s_median_m": -1.8288000000000002,
+      "raven_minus_slcf_m": 7.8150719999999865,
+      "sensor_abs_pct_of_raven": 0.8051145498392254,
+      "openrocket_m": 1176.258339915
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_2_FIPa.csv",
+      "airframe": "G69",
+      "observed_m": 863.1509280000001,
+      "primary_m": 1221.3585857063958,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1178.5686856632062,
+      "raven_peak_m": 863.1509280000001,
+      "peak_after_trigger_s": 12.63,
+      "raven_terminal_2s_median_m": -1.288627344,
+      "raven_raw_minus_smoothed_m": 1.594103999999902,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 879.6948769405301,
+      "pad_axial_g": 1.04,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 1.0278403973151382,
+      "axial_0_to_2_body_integral_m_s": 177.833178184375,
+      "axial_first_below_1g_10_frames_s": 1.53875,
+      "axial_all_max_t_s": 12.263800000000002,
+      "missing_derived_channels": [
+        "[Altitude (Accel-Ft)]",
+        "[Velocity (Accel-Ft/Sec)]",
+        "[Velocity (Accel-MPH)]"
+      ],
+      "slcf_file": "G69_22OCT2018_G69N-P_2.pf2",
+      "slcf_n": 2432,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 861.3648000000001,
+      "slcf_max_raw_m": 869.8992000000001,
+      "slcf_header_m": 861.3648000000001,
+      "slcf_peak_s_local": 13.2,
+      "slcf_drogue_s_local": 12.95,
+      "slcf_terminal_2s_median_m": -1.2192,
+      "raven_minus_slcf_m": 1.786128000000076,
+      "sensor_abs_pct_of_raven": 0.20693113360125137,
+      "openrocket_m": 1176.258339915
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_3_FIPa.csv",
+      "airframe": "G69",
+      "observed_m": 894.868416,
+      "primary_m": 1221.3585857063958,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1178.5686856632062,
+      "raven_peak_m": 894.868416,
+      "peak_after_trigger_s": 13.13,
+      "raven_terminal_2s_median_m": -1.829171856,
+      "raven_raw_minus_smoothed_m": 0.0,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 912.0051908834326,
+      "pad_axial_g": 1.04,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 0.5720618025024508,
+      "axial_0_to_2_body_integral_m_s": 174.38994078625,
+      "axial_first_below_1g_10_frames_s": 1.49125,
+      "axial_all_max_t_s": 12.551300000000001,
+      "missing_derived_channels": [
+        "[Altitude (Accel-Ft)]",
+        "[Velocity (Accel-Ft/Sec)]",
+        "[Velocity (Accel-MPH)]"
+      ],
+      "slcf_file": "G69_22OCT2018_G69N-P_3.pf2",
+      "slcf_n": 2552,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 892.7592000000001,
+      "slcf_max_raw_m": 899.7696000000001,
+      "slcf_header_m": 893.3688000000001,
+      "slcf_peak_s_local": 13.25,
+      "slcf_drogue_s_local": 13.15,
+      "slcf_terminal_2s_median_m": -1.8288000000000002,
+      "raven_minus_slcf_m": 2.1092159999999467,
+      "sensor_abs_pct_of_raven": 0.23570124526552938,
+      "openrocket_m": 1176.258339915
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_4_FIPa.csv",
+      "airframe": "G69",
+      "observed_m": 799.938456,
+      "primary_m": 1221.3585857063958,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1178.5686856632062,
+      "raven_peak_m": 799.938456,
+      "peak_after_trigger_s": 12.2975,
+      "raven_terminal_2s_median_m": -1.209973704,
+      "raven_raw_minus_smoothed_m": 0.7924800000000687,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 815.4228440373013,
+      "pad_axial_g": 1.04,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 4.564282818478586,
+      "axial_0_to_2_body_integral_m_s": 183.92727566062499,
+      "axial_first_below_1g_10_frames_s": 1.66875,
+      "axial_all_max_t_s": 11.893799999999999,
+      "missing_derived_channels": [
+        "[Altitude (Accel-Ft)]",
+        "[Velocity (Accel-Ft/Sec)]",
+        "[Velocity (Accel-MPH)]"
+      ],
+      "slcf_file": "G69_22OCT2018_G69N-P_4.pf2",
+      "slcf_n": 2368,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 797.3568,
+      "slcf_max_raw_m": 799.7952,
+      "slcf_header_m": 796.7472,
+      "slcf_peak_s_local": 13.3,
+      "slcf_drogue_s_local": 12.9,
+      "slcf_terminal_2s_median_m": -1.524,
+      "raven_minus_slcf_m": 2.5816559999999527,
+      "sensor_abs_pct_of_raven": 0.3227318277595037,
+      "openrocket_m": 1176.258339915
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_5_FIPa.csv",
+      "airframe": "G69",
+      "observed_m": 870.2070480000001,
+      "primary_m": 1221.3585857063958,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1178.5686856632062,
+      "raven_peak_m": 870.2070480000001,
+      "peak_after_trigger_s": 12.707500000000001,
+      "raven_terminal_2s_median_m": -1.3349142720000002,
+      "raven_raw_minus_smoothed_m": 0.801623999999947,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 887.5524680297626,
+      "pad_axial_g": 1.07,
+      "baro_before_trigger": 2,
+      "lateral_rms_0p3_to_2_g": 2.9277832911607375,
+      "axial_0_to_2_body_integral_m_s": 184.45928642312498,
+      "axial_first_below_1g_10_frames_s": 1.69625,
+      "axial_all_max_t_s": 12.478800000000001,
+      "missing_derived_channels": [
+        "[Altitude (Accel-Ft)]",
+        "[Velocity (Accel-Ft/Sec)]",
+        "[Velocity (Accel-MPH)]"
+      ],
+      "slcf_file": "G69_22OCT2018_G69N-P_5.pf2",
+      "slcf_n": 2600,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 868.0704000000001,
+      "slcf_max_raw_m": 872.9472000000001,
+      "slcf_header_m": 868.3752000000001,
+      "slcf_peak_s_local": 13.3,
+      "slcf_drogue_s_local": 13.15,
+      "slcf_terminal_2s_median_m": -1.524,
+      "raven_minus_slcf_m": 2.1366480000000365,
+      "sensor_abs_pct_of_raven": 0.2455332906014407,
+      "openrocket_m": 1176.258339915
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_1_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 853.354656,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 853.354656,
+      "peak_after_trigger_s": 12.3225,
+      "raven_terminal_2s_median_m": -1.5953628240000002,
+      "raven_raw_minus_smoothed_m": 1.1948160000000598,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 869.2192083120509,
+      "pad_axial_g": 1.04,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 1.5587427060068033,
+      "axial_0_to_2_body_integral_m_s": 196.696269459375,
+      "axial_first_below_1g_10_frames_s": 1.6637499999999998,
+      "axial_all_max_t_s": 12.1262,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_1.pf2",
+      "slcf_n": 2656,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 851.0016,
+      "slcf_max_raw_m": 863.4984000000001,
+      "slcf_header_m": 851.0016,
+      "slcf_peak_s_local": 12.6,
+      "slcf_drogue_s_local": 12.5,
+      "slcf_terminal_2s_median_m": -1.524,
+      "raven_minus_slcf_m": 2.353055999999924,
+      "sensor_abs_pct_of_raven": 0.2757418599002692,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 68.0,
+      "humidity_pct": 26.0,
+      "wind_value": 0.0,
+      "temperature_only_m": 1230.1740156533608,
+      "weather_mph_m": 1230.1740156533608,
+      "weather_max_alpha_deg": 0.0,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心"
+      ],
+      "weather_and_logged_pressure_m": 1287.2236976721024,
+      "weather_ms_m": 1230.1740156533608
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_2_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 998.5308960000001,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 998.5308960000001,
+      "peak_after_trigger_s": 13.725,
+      "raven_terminal_2s_median_m": -1.5953628240000002,
+      "raven_raw_minus_smoothed_m": 0.4053839999999127,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 1017.561261584711,
+      "pad_axial_g": 1.01,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 1.0224057557602875,
+      "axial_0_to_2_body_integral_m_s": 196.88933788125001,
+      "axial_first_below_1g_10_frames_s": 1.68625,
+      "axial_all_max_t_s": 13.1488,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_2.pf2",
+      "slcf_n": 3096,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 998.5248,
+      "slcf_max_raw_m": 999.1344,
+      "slcf_header_m": 997.6104,
+      "slcf_peak_s_local": 13.7,
+      "slcf_drogue_s_local": 13.45,
+      "slcf_terminal_2s_median_m": -2.1336,
+      "raven_minus_slcf_m": 0.0060960000000704895,
+      "sensor_abs_pct_of_raven": 0.0006104968834241831,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 77.0,
+      "humidity_pct": 21.0,
+      "wind_value": 2.0,
+      "temperature_only_m": 1238.8710214490397,
+      "weather_mph_m": 1238.5542887807276,
+      "weather_max_alpha_deg": 76.85269436300469,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 1295.774527153246,
+      "weather_ms_m": 1237.2872736300476
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_3_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 743.343192,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 743.343192,
+      "peak_after_trigger_s": 11.930000000000001,
+      "raven_terminal_2s_median_m": -1.106463624,
+      "raven_raw_minus_smoothed_m": 0.3931919999999991,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 757.0328873299171,
+      "pad_axial_g": 0.96,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 2.231122046916146,
+      "axial_0_to_2_body_integral_m_s": 195.32208198234372,
+      "axial_first_below_1g_10_frames_s": 1.66875,
+      "axial_all_max_t_s": 11.4237,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_3.pf2",
+      "slcf_n": 2368,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 748.8936,
+      "slcf_max_raw_m": 764.1336,
+      "slcf_header_m": 744.6264,
+      "slcf_peak_s_local": 12.1,
+      "slcf_drogue_s_local": 11.7,
+      "slcf_terminal_2s_median_m": -0.3048,
+      "raven_minus_slcf_m": -5.550407999999948,
+      "sensor_abs_pct_of_raven": 0.7466817561167627,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 88.0,
+      "humidity_pct": 13.0,
+      "wind_value": 1.0,
+      "temperature_only_m": 1249.3442864472086,
+      "weather_mph_m": 1249.2649196305654,
+      "weather_max_alpha_deg": 83.4168507750733,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 1307.0603292763903,
+      "weather_ms_m": 1248.947213181442
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_4_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 907.83156,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 907.83156,
+      "peak_after_trigger_s": 12.897499999999999,
+      "raven_terminal_2s_median_m": -0.6747113760000001,
+      "raven_raw_minus_smoothed_m": 0.3992880000001833,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 925.0952540334287,
+      "pad_axial_g": 0.93,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 1.5687804367799623,
+      "axial_0_to_2_body_integral_m_s": 194.86622598625002,
+      "axial_first_below_1g_10_frames_s": 1.71625,
+      "axial_all_max_t_s": 12.4613,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_4.pf2",
+      "slcf_n": 2872,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 907.6944000000001,
+      "slcf_max_raw_m": 912.5712000000001,
+      "slcf_header_m": 907.3896000000001,
+      "slcf_peak_s_local": 13.35,
+      "slcf_drogue_s_local": 13.25,
+      "slcf_terminal_2s_median_m": -1.3716,
+      "raven_minus_slcf_m": 0.1371599999998807,
+      "sensor_abs_pct_of_raven": 0.01510852960431297,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 96.0,
+      "humidity_pct": 10.0,
+      "wind_value": 2.0,
+      "temperature_only_m": 1256.855946943985,
+      "weather_mph_m": 1256.538030390049,
+      "weather_max_alpha_deg": 76.85696845240001,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 1314.7547768774436,
+      "weather_ms_m": 1255.2662961759831
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_5_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 961.8360240000001,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 961.8360240000001,
+      "peak_after_trigger_s": 14.040000000000001,
+      "raven_terminal_2s_median_m": -1.159669512,
+      "raven_raw_minus_smoothed_m": 0.40233599999987746,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 980.3396575542379,
+      "pad_axial_g": 0.91,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 0.8121328129575562,
+      "axial_0_to_2_body_integral_m_s": 191.17218351437504,
+      "axial_first_below_1g_10_frames_s": 1.55125,
+      "axial_all_max_t_s": 74.4037,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_5.pf2",
+      "slcf_n": 1640,
+      "slcf_sample_interval_s": 0.04999999999999982,
+      "slcf_peak_m": 961.3392,
+      "slcf_max_raw_m": 963.168,
+      "slcf_header_m": 961.3392,
+      "slcf_peak_s_local": 13.55,
+      "slcf_drogue_s_local": 13.4,
+      "slcf_terminal_2s_median_m": -1.2192,
+      "raven_minus_slcf_m": 0.49682400000006055,
+      "sensor_abs_pct_of_raven": 0.05165371098639904,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 98.0,
+      "humidity_pct": 10.0,
+      "wind_value": 2.0,
+      "temperature_only_m": 1258.7202775938583,
+      "weather_mph_m": 1258.4022427659968,
+      "weather_max_alpha_deg": 76.8575364964171,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 1316.8664085913367,
+      "weather_ms_m": 1257.1300426763623
+    },
+    {
+      "file": "G69_30JUN2017_G69N-P_6_FIP.csv",
+      "airframe": "G69",
+      "observed_m": 588.1512240000001,
+      "primary_m": 1230.1740156533608,
+      "proxy_diameter_m": 0.038,
+      "default_plume_m": 1187.6680570507726,
+      "raven_peak_m": 588.1512240000001,
+      "peak_after_trigger_s": 10.315,
+      "raven_terminal_2s_median_m": -1.454944512,
+      "raven_raw_minus_smoothed_m": 0.39014399999996385,
+      "raven_agl_asl_shift_range_m": 0.0030480000000352447,
+      "raven_pressure_ratio_peak_m": 599.7217587155694,
+      "pad_axial_g": 0.86,
+      "baro_before_trigger": 3,
+      "lateral_rms_0p3_to_2_g": 5.283274107418396,
+      "axial_0_to_2_body_integral_m_s": 182.37071513937497,
+      "axial_first_below_1g_10_frames_s": 1.50625,
+      "axial_all_max_t_s": 9.81875,
+      "missing_derived_channels": [],
+      "slcf_file": "G69_30JUN2017_G69N-P_6.pf2",
+      "slcf_n": 2256,
+      "slcf_sample_interval_s": 0.04999999999999716,
+      "slcf_peak_m": 587.3496,
+      "slcf_max_raw_m": 587.9592,
+      "slcf_header_m": 586.74,
+      "slcf_peak_s_local": 10.7,
+      "slcf_drogue_s_local": 10.55,
+      "slcf_terminal_2s_median_m": -1.2192,
+      "raven_minus_slcf_m": 0.8016240000000607,
+      "sensor_abs_pct_of_raven": 0.13629555925229742,
+      "openrocket_m": 1184.97191291,
+      "weather_date": "2017-06-30",
+      "temperature_f": 98.0,
+      "humidity_pct": 9.0,
+      "wind_value": 9.0,
+      "temperature_only_m": 1258.7202775938583,
+      "weather_mph_m": 1252.2828640964988,
+      "weather_max_alpha_deg": 34.44000692650187,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核离轨静裕度与实称重心",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 1311.0293891443741,
+      "weather_ms_m": 1226.464297571566
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_1.csv",
+      "airframe": "TopShot",
+      "observed_m": 309.045864,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 24.0,
+      "humidity_pct": 16.0,
+      "wind_value": 3.0,
+      "temperature_only_m": 302.23724331144984,
+      "weather_mph_m": 302.23724331144984,
+      "weather_max_alpha_deg": 43.81209786425619,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 311.1628882094775,
+      "weather_ms_m": 297.93418425054824
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_2.csv",
+      "airframe": "TopShot",
+      "observed_m": 318.610488,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 23.0,
+      "humidity_pct": 17.0,
+      "wind_value": 1.0,
+      "temperature_only_m": 302.0602311805425,
+      "weather_mph_m": 302.9854059005059,
+      "weather_max_alpha_deg": 74.12795896298509,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 311.91087705248907,
+      "weather_ms_m": 302.52336729344665
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_3.csv",
+      "airframe": "TopShot",
+      "observed_m": 310.551576,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 27.0,
+      "humidity_pct": 21.0,
+      "wind_value": 1.0,
+      "temperature_only_m": 302.7660342726822,
+      "weather_mph_m": 303.6935121178034,
+      "weather_max_alpha_deg": 74.11432880582103,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 312.5909121154003,
+      "weather_ms_m": 303.2303237222933
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_4.csv",
+      "airframe": "TopShot",
+      "observed_m": 312.215784,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 33.0,
+      "humidity_pct": 19.0,
+      "wind_value": 2.0,
+      "temperature_only_m": 303.8136371783522,
+      "weather_mph_m": 304.39630888289935,
+      "weather_max_alpha_deg": 58.50049229625718,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 313.2704769196446,
+      "weather_ms_m": 302.5121816512367
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_5.csv",
+      "airframe": "TopShot",
+      "observed_m": 290.0882184,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 40.0,
+      "humidity_pct": 17.0,
+      "wind_value": 1.0,
+      "temperature_only_m": 305.01935071253973,
+      "weather_mph_m": 305.95410124285536,
+      "weather_max_alpha_deg": 74.07227974767211,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 314.8082248129791,
+      "weather_ms_m": 305.48728327815957
+    },
+    {
+      "file": "TopShot_14DEC2017_E12-6_6.csv",
+      "airframe": "TopShot",
+      "observed_m": 290.18697360000004,
+      "primary_m": 305.01935071253973,
+      "proxy_diameter_m": 0.024,
+      "default_plume_m": 301.5340259593681,
+      "weather_date": "2017-12-14",
+      "temperature_f": 46.0,
+      "humidity_pct": 16.0,
+      "wind_value": 2.0,
+      "temperature_only_m": 306.0390071753961,
+      "weather_mph_m": 306.62614133980094,
+      "weather_max_alpha_deg": 58.42247116481981,
+      "weather_warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "复核起飞质量与平均推力",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ],
+      "weather_and_logged_pressure_m": 315.45253802436036,
+      "weather_ms_m": 304.7275994973113
+    }
+  ],
+  "geometry": {
+    "October": {
+      "reference": {
+        "trapezoid_ns": 136.3014130555,
+        "simulation_trigger_s": 0.015,
+        "effective_burn_s": 1.8900488703245393,
+        "curve_s": 2.0,
+        "thrust_impulse_ns": 136.3014130555,
+        "wet_kg": 0.201,
+        "remaining_kg": 0.13880000000000003,
+        "max_thrust_n": 86.4412,
+        "mass_kg": 0.54571,
+        "cg_m": 0.6430288614832054,
+        "axial_0_to_2_body_integral_m_s": 235.64655252264316
+      },
+      "ork_diameter_only_m": 1217.0914989301277,
+      "default_plume_and_ork_diameter_m": 1174.5889418341378,
+      "rfs_default_and_ork_samples": [
+        {
+          "after_trigger_s": 0.5,
+          "after_ignition_s": 0.515,
+          "altitude_m": 15.986588361,
+          "velocity_m_s": 66.046093887,
+          "axial_cd": 0.554221631
+        },
+        {
+          "after_trigger_s": 1.0,
+          "after_ignition_s": 1.015,
+          "altitude_m": 66.704290828,
+          "velocity_m_s": 137.204101391,
+          "axial_cd": 0.53133375
+        },
+        {
+          "after_trigger_s": 1.5,
+          "after_ignition_s": 1.515,
+          "altitude_m": 152.737518518,
+          "velocity_m_s": 205.112512263,
+          "axial_cd": 0.54132574
+        },
+        {
+          "after_trigger_s": 2.0,
+          "after_ignition_s": 2.015,
+          "altitude_m": 259.345121302,
+          "velocity_m_s": 207.483178047,
+          "axial_cd": 0.542534082
+        },
+        {
+          "after_trigger_s": 2.5,
+          "after_ignition_s": 2.515,
+          "altitude_m": 357.489192038,
+          "velocity_m_s": 185.765673144,
+          "axial_cd": 0.537379649
+        },
+        {
+          "after_trigger_s": 3.0,
+          "after_ignition_s": 3.015,
+          "altitude_m": 445.684412025,
+          "velocity_m_s": 167.505985076,
+          "axial_cd": 0.534636702
+        },
+        {
+          "after_trigger_s": 5.0,
+          "after_ignition_s": 5.015,
+          "altitude_m": 723.939075048,
+          "velocity_m_s": 114.967394852,
+          "axial_cd": 0.536605415
+        }
+      ],
+      "openrocket_samples": [
+        {
+          "after_trigger_s": 0.5,
+          "after_ignition_s": 0.515,
+          "altitude_m": 16.012906097,
+          "velocity_m_s": 66.06596072,
+          "axial_cd": 0.553209348
+        },
+        {
+          "after_trigger_s": 1.0,
+          "after_ignition_s": 1.015,
+          "altitude_m": 66.737272567,
+          "velocity_m_s": 137.239822977,
+          "axial_cd": 0.530515046
+        },
+        {
+          "after_trigger_s": 1.5,
+          "after_ignition_s": 1.515,
+          "altitude_m": 152.779896938,
+          "velocity_m_s": 205.153332259,
+          "axial_cd": 0.540634234
+        },
+        {
+          "after_trigger_s": 2.0,
+          "after_ignition_s": 2.015,
+          "altitude_m": 259.399619238,
+          "velocity_m_s": 207.54997683,
+          "axial_cd": 0.541852839
+        },
+        {
+          "after_trigger_s": 2.5,
+          "after_ignition_s": 2.515,
+          "altitude_m": 357.579799083,
+          "velocity_m_s": 185.843103228,
+          "axial_cd": 0.536656699
+        },
+        {
+          "after_trigger_s": 3.0,
+          "after_ignition_s": 3.015,
+          "altitude_m": 445.816236689,
+          "velocity_m_s": 167.593386198,
+          "axial_cd": 0.533877942
+        },
+        {
+          "after_trigger_s": 5.0,
+          "after_ignition_s": 5.015,
+          "altitude_m": 724.276930932,
+          "velocity_m_s": 115.081334227,
+          "axial_cd": 0.535666682
+        }
+      ]
+    },
+    "June": {
+      "reference": {
+        "trapezoid_ns": 136.3014130555,
+        "simulation_trigger_s": 0.015,
+        "effective_burn_s": 1.8900488703245393,
+        "curve_s": 2.0,
+        "thrust_impulse_ns": 136.3014130555,
+        "wet_kg": 0.201,
+        "remaining_kg": 0.13880000000000003,
+        "max_thrust_n": 86.4412,
+        "mass_kg": 0.54571,
+        "cg_m": 0.6430288614832054,
+        "axial_0_to_2_body_integral_m_s": 236.002966619379
+      },
+      "ork_diameter_only_m": 1225.8956596269209,
+      "default_plume_and_ork_diameter_m": 1183.6734609719767,
+      "rfs_default_and_ork_samples": [
+        {
+          "after_trigger_s": 0.5,
+          "after_ignition_s": 0.515,
+          "altitude_m": 15.987591288,
+          "velocity_m_s": 66.054261116,
+          "axial_cd": 0.555998725
+        },
+        {
+          "after_trigger_s": 1.0,
+          "after_ignition_s": 1.015,
+          "altitude_m": 66.721259194,
+          "velocity_m_s": 137.273725778,
+          "axial_cd": 0.532473109
+        },
+        {
+          "after_trigger_s": 1.5,
+          "after_ignition_s": 1.515,
+          "altitude_m": 152.827357488,
+          "velocity_m_s": 205.358070274,
+          "axial_cd": 0.541861644
+        },
+        {
+          "after_trigger_s": 2.0,
+          "after_ignition_s": 2.015,
+          "altitude_m": 259.622341531,
+          "velocity_m_s": 207.978064933,
+          "axial_cd": 0.543112478
+        },
+        {
+          "after_trigger_s": 2.5,
+          "after_ignition_s": 2.515,
+          "altitude_m": 358.057400939,
+          "velocity_m_s": 186.420526405,
+          "axial_cd": 0.538174931
+        },
+        {
+          "after_trigger_s": 3.0,
+          "after_ignition_s": 3.015,
+          "altitude_m": 446.605531317,
+          "velocity_m_s": 168.254358606,
+          "axial_cd": 0.535570059
+        },
+        {
+          "after_trigger_s": 5.0,
+          "after_ignition_s": 5.015,
+          "altitude_m": 726.497658006,
+          "velocity_m_s": 115.810218733,
+          "axial_cd": 0.537764129
+        }
+      ],
+      "openrocket_samples": [
+        {
+          "after_trigger_s": 0.5,
+          "after_ignition_s": 0.515,
+          "altitude_m": 16.013919675,
+          "velocity_m_s": 66.074128675,
+          "axial_cd": 0.554992681
+        },
+        {
+          "after_trigger_s": 1.0,
+          "after_ignition_s": 1.015,
+          "altitude_m": 66.754188382,
+          "velocity_m_s": 137.309153832,
+          "axial_cd": 0.531644377
+        },
+        {
+          "after_trigger_s": 1.5,
+          "after_ignition_s": 1.515,
+          "altitude_m": 152.869199477,
+          "velocity_m_s": 205.396974655,
+          "axial_cd": 0.54114457
+        },
+        {
+          "after_trigger_s": 2.0,
+          "after_ignition_s": 2.015,
+          "altitude_m": 259.674421817,
+          "velocity_m_s": 208.038468194,
+          "axial_cd": 0.542400493
+        },
+        {
+          "after_trigger_s": 2.5,
+          "after_ignition_s": 2.515,
+          "altitude_m": 358.141128707,
+          "velocity_m_s": 186.486490141,
+          "axial_cd": 0.537415242
+        },
+        {
+          "after_trigger_s": 3.0,
+          "after_ignition_s": 3.015,
+          "altitude_m": 446.723503867,
+          "velocity_m_s": 168.325399252,
+          "axial_cd": 0.534766127
+        },
+        {
+          "after_trigger_s": 5.0,
+          "after_ignition_s": 5.015,
+          "altitude_m": 726.77348233,
+          "velocity_m_s": 115.89405532,
+          "axial_cd": 0.536743367
+        }
+      ]
+    },
+    "TopShot": {
+      "ork_cg_m": 0.635,
+      "ork_cg_only_peak_m": 304.97180666171255
+    }
+  },
+  "openrocket": {
+    "file": {
+      "temperature_k": 288.15,
+      "pressure_pa": 101325.0,
+      "wind_m_s": 2.0,
+      "wind_std_m_s": 0.2,
+      "diameter_m": 0.040894,
+      "rod_m": 1.0,
+      "tilt_rad": 0.0,
+      "mass_kg": 0.54571,
+      "cg_m": 0.6430288614832,
+      "inertia_kg_m2": 0.045170435,
+      "motor_wet_kg": 0.201,
+      "motor_dry_kg": 0.1388,
+      "impulse_Ns": 136.301413055,
+      "rail_speed_m_s": 16.566842404,
+      "max_speed_m_s": 216.934189067,
+      "peak_m": 1175.132909356,
+      "peak_s": 14.001386085,
+      "BURNOUT_s": 2.0,
+      "RECOVERY_DEVICE_DEPLOYMENT_s": 14.002386085,
+      "tumble_s": 13.65
+    },
+    "June": {
+      "temperature_k": 293.15,
+      "pressure_pa": 101325.0,
+      "wind_m_s": 0.0,
+      "wind_std_m_s": 0.0,
+      "diameter_m": 0.040894,
+      "rod_m": 1.0,
+      "tilt_rad": 0.0,
+      "mass_kg": 0.54571,
+      "cg_m": 0.6430288614832,
+      "inertia_kg_m2": 0.045170435,
+      "motor_wet_kg": 0.201,
+      "motor_dry_kg": 0.1388,
+      "impulse_Ns": 136.301413055,
+      "rail_speed_m_s": 16.569420599,
+      "max_speed_m_s": 217.353680374,
+      "peak_m": 1184.97191291,
+      "peak_s": 14.1,
+      "BURNOUT_s": 2.0,
+      "RECOVERY_DEVICE_DEPLOYMENT_s": 14.101,
+      "tumble_s": 14.1
+    },
+    "October": {
+      "temperature_k": 288.15,
+      "pressure_pa": 101325.0,
+      "wind_m_s": 0.0,
+      "wind_std_m_s": 0.0,
+      "diameter_m": 0.040894,
+      "rod_m": 1.0,
+      "tilt_rad": 0.0,
+      "mass_kg": 0.54571,
+      "cg_m": 0.6430288614832,
+      "inertia_kg_m2": 0.045170435,
+      "motor_wet_kg": 0.201,
+      "motor_dry_kg": 0.1388,
+      "impulse_Ns": 136.301413055,
+      "rail_speed_m_s": 16.569295006,
+      "max_speed_m_s": 216.988843805,
+      "peak_m": 1176.258339915,
+      "peak_s": 14.0,
+      "BURNOUT_s": 2.0,
+      "RECOVERY_DEVICE_DEPLOYMENT_s": 14.051,
+      "tumble_s": 14.05
+    }
+  },
+  "gnss": [
+    {
+      "file": "G69_22OCT2018_G69N-P_1.TXT",
+      "sensor": "GGA",
+      "observed_m": 991.3000000000001,
+      "raw_m": 993.0,
+      "height_n": 2709,
+      "base_n": 10,
+      "start_s": null,
+      "log_peak_s": 1804.0290000000023,
+      "baseline_to_end_m": 833.3000000000001
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_3.TXT",
+      "excluded": "unstable GPS baseline"
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_4.TXT",
+      "excluded": "invalid height series"
+    },
+    {
+      "file": "G69_22OCT2018_G69N-P_5.TXT",
+      "excluded": "no usable GGA"
+    }
+  ]
+}

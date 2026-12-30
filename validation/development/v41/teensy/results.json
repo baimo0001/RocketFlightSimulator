@@ -1,0 +1,1190 @@
+{
+  "records": [
+    {
+      "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+      "quality": {
+        "icm_trigger_s": 604.436234,
+        "icm_trigger_row": 27887,
+        "clock": {
+          "ICM": {
+            "total": 228231,
+            "selected": 35377,
+            "start_s": 579.999916,
+            "end_s": 780.000325,
+            "dt_us": 875.0,
+            "max_dt_us": 921.0,
+            "full_max_dt_us": 922.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          },
+          "LIS": {
+            "total": 201891,
+            "selected": 31298,
+            "start_s": 580.000044,
+            "end_s": 779.999767,
+            "dt_us": 988.0,
+            "max_dt_us": 1187.0,
+            "full_max_dt_us": 1192.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          },
+          "MS5": {
+            "total": 11026,
+            "selected": 1709,
+            "start_s": 580.016272,
+            "end_s": 779.997565,
+            "dt_us": 18125.0,
+            "max_dt_us": 18303.0,
+            "full_max_dt_us": 18351.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          }
+        },
+        "icm_pad_g_xyz": [
+          -0.00977,
+          0.98779,
+          0.005860000000000001
+        ],
+        "axis_plausible": true,
+        "screens": {
+          "icm_g": {
+            "x": {
+              "absolute_max": 16.0,
+              "limit": 15.9,
+              "threshold_count": 27,
+              "threshold_windows": [
+                [
+                  11.588956,
+                  11.59071,
+                  3
+                ],
+                [
+                  11.678341,
+                  11.692364,
+                  17
+                ],
+                [
+                  11.697619,
+                  11.701991,
+                  6
+                ],
+                [
+                  11.975407,
+                  11.975407,
+                  1
+                ]
+              ],
+              "high_repeats_5": 15,
+              "repeats_windows": [
+                [
+                  11.678341,
+                  11.688852,
+                  13
+                ],
+                [
+                  11.697619,
+                  11.698492,
+                  2
+                ]
+              ]
+            },
+            "y": {
+              "absolute_max": 16.0,
+              "limit": 15.9,
+              "threshold_count": 1004,
+              "threshold_windows": [
+                [
+                  0.410104,
+                  0.410104,
+                  1
+                ],
+                [
+                  0.417111,
+                  0.417993,
+                  2
+                ],
+                [
+                  0.419748,
+                  0.421494,
+                  3
+                ],
+                [
+                  0.424122,
+                  0.427628,
+                  5
+                ],
+                [
+                  0.429382,
+                  1.252226,
+                  940
+                ],
+                [
+                  1.253975,
+                  1.26537,
+                  14
+                ],
+                [
+                  1.267118,
+                  1.267118,
+                  1
+                ],
+                [
+                  1.270629,
+                  1.270629,
+                  1
+                ],
+                [
+                  1.274132,
+                  1.274132,
+                  1
+                ],
+                [
+                  11.572304,
+                  11.581065,
+                  11
+                ],
+                [
+                  11.588956,
+                  11.59071,
+                  3
+                ],
+                [
+                  11.679209,
+                  11.681847,
+                  4
+                ],
+                [
+                  11.683602,
+                  11.698492,
+                  18
+                ]
+              ],
+              "high_repeats_5": 955,
+              "repeats_windows": [
+                [
+                  0.43025,
+                  1.245211,
+                  931
+                ],
+                [
+                  1.254847,
+                  1.256596,
+                  3
+                ],
+                [
+                  11.572304,
+                  11.577562,
+                  7
+                ],
+                [
+                  11.683602,
+                  11.694988,
+                  14
+                ]
+              ]
+            },
+            "z": {
+              "absolute_max": 16.0,
+              "limit": 15.9,
+              "threshold_count": 12,
+              "threshold_windows": [
+                [
+                  11.584569,
+                  11.584569,
+                  1
+                ],
+                [
+                  11.591578,
+                  11.591578,
+                  1
+                ],
+                [
+                  11.685342,
+                  11.692364,
+                  9
+                ],
+                [
+                  11.696743,
+                  11.696743,
+                  1
+                ]
+              ],
+              "high_repeats_5": 5,
+              "repeats_windows": [
+                [
+                  11.685342,
+                  11.688852,
+                  5
+                ]
+              ]
+            }
+          },
+          "lis_g": {
+            "x": {
+              "absolute_max": 100.05,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "y": {
+              "absolute_max": 100.05,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "z": {
+              "absolute_max": 41.08,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            }
+          },
+          "gyro_deg_s": {
+            "x": {
+              "absolute_max": 1907.32,
+              "limit": 1990.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "y": {
+              "absolute_max": 1448.29,
+              "limit": 1990.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "z": {
+              "absolute_max": 1997.99,
+              "limit": 1990.0,
+              "threshold_count": 12,
+              "threshold_windows": [
+                [
+                  11.691481,
+                  11.701123,
+                  12
+                ]
+              ],
+              "high_repeats_5": 8,
+              "repeats_windows": [
+                [
+                  11.691481,
+                  11.697619,
+                  8
+                ]
+              ]
+            }
+          }
+        },
+        "pad_pressure_pa": 92284.0,
+        "raw_ms5_filtered_peak_m": 872.4139146004895,
+        "raw_ms5_peak_s": 11.733711,
+        "selected": "ICM",
+        "lis_y_pad_g": 0.59,
+        "lis_trigger_delta_s": -0.000887,
+        "lis_native_delta_s": -0.000468,
+        "lis_direction_ratio": 1.0,
+        "icm_median_initial_g": 8.550780000000001,
+        "lis_median_initial_g": 8.682340000792218,
+        "lis_issue": "Substituting LIS changes the trigger frame"
+      },
+      "normalized_sha256": {
+        "ICM": "4cec8a33c5d6a7726654777c9b230c98b6abf159761afa1a6692cb05d9ff2aea",
+        "LIS": "54e10fbcf99a094c43aefcd8d5ba3a3f78b50d39dcc4bdeb48b6e0499601186c"
+      },
+      "scenarios": {
+        "primary": {
+          "temperature_k": 274.26111111111106,
+          "wind_m_s": 0.0,
+          "powered_base_diameter_m": 0.0,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 604.436234,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13182,
+                "window_start_s": 0.14408620117253845,
+                "window_stop_exclusive_s": 11.695855999999935,
+                "rmse_roll_rad_s": 0.5970295818804233,
+                "rmse_angular_speed_rad_s": 1.2214219524790735,
+                "rmse_axial_m_s2": 26.47302058192671,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 926.9846557544595,
+                "difference_apogee_m": 47.08081041002117,
+                "measured_apogee_time_s": 11.695855999999935,
+                "simulated_apogee_time_s": 12.078473855953776,
+                "difference_apogee_time_s": 0.3826178559538409,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.347866425005567,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.350676742592412,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 483,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.32119135487797407,
+                  "rmse_angular_speed_rad_s": 0.4023594529183321,
+                  "rmse_axial_m_s2": 25.43938902999201
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 604.435347,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13183,
+                "window_start_s": 0.14408620117253845,
+                "window_stop_exclusive_s": 11.69674299999997,
+                "rmse_roll_rad_s": 0.5970104540233264,
+                "rmse_angular_speed_rad_s": 1.2214218369137073,
+                "rmse_axial_m_s2": 44.114952610143405,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 926.9846557544595,
+                "difference_apogee_m": 47.08081041002117,
+                "measured_apogee_time_s": 11.69674299999997,
+                "simulated_apogee_time_s": 12.078473855953776,
+                "difference_apogee_time_s": 0.3817308559538066,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.347866425005567,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.350676742592412,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 484,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.3211963982328456,
+                  "rmse_angular_speed_rad_s": 0.4024920932532069,
+                  "rmse_axial_m_s2": 26.378149054833916
+                }
+              }
+            }
+          }
+        },
+        "alternative_weather": {
+          "temperature_k": 292.0388888888889,
+          "wind_m_s": 0.0,
+          "powered_base_diameter_m": 0.0,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 604.436234,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13182,
+                "window_start_s": 0.14408512124476403,
+                "window_stop_exclusive_s": 11.695855999999935,
+                "rmse_roll_rad_s": 0.5970295818804233,
+                "rmse_angular_speed_rad_s": 1.2214219524790735,
+                "rmse_axial_m_s2": 26.38640762969078,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 953.1332137375931,
+                "difference_apogee_m": 73.2293683931548,
+                "measured_apogee_time_s": 11.695855999999935,
+                "simulated_apogee_time_s": 12.186033603790168,
+                "difference_apogee_time_s": 0.490177603790233,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.34833455106267,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 8.322428499501461,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 5.684341886080802e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 483,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.32119135487797407,
+                  "rmse_angular_speed_rad_s": 0.4023594529183321,
+                  "rmse_axial_m_s2": 25.33648457197894
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 604.435347,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13183,
+                "window_start_s": 0.14408512124476403,
+                "window_stop_exclusive_s": 11.69674299999997,
+                "rmse_roll_rad_s": 0.5970104540233264,
+                "rmse_angular_speed_rad_s": 1.2214218369137073,
+                "rmse_axial_m_s2": 43.940767956132845,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 953.1332137375931,
+                "difference_apogee_m": 73.2293683931548,
+                "measured_apogee_time_s": 11.69674299999997,
+                "simulated_apogee_time_s": 12.186033603790168,
+                "difference_apogee_time_s": 0.48929060379019873,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.34833455106267,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 8.322428499501461,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 5.684341886080802e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 484,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.3211963982328456,
+                  "rmse_angular_speed_rad_s": 0.4024920932532069,
+                  "rmse_axial_m_s2": 26.070846389633566
+                }
+              }
+            }
+          }
+        },
+        "motor_diameter_proxy": {
+          "temperature_k": 274.26111111111106,
+          "wind_m_s": 0.0,
+          "powered_base_diameter_m": 0.029,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 604.436234,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13182,
+                "window_start_s": 0.14408412878134289,
+                "window_stop_exclusive_s": 11.695855999999935,
+                "rmse_roll_rad_s": 0.5970295818804233,
+                "rmse_angular_speed_rad_s": 1.2214219524790735,
+                "rmse_axial_m_s2": 26.38202633653451,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 938.9648384847699,
+                "difference_apogee_m": 59.06099314033156,
+                "measured_apogee_time_s": 11.695855999999935,
+                "simulated_apogee_time_s": 12.107674875524292,
+                "difference_apogee_time_s": 0.41181887552435725,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.348796853725425,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 6.712209913938055,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 483,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.32119135487797407,
+                  "rmse_angular_speed_rad_s": 0.4023594529183321,
+                  "rmse_axial_m_s2": 25.33878256948243
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 604.435347,
+                "simulation_trigger_s": 0.005,
+                "log_samples": 35377,
+                "samples": 13183,
+                "window_start_s": 0.14408412878134289,
+                "window_stop_exclusive_s": 11.69674299999997,
+                "rmse_roll_rad_s": 0.5970104540233264,
+                "rmse_angular_speed_rad_s": 1.2214218369137073,
+                "rmse_axial_m_s2": 43.741338764966564,
+                "measured_apogee_m": 879.9038453444383,
+                "simulated_apogee_m": 938.9648384847699,
+                "difference_apogee_m": 59.06099314033156,
+                "measured_apogee_time_s": 11.69674299999997,
+                "simulated_apogee_time_s": 12.107674875524292,
+                "difference_apogee_time_s": 0.410931875524323,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 17.348796853725425,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 6.712209913938055,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 5.684341886080802e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.271999999999998,
+                "samples_at_or_after_nominal_deployment": 484,
+                "pre_nominal_deployment_only": {
+                  "samples": 12699,
+                  "rmse_roll_rad_s": 0.3211963982328456,
+                  "rmse_angular_speed_rad_s": 0.4024920932532069,
+                  "rmse_axial_m_s2": 25.72287257792196
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+      "quality": {
+        "icm_trigger_s": 471.154259,
+        "icm_trigger_row": 24141,
+        "clock": {
+          "ICM": {
+            "total": 228225,
+            "selected": 35376,
+            "start_s": 450.000149,
+            "end_s": 650.000299,
+            "dt_us": 875.0,
+            "max_dt_us": 922.0,
+            "full_max_dt_us": 922.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          },
+          "LIS": {
+            "total": 201846,
+            "selected": 31293,
+            "start_s": 450.000268,
+            "end_s": 649.99965,
+            "dt_us": 988.0,
+            "max_dt_us": 1176.0,
+            "full_max_dt_us": 1191.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          },
+          "MS5": {
+            "total": 11027,
+            "selected": 1709,
+            "start_s": 450.003258,
+            "end_s": 649.992804,
+            "dt_us": 18125.0,
+            "max_dt_us": 18348.0,
+            "full_max_dt_us": 18348.0,
+            "full_gaps": 0,
+            "window_gaps": 0
+          }
+        },
+        "icm_pad_g_xyz": [
+          0.00537,
+          0.98682,
+          0.00879
+        ],
+        "axis_plausible": true,
+        "screens": {
+          "icm_g": {
+            "x": {
+              "absolute_max": 8.75195,
+              "limit": 15.9,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "y": {
+              "absolute_max": 16.0,
+              "limit": 15.9,
+              "threshold_count": 666,
+              "threshold_windows": [
+                [
+                  0.05872,
+                  0.070109,
+                  14
+                ],
+                [
+                  0.07277,
+                  0.074494,
+                  3
+                ],
+                [
+                  0.137579,
+                  0.137579,
+                  1
+                ],
+                [
+                  0.141965,
+                  0.142833,
+                  2
+                ],
+                [
+                  0.14722,
+                  0.14722,
+                  1
+                ],
+                [
+                  0.168254,
+                  0.170876,
+                  4
+                ],
+                [
+                  0.172631,
+                  0.173503,
+                  2
+                ],
+                [
+                  0.175269,
+                  0.209433,
+                  40
+                ],
+                [
+                  0.211188,
+                  0.697539,
+                  556
+                ],
+                [
+                  0.948176,
+                  0.949916,
+                  3
+                ],
+                [
+                  11.389432,
+                  11.402566,
+                  16
+                ],
+                [
+                  11.406075,
+                  11.406075,
+                  1
+                ],
+                [
+                  11.417462,
+                  11.420105,
+                  4
+                ],
+                [
+                  11.534898,
+                  11.550669,
+                  19
+                ]
+              ],
+              "high_repeats_5": 598,
+              "repeats_windows": [
+                [
+                  0.059585,
+                  0.066598,
+                  9
+                ],
+                [
+                  0.176141,
+                  0.193665,
+                  21
+                ],
+                [
+                  0.215566,
+                  0.680888,
+                  532
+                ],
+                [
+                  0.687031,
+                  0.694045,
+                  9
+                ],
+                [
+                  11.389432,
+                  11.39907,
+                  12
+                ],
+                [
+                  11.534898,
+                  11.547159,
+                  15
+                ]
+              ]
+            },
+            "z": {
+              "absolute_max": 16.0,
+              "limit": 15.9,
+              "threshold_count": 29,
+              "threshold_windows": [
+                [
+                  11.405202,
+                  11.406075,
+                  2
+                ],
+                [
+                  11.532269,
+                  11.54453,
+                  15
+                ],
+                [
+                  11.547159,
+                  11.547159,
+                  1
+                ],
+                [
+                  11.861765,
+                  11.861765,
+                  1
+                ],
+                [
+                  11.863515,
+                  11.864383,
+                  2
+                ],
+                [
+                  11.866138,
+                  11.867019,
+                  2
+                ],
+                [
+                  11.881914,
+                  11.881914,
+                  1
+                ],
+                [
+                  11.883664,
+                  11.884552,
+                  2
+                ],
+                [
+                  11.886292,
+                  11.887175,
+                  2
+                ],
+                [
+                  11.89419,
+                  11.89419,
+                  1
+                ]
+              ],
+              "high_repeats_5": 11,
+              "repeats_windows": [
+                [
+                  11.532269,
+                  11.541024,
+                  11
+                ]
+              ]
+            }
+          },
+          "lis_g": {
+            "x": {
+              "absolute_max": 32.49,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "y": {
+              "absolute_max": 100.05,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "z": {
+              "absolute_max": 100.05,
+              "limit": 190.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            }
+          },
+          "gyro_deg_s": {
+            "x": {
+              "absolute_max": 1997.99,
+              "limit": 1990.0,
+              "threshold_count": 3,
+              "threshold_windows": [
+                [
+                  11.548913,
+                  11.550669,
+                  3
+                ]
+              ],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "y": {
+              "absolute_max": 1488.48,
+              "limit": 1990.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            },
+            "z": {
+              "absolute_max": 1462.99,
+              "limit": 1990.0,
+              "threshold_count": 0,
+              "threshold_windows": [],
+              "high_repeats_5": 0,
+              "repeats_windows": []
+            }
+          }
+        },
+        "pad_pressure_pa": 92270.0,
+        "raw_ms5_filtered_peak_m": 934.0173393555893,
+        "raw_ms5_peak_s": 11.989867,
+        "selected": "ICM",
+        "lis_y_pad_g": 0.64,
+        "lis_trigger_delta_s": -0.00087,
+        "lis_native_delta_s": -0.000681,
+        "lis_direction_ratio": 1.0,
+        "icm_median_initial_g": 14.792724999999999,
+        "lis_median_initial_g": 14.84134021777323,
+        "lis_issue": "Substituting LIS changes the trigger frame"
+      },
+      "normalized_sha256": {
+        "ICM": "22b846a6aae958243139f25f67dca1a93eeff98a0e7ce219625189525e4de460",
+        "LIS": "e3c5e932990614b88c631fcdd56a4ff9c1a01804beab09ae8035968bb2a07ffa"
+      },
+      "scenarios": {
+        "primary": {
+          "temperature_k": 277.59444444444443,
+          "wind_m_s": 0.44704,
+          "powered_base_diameter_m": 0.0,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。",
+            "复核有效导轨长度和离轨速度"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 471.154259,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12998,
+                "window_start_s": 0.16242916111563926,
+                "window_stop_exclusive_s": 11.553291999999999,
+                "rmse_roll_rad_s": 1.8257867105176413,
+                "rmse_angular_speed_rad_s": 2.1457842758351036,
+                "rmse_axial_m_s2": 11.802103650098974,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 977.332864172121,
+                "difference_apogee_m": 29.128895667411257,
+                "measured_apogee_time_s": 11.553291999999999,
+                "simulated_apogee_time_s": 12.571058146900269,
+                "difference_apogee_time_s": 1.0177661469002697,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.796687291210938,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 3.07200735653392,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12998,
+                  "rmse_roll_rad_s": 1.8257867105176413,
+                  "rmse_angular_speed_rad_s": 2.1457842758351036,
+                  "rmse_axial_m_s2": 11.802103650098973
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 471.153389,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12999,
+                "window_start_s": 0.16242916111563926,
+                "window_stop_exclusive_s": 11.55416200000002,
+                "rmse_roll_rad_s": 1.828506271511352,
+                "rmse_angular_speed_rad_s": 2.14810858468789,
+                "rmse_axial_m_s2": 30.310897031072013,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 977.332864172121,
+                "difference_apogee_m": 29.128895667411257,
+                "measured_apogee_time_s": 11.55416200000002,
+                "simulated_apogee_time_s": 12.571058146900269,
+                "difference_apogee_time_s": 1.0168961469002493,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.796687291210938,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 3.07200735653392,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12999,
+                  "rmse_roll_rad_s": 1.8285062715113525,
+                  "rmse_angular_speed_rad_s": 2.14810858468789,
+                  "rmse_axial_m_s2": 30.310897031072017
+                }
+              }
+            }
+          }
+        },
+        "alternative_weather": {
+          "temperature_k": 292.0388888888889,
+          "wind_m_s": 0.0,
+          "powered_base_diameter_m": 0.0,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。",
+            "复核有效导轨长度和离轨速度"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 471.154259,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12998,
+                "window_start_s": 0.16242788229823787,
+                "window_stop_exclusive_s": 11.553291999999999,
+                "rmse_roll_rad_s": 1.8257867105176413,
+                "rmse_angular_speed_rad_s": 2.153272073783429,
+                "rmse_axial_m_s2": 11.799705941882348,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 1000.0023636486562,
+                "difference_apogee_m": 51.798395143946436,
+                "measured_apogee_time_s": 11.553291999999999,
+                "simulated_apogee_time_s": 12.689547981108344,
+                "difference_apogee_time_s": 1.136255981108345,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.797005749073948,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.4627903768037385,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12998,
+                  "rmse_roll_rad_s": 1.8257867105176413,
+                  "rmse_angular_speed_rad_s": 2.153272073783429,
+                  "rmse_axial_m_s2": 11.799705941882348
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 471.153389,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12999,
+                "window_start_s": 0.16242788229823787,
+                "window_stop_exclusive_s": 11.55416200000002,
+                "rmse_roll_rad_s": 1.828506271511352,
+                "rmse_angular_speed_rad_s": 2.1556001323098313,
+                "rmse_axial_m_s2": 30.304512280970204,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 1000.0023636486562,
+                "difference_apogee_m": 51.798395143946436,
+                "measured_apogee_time_s": 11.55416200000002,
+                "simulated_apogee_time_s": 12.689547981108344,
+                "difference_apogee_time_s": 1.1353859811083247,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.797005749073948,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.4627903768037385,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12999,
+                  "rmse_roll_rad_s": 1.8285062715113525,
+                  "rmse_angular_speed_rad_s": 2.1556001323098313,
+                  "rmse_axial_m_s2": 30.304512280970204
+                }
+              }
+            }
+          }
+        },
+        "motor_diameter_proxy": {
+          "temperature_k": 277.59444444444443,
+          "wind_m_s": 0.44704,
+          "powered_base_diameter_m": 0.029,
+          "status": "landed",
+          "warnings": [
+            "六自由度模型用于数值研究，未通过独立实飞验证。",
+            "复核有效导轨长度和离轨速度"
+          ],
+          "sensors": {
+            "ICM": {
+              "summary": {
+                "log_trigger_s": 471.154259,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12998,
+                "window_start_s": 0.16242681774140075,
+                "window_stop_exclusive_s": 11.553291999999999,
+                "rmse_roll_rad_s": 1.8257867105176413,
+                "rmse_angular_speed_rad_s": 2.145971916873048,
+                "rmse_axial_m_s2": 11.809268112849347,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 1000.558219306163,
+                "difference_apogee_m": 52.35425080145319,
+                "measured_apogee_time_s": 11.553291999999999,
+                "simulated_apogee_time_s": 12.64439198828797,
+                "difference_apogee_time_s": 1.0910999882879704,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.797428480150945,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.52141232692944,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12998,
+                  "rmse_roll_rad_s": 1.8257867105176413,
+                  "rmse_angular_speed_rad_s": 2.1459719168730476,
+                  "rmse_axial_m_s2": 11.809268112849347
+                }
+              }
+            },
+            "LIS": {
+              "summary": {
+                "log_trigger_s": 471.153389,
+                "simulation_trigger_s": 0.025,
+                "log_samples": 35376,
+                "samples": 12999,
+                "window_start_s": 0.16242681774140075,
+                "window_stop_exclusive_s": 11.55416200000002,
+                "rmse_roll_rad_s": 1.828506271511352,
+                "rmse_angular_speed_rad_s": 2.148296158777829,
+                "rmse_axial_m_s2": 30.29311669500638,
+                "measured_apogee_m": 948.2039685047098,
+                "simulated_apogee_m": 1000.558219306163,
+                "difference_apogee_m": 52.35425080145319,
+                "measured_apogee_time_s": 11.55416200000002,
+                "simulated_apogee_time_s": 12.64439198828797,
+                "difference_apogee_time_s": 1.09022998828795,
+                "measured_rail_exit_speed_m_s": null,
+                "simulated_rail_exit_speed_m_s": 14.797428480150945,
+                "difference_rail_exit_speed_m_s": null,
+                "apogee_absolute_pct": 5.52141232692944,
+                "landing_error_m": null
+              },
+              "warnings": [
+                "未记录实测离轨时刻，比较窗口按仿真离轨时刻开始。"
+              ],
+              "independent": {
+                "max_absolute_discrepancy": {
+                  "clock_s": 0.0,
+                  "value": 2.842170943040401e-14
+                },
+                "max_absolute_simulated_roll_rad_s": 0.0,
+                "nominal_deployment_s": 11.903,
+                "samples_at_or_after_nominal_deployment": 0,
+                "pre_nominal_deployment_only": {
+                  "samples": 12999,
+                  "rmse_roll_rad_s": 1.8285062715113525,
+                  "rmse_angular_speed_rad_s": 2.148296158777829,
+                  "rmse_axial_m_s2": 30.29311669500638
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

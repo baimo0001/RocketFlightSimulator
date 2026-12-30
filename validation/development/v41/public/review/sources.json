@@ -1,0 +1,91 @@
+{
+  "files": [
+    {
+      "sha256": "ffa962727106574e0ecffd949db9c907b7ef27d4f72684d02acf409719cfca29",
+      "size": 92062,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_1.pf2"
+    },
+    {
+      "sha256": "150b58607499d99cb0c8c00e890aa154d7a833924051b8e63519ad4df87e71b2",
+      "size": 703799,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_1.TXT"
+    },
+    {
+      "sha256": "a3f912ab84cd38d3d3ab6316eb191611b989e54c432db2916d2528f75fefee86",
+      "size": 74653,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_2.pf2"
+    },
+    {
+      "sha256": "ed2d786ccaebe8a4e4025297f5edd612d53a462117b828e19c21721521dcf1ec",
+      "size": 78241,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_3.pf2"
+    },
+    {
+      "sha256": "ebf37ad2201a12f6032003542cc1dbed4754f1b2bfa83a99f6f5a8573ec6335d",
+      "size": 355105,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_3.TXT"
+    },
+    {
+      "sha256": "777563ca58d6dededb6e9cff73e75cb392df213c9b5dee806131503c000d96a8",
+      "size": 72435,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_4.pf2"
+    },
+    {
+      "sha256": "7fae146bd17fd7b8160820b64b3724700fb130847fb18fc75480b0876f9244c8",
+      "size": 608965,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_4.TXT"
+    },
+    {
+      "sha256": "7767dbce7df7646a43de9626bae577460c082547f19547a20e7dadb1b7415b75",
+      "size": 79710,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_5.pf2"
+    },
+    {
+      "sha256": "d5e30c2b203d11804d933a74861aeaa0f3553dae2ea074e9629b9c8ff176fba8",
+      "size": 3334,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_22OCT2018_G69N-P_5.TXT"
+    },
+    {
+      "sha256": "21caa3dbaa761b7dd85ec3410b443c49a4d467d3e531da6679dd585cb22b46ac",
+      "size": 81662,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_1.pf2"
+    },
+    {
+      "sha256": "68ca04245aa1b8690e7333aa5b8f12291315fc84bf0ea4cf4b250891e97342b1",
+      "size": 95660,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_2.pf2"
+    },
+    {
+      "sha256": "04000ab9da2c84906671e2c9576790dfc07fe4ccb87a5dda3f50358881329897",
+      "size": 72332,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_3.pf2"
+    },
+    {
+      "sha256": "520b9089028b2da119711adcbc39b3a7080f7fc58e40e378aae4c1867746f4dc",
+      "size": 88439,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_4.pf2"
+    },
+    {
+      "sha256": "9190892dedbf001edd693ecedb99728f12161e1c9a973184d8d49514596ab1f1",
+      "size": 49973,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_5.pf2"
+    },
+    {
+      "sha256": "55606ae20f6b454aa287a6d03eefa40fd939eb6c8530750253d2aaadf9ebd7fe",
+      "size": 70987,
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData/G69_Rocket/G69_30JUN2017_G69N-P_6.pf2"
+    }
+  ],
+  "motor": "https://www.thrustcurve.org/motors/AeroTech/G69N/",
+  "nar": "https://www.thrustcurve.org/motors/cert/62d80fdeac50e90004732e1f/G69.pdf",
+  "old_index": {
+    "sha256": "88fc94a508c990a1caa3b8445664c85bf9476a8216a31463da59aa4da031164d",
+    "size": 38610,
+    "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData.md.html"
+  },
+  "primary_index": "https://dofpro.org/RCK/fltdata/FlightData.html",
+  "primary_manifest_sha256": "f49307e48698c176c13f91b0bd8a1f98a62974a7099650acaa9512ffae95e56b",
+  "primary_results_sha256": "ef62a1d4d8a231b4015a585ea5e3ebbf7b563f5aac5f5e74cdcf9e9b2180a600",
+  "primary_index_sha256": "b73f6352d6356763ac101a71d1c9574facd22b047d81502223e5e537e04929a3",
+  "primary_index_size": 51083
+}
