@@ -50,7 +50,11 @@ def adaptive(p):
 
 
 def capture(i, reference):
-    p = project(i)
+    return capture_project(i, project(i), reference)
+
+
+def capture_project(i, p, reference):
+    """Run one explicit input. The CI generator still owns the canonical inputs."""
     q = adaptive(p) if reference else with_preset(p, "fixed")
     f = integrate_flight(q, build_motor(q), dict(skip_risk=True), retain_samples=False)
     row = snapshot(f)
