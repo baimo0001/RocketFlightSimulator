@@ -1492,6 +1492,12 @@ class App:
             annotate(flight,pairs)
         self._write_summary(self.result)
         self.status.set('仿真完成 · '+STATUS_LABELS[flight['status']])
+        # Wait for an idle editing interval before occupying the only drawing
+        # worker with hidden tabs. An explicitly selected tab still draws now.
+        for canvas in self.canvases:
+            if canvas.plot_renderer.kind == 'flight_combined' and canvas.presented is not None:
+                self._schedule_motor_preload(canvas, 400)
+                break
         if self.export_future is None:
             self.export_button.state(['!disabled'])
         if self.smoke_path:
@@ -1793,13 +1799,17 @@ class App:
         if self.compare_job is not None:
             self.root.after_cancel(self.compare_job)
             self.compare_job=self.root.after_idle(self._start_comparison)
+        if self.compare_stop is None:
+            self._schedule_motor_preload(reference, 80)
+
+    def _schedule_motor_preload(self, reference, delay):
         if self.motor_preload_job is not None:
             self.root.after_cancel(self.motor_preload_job)
-        self.motor_preload_job = self.root.after(80, self._preload_motor, reference)
+        self.motor_preload_job = self.root.after(delay, self._preload_motor, reference)
 
     def _preload_motor(self, reference):
         self.motor_preload_job = None
-        if (reference.closed or self.busy or self.stale or not self.result
+        if (reference.closed or self.busy or self.stale or not self.result or self.compare_stop is not None
                 or not reference.get_tk_widget().winfo_ismapped()):
             return
         view = reference._view()

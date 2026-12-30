@@ -272,7 +272,9 @@ class PlotCanvas(FigureCanvasTkAgg):
                                           text='正在更新曲线…', fill=ui.theme.MUTED)
         self.presented = self.request = None
         self.plot_renderer.result = result
-        self.draw_idle()
+        # draw() here only submits work to Agg. Let it overlap the remaining
+        # Tk updates. The presentation path checks for intervening resizes.
+        self.draw()
         return True
 
     def use_prepared(self, prepared):

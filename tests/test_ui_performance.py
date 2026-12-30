@@ -138,6 +138,28 @@ class UiPerformanceTests(unittest.TestCase):
         self.assertTrue(popup.closed)
         self.assertTrue(source.toolbar._buttons['Home'].cget('image'))
 
+    def test_hidden_charts_wait_for_comparison_and_a_quiet_editor(self):
+        from concurrent.futures import Future
+        from threading import Event
+
+        app = self.app
+        app.show_page('结果')
+        app.apply_result(run_project(app.get_project(), compare_models=False))
+        app.compare_stop = Event()
+        app.compare_future = Future()
+        self.wait_for(lambda: app.canvases and app.canvases[0].presented)
+        self.assertIsNone(app.motor_preload_job)
+        flight = app.canvases[0]
+        app._preload_motor(flight)
+        self.assertNotIn('motor', app.plots_built)
+        app.compare_future.set_result({})
+        app._poll_comparison()
+        self.assertIsNotNone(app.motor_preload_job)
+        app.invalidate()
+        self.wait_for(lambda: app.motor_preload_job is None)
+        self.assertNotIn('motor', app.plots_built)
+        self.assertFalse(app.prepared_plots)
+
     def test_idle_flight_reuses_both_figures_and_clears_the_previous_zoom(self):
         from rocket.plot_view import PlotRenderer, PlotView
 
@@ -160,6 +182,7 @@ class UiPerformanceTests(unittest.TestCase):
         app.apply_result(changed)
         self.assertIs(app.canvases[0], canvas)
         self.assertIsNone(canvas.presented)
+        self.assertIsNotNone(canvas.render_future)
         self.assertEqual(str(canvas.toolbar._buttons['Save'].cget('state')), 'disabled')
         self.wait_for(lambda: canvas.presented)
         self.assertIs(canvas.figure.axes[0], left)
