@@ -1,5 +1,6 @@
 """Offline consistency checks for the released summaries. No raw data required."""
 
+import hashlib
 import json
 from math import isclose, isfinite
 from pathlib import Path
@@ -78,6 +79,68 @@ def verify(row):
     return scenarios["primary"]["sensors"][qc["selected"]]["summary"]
 
 
+def verify_packages(rows, saved):
+    def digest(name):
+        return hashlib.sha256((HERE / name).read_bytes()).hexdigest()
+
+    expected = {
+        (r["file"], sensor): (
+            sha,
+            r["scenarios"]["primary"]["sensors"][sensor]["summary"],
+        )
+        for r in rows
+        for sensor, sha in r["normalized_sha256"].items()
+    }
+    apps = saved["applications"]
+    require(
+        saved["flight_count"] == len(rows)
+        and set(apps) == {"arm64", "x86_64"}
+        and saved["source_sha256"] == digest("packaged.py")
+        and saved["frozen_sha256"] == digest("results.json"),
+        "Changed packaged audit sources, applications or flights",
+    )
+    for arch, app in apps.items():
+        records = app["records"]
+        require(
+            app["architecture"] == arch
+            and app["translated"] is (arch == "x86_64")
+            and len(records) == len(expected)
+            and {(r["file"], r["sensor"]) for r in records} == set(expected)
+            and app["total_frames"] == sum(r["frames"] for r in records),
+            "Wrong platform, inputs or frame count",
+        )
+        maxima = {}
+        for row in records:
+            key = (row["file"], row["sensor"])
+            sha, source = expected[key]
+            independent = row["independent_max_error"]
+            delta = row["delta_from_frozen_summary"]
+            require(
+                row["normalized_sha256"] == sha
+                and row["frames"] == source["samples"]
+                and row["log_samples"] == source["log_samples"]
+                and row["calc_path"] == "compiled"
+                and row["aligned_csv_matches_json"]
+                and row["warnings_equal"]
+                and 0 <= independent["clock_s"] <= 1e-9
+                and 0 <= independent["value"] <= 1e-8
+                and row["apogee_absolute_pct"] - source["apogee_absolute_pct"]
+                == delta.get("apogee_absolute_pct", 0),
+                f"{arch} packaged result mismatch for {key}",
+            )
+            for field, diff in delta.items():
+                require(
+                    source.get(field) is not None and 0 < abs(diff) <= 1e-8,
+                    f"Unexpected packaged metric change for {field}",
+                )
+                maxima[field] = max(maxima.get(field, 0), abs(diff))
+        require(
+            app["max_abs_delta_by_quantity"] == maxima
+            and (arch != "arm64" or not maxima),
+            f"Wrong {arch} difference summary",
+        )
+
+
 def main():
     rows = json.loads((HERE / "results.json").read_bytes())["records"]
     files = json.loads((HERE / "sources.json").read_bytes())["files"]
@@ -89,6 +152,7 @@ def main():
     for row in rows:
         s = verify(row)
         print(row["file"], s["samples"], f"{s['apogee_absolute_pct']:.2f}%")
+    verify_packages(rows, json.loads((HERE / "packaged.json").read_bytes()))
     old = json.loads((HERE / "screen2019.json").read_bytes())["records"]
     sources = json.loads((HERE / "sources2019.json").read_bytes())
     expected = {
@@ -101,7 +165,8 @@ def main():
         "Old logs should be screening only",
     )
     print(
-        "Verified two flights, twelve comparisons and seven separate legacy screening records."
+        "Verified two flights, twelve comparisons, both desktop summaries "
+        "and seven separate legacy screening records."
     )
 
 

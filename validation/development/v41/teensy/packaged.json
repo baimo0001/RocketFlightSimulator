@@ -1,0 +1,213 @@
+{
+  "source_sha256": "0899bdc85aac10f2002788a865689e2c1b1d7ffd9cf1ac69cddacf7529a594d7",
+  "frozen_sha256": "ba2d4917fddf88fdb6c49034e6ae6a7af49750cc70422e4b13cf4a38203866a7",
+  "flight_count": 2,
+  "host": "Apple M2",
+  "local": true,
+  "applications": {
+    "arm64": {
+      "zip_sha256": "8d515263bc9522a19c0d383995bf7fc2ca379a4bd63fb637b355ca4370c65a4f",
+      "executable_sha256": "cbae4127f721121eb4dfeda499aa098f3c5647a909f94a61c558311999c56b36",
+      "architecture": "arm64",
+      "records": [
+        {
+          "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+          "sensor": "ICM",
+          "calc_path": "compiled",
+          "normalized_sha256": "4cec8a33c5d6a7726654777c9b230c98b6abf159761afa1a6692cb05d9ff2aea",
+          "csv_sha256": "98fa689c23816d1acdf895043f90efe811ae90f211ae8a40e7c30a59098e4579",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35377,
+          "frames": 13182,
+          "apogee_absolute_pct": 5.350676742592412,
+          "delta_from_frozen_summary": {},
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+          "sensor": "LIS",
+          "calc_path": "compiled",
+          "normalized_sha256": "54e10fbcf99a094c43aefcd8d5ba3a3f78b50d39dcc4bdeb48b6e0499601186c",
+          "csv_sha256": "943f9b0b8f1055b473638aa857c1c69df6bb6189aa40a02f8a067288e586bd12",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35377,
+          "frames": 13183,
+          "apogee_absolute_pct": 5.350676742592412,
+          "delta_from_frozen_summary": {},
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+          "sensor": "ICM",
+          "calc_path": "compiled",
+          "normalized_sha256": "22b846a6aae958243139f25f67dca1a93eeff98a0e7ce219625189525e4de460",
+          "csv_sha256": "af11b10e279333d6ac78c02e64167682536121d02f94a915e1d3a573b0b1eb2a",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35376,
+          "frames": 12998,
+          "apogee_absolute_pct": 3.07200735653392,
+          "delta_from_frozen_summary": {},
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+          "sensor": "LIS",
+          "calc_path": "compiled",
+          "normalized_sha256": "e3c5e932990614b88c631fcdd56a4ff9c1a01804beab09ae8035968bb2a07ffa",
+          "csv_sha256": "57db67fa5f30b53c51719627e723fcc325ee75799b5ad2f66ba412f731c1ed40",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35376,
+          "frames": 12999,
+          "apogee_absolute_pct": 3.07200735653392,
+          "delta_from_frozen_summary": {},
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        }
+      ],
+      "total_frames": 52362,
+      "translated": false,
+      "max_abs_delta_by_quantity": {}
+    },
+    "x86_64": {
+      "zip_sha256": "3ee6afe86b824846cf9545394ccafa2b79c57e70d2e8da00b7d496e28ca2ce43",
+      "executable_sha256": "e855597acc7db270ce6555087868d5221542859aa3f4c2427ae317a602976893",
+      "architecture": "x86_64",
+      "records": [
+        {
+          "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+          "sensor": "ICM",
+          "calc_path": "compiled",
+          "normalized_sha256": "4cec8a33c5d6a7726654777c9b230c98b6abf159761afa1a6692cb05d9ff2aea",
+          "csv_sha256": "19de1289374bd48a50d98068548d8c68e983c62a130c0035e54ba335652d4f74",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35377,
+          "frames": 13182,
+          "apogee_absolute_pct": 5.350676742592917,
+          "delta_from_frozen_summary": {
+            "window_start_s": 1.1379786002407855e-15,
+            "rmse_axial_m_s2": 1.7763568394002505e-14,
+            "simulated_apogee_m": 4.433786671143025e-12,
+            "difference_apogee_m": 4.433786671143025e-12,
+            "simulated_apogee_time_s": 3.019806626980426e-14,
+            "difference_apogee_time_s": 3.019806626980426e-14,
+            "simulated_rail_exit_speed_m_s": 1.4921397450962104e-13,
+            "apogee_absolute_pct": 5.044853423896711e-13
+          },
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+          "sensor": "LIS",
+          "calc_path": "compiled",
+          "normalized_sha256": "54e10fbcf99a094c43aefcd8d5ba3a3f78b50d39dcc4bdeb48b6e0499601186c",
+          "csv_sha256": "12c6a5c2fc7c83630adaf3a04b7226b5c789f16611e49434e5e4045799527819",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35377,
+          "frames": 13183,
+          "apogee_absolute_pct": 5.350676742592917,
+          "delta_from_frozen_summary": {
+            "window_start_s": 1.1379786002407855e-15,
+            "rmse_axial_m_s2": 2.1316282072803006e-14,
+            "simulated_apogee_m": 4.433786671143025e-12,
+            "difference_apogee_m": 4.433786671143025e-12,
+            "simulated_apogee_time_s": 3.019806626980426e-14,
+            "difference_apogee_time_s": 3.019806626980426e-14,
+            "simulated_rail_exit_speed_m_s": 1.4921397450962104e-13,
+            "apogee_absolute_pct": 5.044853423896711e-13
+          },
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 1.1368683772161603e-13
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+          "sensor": "ICM",
+          "calc_path": "compiled",
+          "normalized_sha256": "22b846a6aae958243139f25f67dca1a93eeff98a0e7ce219625189525e4de460",
+          "csv_sha256": "1352c8550529f3486cd6e2d63efdda3fa8da45e442c3c62520e5effc094c9547",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35376,
+          "frames": 12998,
+          "apogee_absolute_pct": 3.0720073565343875,
+          "delta_from_frozen_summary": {
+            "window_start_s": -1.3877787807814457e-15,
+            "rmse_angular_speed_rad_s": -4.988010005035903e-12,
+            "rmse_axial_m_s2": 2.842170943040401e-14,
+            "simulated_apogee_m": 4.433786671143025e-12,
+            "difference_apogee_m": 4.433786671143025e-12,
+            "simulated_apogee_time_s": -4.547473508864641e-13,
+            "difference_apogee_time_s": -4.547473508864641e-13,
+            "simulated_rail_exit_speed_m_s": -1.2612133559741778e-13,
+            "apogee_absolute_pct": 4.676259379721159e-13
+          },
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        },
+        {
+          "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+          "sensor": "LIS",
+          "calc_path": "compiled",
+          "normalized_sha256": "e3c5e932990614b88c631fcdd56a4ff9c1a01804beab09ae8035968bb2a07ffa",
+          "csv_sha256": "e3d2b67374f077b966d241f86e396146a4c74d7d16da72ff189a7693b8ad06b7",
+          "aligned_csv_matches_json": true,
+          "log_samples": 35376,
+          "frames": 12999,
+          "apogee_absolute_pct": 3.0720073565343875,
+          "delta_from_frozen_summary": {
+            "window_start_s": -1.3877787807814457e-15,
+            "rmse_angular_speed_rad_s": -4.984901380566953e-12,
+            "rmse_axial_m_s2": 1.0658141036401503e-14,
+            "simulated_apogee_m": 4.433786671143025e-12,
+            "difference_apogee_m": 4.433786671143025e-12,
+            "simulated_apogee_time_s": -4.547473508864641e-13,
+            "difference_apogee_time_s": -4.547473508864641e-13,
+            "simulated_rail_exit_speed_m_s": -1.2612133559741778e-13,
+            "apogee_absolute_pct": 4.676259379721159e-13
+          },
+          "warnings_equal": true,
+          "independent_max_error": {
+            "clock_s": 0.0,
+            "value": 2.842170943040401e-14
+          }
+        }
+      ],
+      "total_frames": 52362,
+      "translated": true,
+      "max_abs_delta_by_quantity": {
+        "window_start_s": 1.3877787807814457e-15,
+        "rmse_axial_m_s2": 2.842170943040401e-14,
+        "simulated_apogee_m": 4.433786671143025e-12,
+        "difference_apogee_m": 4.433786671143025e-12,
+        "simulated_apogee_time_s": 4.547473508864641e-13,
+        "difference_apogee_time_s": 4.547473508864641e-13,
+        "simulated_rail_exit_speed_m_s": 1.4921397450962104e-13,
+        "apogee_absolute_pct": 5.044853423896711e-13,
+        "rmse_angular_speed_rad_s": 4.988010005035903e-12
+      }
+    }
+  }
+}
