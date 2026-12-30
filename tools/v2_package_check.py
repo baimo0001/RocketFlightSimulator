@@ -43,8 +43,10 @@ def run(archive,out):
             sample=binary.parent/'_internal/examples/教学演示.json'
         else:
             raise RuntimeError('Native desktop OS required')
+        label = ('first observation on a separate runner' if os.environ.get('GITHUB_ACTIONS') == 'true'
+                 else 'local observation on the build host')
         data=dict(os=platform.system(),arch=platform.machine(),cores=os.cpu_count(),
-                  uptime_s=time.time()-boot_time(),label='first observation on a separate runner')
+                  uptime_s=time.time()-boot_time(),label=label)
         data['first_s']=measure(launcher,sample)
         data['subsequent_s']=[measure(launcher,sample) for _ in range(2)]
         if sys.platform=='darwin':
@@ -78,7 +80,10 @@ def run(archive,out):
         # Timings vary by design. Leave the two numerical fingerprints untouched.
         chart=(out/'chart.json').resolve()
         subprocess.run([binary,'--chart-check',chart,'--project',FIXTURE], check=True, timeout=540)
-        check_measurement(json.loads(chart.read_bytes()), packaged=True)
+        raw = chart.read_bytes()
+        data['chart_sha256'] = hashlib.sha256(raw).hexdigest()
+        (out/'launch.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
+        check_measurement(json.loads(raw), packaged=True)
 
 
 if __name__=='__main__':

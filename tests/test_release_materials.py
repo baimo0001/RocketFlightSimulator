@@ -71,6 +71,7 @@ def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
         (folder / "chart.json").write_text(json.dumps(dict(name=name)))
         (folder / "launch.json").write_text(
             json.dumps(dict(zip_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                            chart_sha256=hashlib.sha256((folder / "chart.json").read_bytes()).hexdigest(),
                             os=system, arch=architecture))
         )
         for i in [1, 2]:
@@ -88,6 +89,10 @@ def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
             )
     check_archives(tmp_path, tmp_path)
     assert checked == ["Windows-x64", "macOS-arm64", "macOS-x86_64"]
+    # Even a second, valid JSON report for the same target must match the original bytes.
+    (folder / "chart.json").write_text(json.dumps(dict(name=name), indent=2))
+    with pytest.raises(ValueError, match="Chart report"):
+        check_archives(tmp_path, tmp_path)
     (folder / "chart.json").unlink()
     with pytest.raises(FileNotFoundError):
         check_archives(tmp_path, tmp_path)

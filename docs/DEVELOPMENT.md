@@ -157,7 +157,9 @@ bash build_macos.sh
 
 以 [3.1.0 放行标准](V31_RELEASE_CRITERIA.md)和[验证记录](V31_VALIDATION.md)为例，先复核冻结范围及实际提交，再核对[全量数值作业](../.github/workflows/continuous-grid.yml)、三平台计时、750 组高速开伞、预览及整包测试。3.1.0 一次完成 14,000 个不同构型，不按日期累计。原[3.0 发布标准](V3_RELEASE_CRITERIA.md)和[验收单](releases/v3.0.0-readiness.md)仅供历史追溯。
 
-普通 `main` 推送执行开发回归。推送 `qualify-*` 或手动运行 [Desktop release](../.github/workflows/release.yml) 执行全量验收，生成安装包、测试记录和校验清单。没有写入发布页的步骤。执行机调度失败时优先选择 **Re-run failed jobs**，同一批必须配对的记录仍要满足各自的来源与运行轮次检查。
+普通 `main` 推送执行开发回归。推送 `qualify-*` 或手动运行 [Desktop release](../.github/workflows/release.yml) 执行全量验收，生成安装包、测试记录和校验清单。没有写入发布页的步骤。
+
+执行机未分配且整组测量尚未开始时，优先选择 **Re-run failed jobs**。14,000 个构型的各分片、六自由度的三平台记录都要求各组内的提交、运行 ID 和尝试轮次一致。如果只有部分分片成功或汇总需要重新执行，应在同一轮重跑需要汇合的整组任务，必要时选择 **Re-run all jobs**。无需新建提交。验收程序将整图计时文件和安装包的 SHA-256 一起写入 `launch.json`，发布前会逐项核对，不能替换成其他轮次的计时文件。
 
 正式发布前，核对 `rocket/__init__.py`、安装链接和版本说明。将验收提交原样合入 `main`，或合入后在 `main` 运行一次完整验收。合并提交或变基产生的新 SHA 需要重新验收。记录成功运行的数字 ID。获准发布时在 `main` 手动运行 [Publish verified](../.github/workflows/publish-verified.yml)，填写 `run_id` 和 `tag`。例如 `v4.1.0rc1` 会创建预发布，不会替换 Latest。开发版本无法发布。
 

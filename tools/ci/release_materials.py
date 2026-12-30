@@ -62,8 +62,10 @@ def check_archives(archives, checks):
         ):
             raise ValueError(f"Unverified release package: {name}")
         check_executable(archive, name, launch, report["platform"])
-        chart = json.loads((folder / "chart.json").read_bytes())
-        check_measurement(chart, packaged=True, target=name)
+        chart = (folder / "chart.json").read_bytes()
+        if hashlib.sha256(chart).hexdigest() != launch.get("chart_sha256"):
+            raise ValueError(f"Chart report differs from the packaged measurement: {name}")
+        check_measurement(json.loads(chart), packaged=True, target=name)
 
 
 if __name__ == "__main__":
