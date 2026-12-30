@@ -10,9 +10,10 @@
 | 更换推力来源 | **发动机与配置** 中导入曲线或查看准稳态输入 |
 | 查看轨迹和事件 | **飞行仿真 → 结果与曲线**，修改参数后重新运行 |
 | 找出三维回放中的某一级 | 运行山谷示例，点 **结果与曲线 → 三维回放**。点事件定位时间，点部件图例聚焦，再点同一图例返回全景。 |
-| 编辑地形、滚转和分级 | **仿真 → 六自由度、地形与多级动力**，修改后点 **应用到工程**，再重新运行 |
-| 比较当前项目和另一套参数 | **仿真 → 多方案对比**，先保存快照或导入工程，再运行配对 |
+| 编辑地形、滚转和分级 | **仿真 → 六自由度、地形与多级动力…**，修改后点 **应用到工程**，再重新运行 |
+| 比较当前项目和另一套参数 | **仿真 → 多方案对比…**，先保存快照或导入工程，再运行配对 |
 | 比较多次随机试验 | 工具栏 **落点散布**，另开窗口运行和导出 |
+| 核对飞控日志 | 运行六自由度项目，在 **仿真 → 飞控日志核对…** 中选择 CSV，再选择报告位置。[合成示例](FLIGHT_LOG.md) |
 | 核对高度计记录 | 工具栏 **实飞标定**，先看“记录与对齐”，再看“拟合设置” |
 
 [工作台截图](images/workspace-current.png) · [散布窗口](images/dispersion-settings.png) · [标定窗口](images/calibration.png)
@@ -21,7 +22,7 @@
 
 ## 预览、正式结果和导出
 
-修改参数后点击运行。支持预览的项目会先在图表区显示“粗步长预览”，仅绘制临时高度曲线。若完整图先完成、预览被取消或选择了 1.6 复现模式，界面可直接显示正式结果。3.1.0 修复了编译路径在计算结束后因超过 200 ms 而丢弃已完成预览的问题。预览不写入项目、报告或导出文件。完整曲线出现后，模型比较可能仍在后台运行。导出会等待比较完成或标明未评估。取消或重新运行会丢弃旧任务的迟到结果。
+修改参数后点 **运行仿真**。看到“参数已修改 · 以下数据来自上次仿真”时，请先等新结果生成再读数。支持预览的项目会先在图表区显示“粗步长预览”，仅绘制临时高度曲线。若完整图先完成、预览被取消或选择了 1.6 复现模式，界面可直接显示正式结果。3.1.0 修复了编译路径在计算结束后因超过 200 ms 而丢弃已完成预览的问题。预览不写入项目、报告或导出文件。完整曲线出现后，模型比较可能仍在后台运行。导出会等待比较完成或标明未评估。取消或重新运行会丢弃旧任务的迟到结果。
 
 窗口显示后，应用在后台加载计算模块并初始化绘图字体。用户可直接运行，无需等待后台初始化完成。首次绘图仍可能耗时更长。预览、完整图表与可导出时刻分别计时，参见[原计时记录](V2_POSTHOC.md)和[后续测试](V2_FOLLOWUP.md)。
 
@@ -48,8 +49,8 @@ macOS 优先使用苹方，Windows 优先使用微软雅黑，缺少时回退系
 常规宽度下，参数、组件树与质量分项并排显示。
 
 ```text
-公司Logo                                  新建 / 打开 / 保存
-检查参数 / 落点散布 / 实飞标定 / 模型说明    导出 / 运行
+软件标志                                  新建 / 打开 / 保存
+检查参数 / 落点散布 / 实飞标定 / 模型说明    导出报告 / 运行仿真
 组件树          参数与单位         质量分项
 ──────────────────────────────────────────────
 标尺 + 火箭比例图 + 重心 / 压心
@@ -58,8 +59,8 @@ macOS 优先使用苹方，Windows 优先使用微软雅黑，缺少时回退系
 窗口较窄或字号较大时，输入框会移到标签下方。
 
 ```text
-公司Logo                     文件命令
-分析命令                     导出 / 运行
+软件标志                     文件命令
+分析命令                     导出报告 / 运行仿真
 组件树   参数栏：标签         质量分项
                  输入框
          （可滚动与键盘定位）
@@ -90,6 +91,6 @@ macOS 优先使用苹方，Windows 优先使用微软雅黑，缺少时回退系
 
 ## 设计依据与验证
 
-[Apple字体指南](https://developer.apple.com/design/human-interface-guidelines/typography)的“Ensuring legibility”给出 macOS 默认 13 磅、最低 10 磅。“Conveying hierarchy”强调字号变化后仍保留信息层级。[布局指南](https://developer.apple.com/design/human-interface-guidelines/layout)的“Visual hierarchy”和“Adaptability”用于分组、留白、换行和紧凑布局。[辅助功能指南](https://developer.apple.com/design/human-interface-guidelines/accessibility)的“Vision”用于文字缩放与对比度。[写作指南](https://developer.apple.com/design/human-interface-guidelines/writing)的“Best practices”用于中文操作名称与字段说明。以上原则按 ttk 能力应用。
+[Apple 字体指南](https://developer.apple.com/design/human-interface-guidelines/typography)的“Ensuring legibility”给出 macOS 默认 13 磅、最低 10 磅。“Conveying hierarchy”强调字号变化后仍保留信息层级。[布局指南](https://developer.apple.com/design/human-interface-guidelines/layout)的“Visual hierarchy”和“Adaptability”用于分组、留白、换行和紧凑布局。[辅助功能指南](https://developer.apple.com/design/human-interface-guidelines/accessibility)的“Vision”用于文字缩放与对比度。[写作指南](https://developer.apple.com/design/human-interface-guidelines/writing)的“Best practices”用于中文操作名称与字段说明。以上原则按 ttk 能力应用。
 
 回归包含中文列/单位导入、后台标定、应用和重新打开、结果图渲染，以及 1000×650 窗口下 200% 内容字号时最后一个气动字段和运行按钮可达的交互流程。另以深色主题运行相同放大流程。颜色对比度从实际十六进制色值计算。

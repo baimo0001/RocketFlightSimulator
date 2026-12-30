@@ -1,6 +1,6 @@
 # 命令行复算与批量导出
 
-[4.0.0 扩展工程和配对比较命令](releases/v4.0.0.md#命令行复现)
+[4.1.0 飞控日志](#六自由度飞控日志) · [多级飞行和配对比较](#六自由度多级工程) · [4.0.0 复算记录](releases/v4.0.0.md#命令行复现)
 
 [文档首页](README.md) · [配置 Python 3.12](INSTALL.md#从源码运行) · [图形界面](USAGE.md) · [开发工具](../tools/README.md)
 
@@ -10,8 +10,8 @@
 
 1. 先按[源码安装步骤](INSTALL.md#从源码运行)准备环境。只想点按钮操作时，直接使用[桌面教程](USAGE.md)。
 2. 在终端输入 `python app.py --help`。看到包含 `--project` 和 `--export` 的参数列表，说明目录和解释器已经选对。若提示找不到 `app.py`，先回到包含这个文件的文件夹。
-3. 复制下一节第一行命令，按回车。`--demo` 选内置演示，`--preset fast` 选快速档，`--run` 执行一次仿真，`--export` 后面写报告目录。
-4. 打开 `outputs/demo-fast/report.html`，将最高高度和落地时间与表格核对。第二次运行前换一个输出目录名，例如 `outputs/demo-fast-02`。
+3. 复制[两种演示输入](#两种演示输入)中的第一行命令，按回车。`--demo` 选内置演示，`--preset fast` 选快速档，`--run` 执行一次仿真，`--export` 后面写报告目录。
+4. 打开 `outputs/demo-fast/report.html`，将最高高度和落地时间与[演示输入表](#两种演示输入)核对。第二次运行前换一个输出目录名，例如 `outputs/demo-fast-02`。
 
 ## 六自由度飞控日志
 
@@ -19,7 +19,7 @@
 python app.py --project examples/飞控核对/六自由度单级.json --run --flight-log examples/飞控核对/合成飞控.csv --export outputs/imu-demo
 ```
 
-飞控核对导出需要新目录或空目录，避免覆盖原始日志或混入旧图。上例为合成记录。打开 `outputs/imu-demo/report.html` 核对起飞对时、峰高和角速度。去掉 `--export` 和输出目录可只打印摘要。输入须为带时标的机体系测量记录，详见[飞控 CSV](FLIGHT_LOG.md)。标准 B 档六自由度在编译扩展可用时自动加速。运行结果各段的 `calc_path` 显示 `compiled` 或 `python`。
+飞控核对导出需要新目录或空目录，避免覆盖原始日志或混入旧图。上例使用合成记录。打开 `outputs/imu-demo/report.html` 核对起飞对时、峰高和角速度。去掉 `--export` 和输出目录可只打印摘要。输入须为带时标的机体系测量记录，详见[飞控 CSV](FLIGHT_LOG.md)。标准 B 档六自由度在编译扩展可用时自动加速。运行结果各段的 `calc_path` 显示 `compiled` 或 `python`。
 
 ## 两种演示输入
 
