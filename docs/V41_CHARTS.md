@@ -14,6 +14,8 @@
 
 对每次编辑用整图完成时刻减主结果时刻，再计算该区间 P95。各列分位数不能相加。Intel 旧记录里单是主结果就超过 1 s，仍需在目标机分别核查计算、并行负载和绘图耗时。
 
+在 Intel Mac 的原生任务中，除上述门槛外另跑一轮带计时标记的并发试验，保存为 `load-profile.json`。它把排队、主仿真的墙钟时间及进程 CPU 时间、结果传输分开，以辨认并行计算的影响。常规 `load.json` 与包内 `chart.json` 各自按原条件判定。诊断轮不可替代任一份验收记录。
+
 ## 哪些操作变快了
 
 按[既有消融方法](plans/2026-12-02-ui-paint-latency.md)固定工程、求解器、线程设置和采样步长，只替换曲线更新及预载逻辑。普通结果页原来会销毁 Tk 控件、两套 Matplotlib 图形和工具栏。现在只在主飞行图可见、空闲且事件标记数相同时复用它们。Tk 更新本地导航数据，绘图线程更新独立的 Agg 图形。完整曲线仍使用全部样本。
@@ -65,6 +67,7 @@ python -m tools.ci_tests --gui-only
 python -m tools.benchmark_chart_phases measurements/phases.json --project tests/fixtures/v16/project.json --count 20 --speed 3
 python -m tools.v2_load_timing measurements/load.json
 python -m tools.ci.chart_gate measurements/load.json
+python -m tools.v2_load_timing measurements/load-profile.json --profile
 python -m tools.v2_package_check release measurements/package
 ```
 

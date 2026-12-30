@@ -109,6 +109,9 @@ jobs:
 
       - name: Measure chart latency under a parallel flight workload
         run: python -m tools.v2_load_timing validation/generated-rules/load.json
+      - name: Profile Intel Mac under matching load separately from the timing gate
+        if: matrix.platform == 'macOS-x86_64'
+        run: python -m tools.v2_load_timing validation/generated-rules/load-profile.json --profile
       - name: Break down model and drawing latency on the same fixture
         run: python -m tools.benchmark_chart_phases validation/generated-rules/phases.json --count 20 --speed 3 --project tests/fixtures/v16/project.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -117,6 +120,7 @@ jobs:
           name: load-${{ matrix.platform }}
           path: |
             validation/generated-rules/load.json
+            validation/generated-rules/load-profile.json
             validation/generated-rules/phases.json
           if-no-files-found: error
       - name: Enforce full-chart P95 after preserving the raw timings
