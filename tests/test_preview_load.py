@@ -82,3 +82,65 @@ def test_cancel_wakes_paused_spawn_workers():
     ids = [row["index"] for row in result["trials"]]
     assert ids == sorted(set(ids))
     assert all(row["status"] == "landed" for row in result["trials"])
+
+
+def flight_poll():
+    import queue
+    from concurrent.futures import Future
+    from rocket.gui import App
+
+    app = App.__new__(App)
+    app.cancel = threading.Event()
+    app.result_signal = None
+    app.workers = Mock()
+    app.messages = queue.SimpleQueue()
+    preview, primary = Future(), Future()
+    app._watch_flight(preview, primary)
+    return app, preview, primary
+
+
+def test_two_arrivals_between_tk_polls_preserve_preview_order():
+    app, preview, primary = flight_poll()
+    app._poll_flight()
+    assert app.messages.empty()
+    preview.set_result([(0., 0.)])
+    primary.set_result("full")
+    app._poll_flight()
+    assert app.messages.get_nowait() == ("curve_preview", [(0., 0.)])
+    app._poll_flight()
+    assert app.messages.get_nowait() == ("result", "full")
+    assert app.flight_future is app.curve_future is None
+
+
+def test_primary_first_drops_the_later_preview():
+    app, preview, primary = flight_poll()
+    primary.set_result("full")
+    preview.set_result([(0., 0.)])
+    app._poll_flight()
+    assert app.messages.get_nowait() == ("result", "full")
+    app._poll_flight()
+    assert app.messages.empty()
+
+
+def test_cancelled_futures_cannot_signal_a_new_edit():
+    from concurrent.futures import Future
+
+    app, old_preview, old_primary = flight_poll()
+    assert old_primary.set_running_or_notify_cancel()
+    app.cancel.set()
+    app._poll_flight()
+    app.workers.cancel.assert_called_once()
+    assert app.messages.get_nowait()[0] == "error"
+    app.cancel.clear()
+    preview, primary = Future(), Future()
+    app._watch_flight(preview, primary)
+    old_preview.set_result([(1., 1.)])
+    old_primary.set_result("old")
+    app._poll_flight()
+    assert app.messages.empty()
+    preview.set_exception(ValueError("No preview"))
+    primary.set_result("current")
+    app._poll_flight()
+    app._poll_flight()
+    assert app.messages.get_nowait() == ("result", "current")
+    assert app.messages.empty()

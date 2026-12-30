@@ -1550,16 +1550,27 @@ class App:
                 messages.put(('error',str(e)))
         if self.workers is not None:
             try:
-                self.curve_future, self.flight_future = self.workers.curves(p)
-                if self.result_signal is not None:
-                    self.result_signal.watch(self.curve_future, self.flight_future)
+                self._watch_flight(*self.workers.curves(p))
             except Exception:
                 log.exception('Could not submit desktop jobs, using the local worker')
+                self.curve_future = self.flight_future = None
                 self.workers.close()
                 self.workers = None
         if self.workers is None:
             threading.Thread(target=work,daemon=True).start()
         self._queue_poll()
+
+    def _watch_flight(self, preview, primary):
+        # Both futures can finish between two Tk polls. Record arrival order on
+        # the pool thread without touching Tk or retaining the window there.
+        # A late completion after cancellation only reaches the old queue.
+        arrivals = queue.SimpleQueue()
+        preview.add_done_callback(lambda _: arrivals.put('preview'))
+        primary.add_done_callback(lambda _: arrivals.put('primary'))
+        self._flight_arrivals = arrivals
+        self.curve_future, self.flight_future = preview, primary
+        if self.result_signal is not None:
+            self.result_signal.watch(preview, primary)
 
     def _results_available(self):
         if not self.closed and self.busy and self.poll_id is not None:
@@ -1575,7 +1586,11 @@ class App:
             self.curve_future = self.flight_future = None
             self.messages.put(('error','计算已取消'))
             return
-        if self.flight_future.done():
+        try:
+            arrived = self._flight_arrivals.get_nowait()
+        except queue.Empty:
+            return
+        if arrived == 'primary':
             self.curve_future = None
             completed,self.flight_future = self.flight_future,None
             try:
@@ -1584,7 +1599,7 @@ class App:
                 self.messages.put(('error',str(error)))
             else:
                 self.messages.put(('result',payload))
-        elif self.curve_future is not None and self.curve_future.done():
+        else:
             completed,self.curve_future = self.curve_future,None
             try:
                 points = completed.result()
@@ -1595,7 +1610,8 @@ class App:
 
     def _queue_poll(self):
         if not self.closed and self.poll_id is None:
-            self.poll_id = self.root.after(2 if self.busy else 16, self._poll)
+            ready = self.flight_future is not None and not self._flight_arrivals.empty()
+            self.poll_id = self.root.after(0 if ready else 2 if self.busy else 16, self._poll)
 
     def _poll(self):
         self.poll_id = None
