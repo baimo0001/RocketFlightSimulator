@@ -1,6 +1,6 @@
-# RocketFlightSimulator 4.1.0.dev1 使用手册
+# RocketFlightSimulator 4.1.0 使用手册
 
-[下载稳定版 4.0.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.0.0) · [安装与自检](INSTALL.md) · [入门教程](USAGE.md) · [界面速查](UI.md) · [命令行](CLI.md) · [开发版说明](releases/v4.1.0.dev1.md) · [飞控日志](FLIGHT_LOG.md)
+[下载正式版 4.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0) · [安装与自检](INSTALL.md) · [入门教程](USAGE.md) · [界面速查](UI.md) · [命令行](CLI.md) · [版本说明](releases/v4.1.0.md) · [飞控日志](FLIGHT_LOG.md)
 
 ## 第一次使用
 
@@ -58,7 +58,7 @@
 
 - **如何读图？**　[界面、预览与字号](UI.md) · [报告文件对照](USAGE.md#从报告找数据) · [落点坐标、椭圆和概率](MONTE_CARLO.md#坐标椭圆和概率)
 - **模型怎么算？**　[假设和单位](MODELS.md) · [三维姿态、风和事件](THREE_DIMENSIONAL_FLIGHT.md) · [外部模型接口](ARCHITECTURE.md)
-- **实飞差距有多大？**　[公开记录复算](V31_VALIDATION.md#公开飞行复算) · [NDRT 原始信号](NDRT_RECOVERY.md) → [展开过程](NDRT_OPENING.md) → [高度计响应与留出段](NDRT_RESPONSE.md)
+- **实飞差距有多大？**　[4.1 飞行对照及局限](releases/v4.1.0.md) · [早期公开记录](V31_VALIDATION.md#公开飞行复算) · [NDRT 原始信号](NDRT_RECOVERY.md) → [展开过程](NDRT_OPENING.md) → [高度计响应与留出段](NDRT_RESPONSE.md)
 - **如何区分证据？**　[研究资料索引](RESEARCH.md) · [验证方法与基准](VALIDATION.md) · [3.1.0 放行标准](V31_RELEASE_CRITERIA.md) · [验收结果](V31_VALIDATION.md)
 - **如何参与验证？**　[独立实飞预注册草案](FLIGHT_PREREGISTRATION.md) · [台架与实飞登记](../examples/flight_registry/README.md) · [开发指南](DEVELOPMENT.md) · [研究工具](../tools/README.md)
 
