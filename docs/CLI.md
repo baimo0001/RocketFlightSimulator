@@ -13,6 +13,14 @@
 3. 复制下一节第一行命令，按回车。`--demo` 选内置演示，`--preset fast` 选快速档，`--run` 执行一次仿真，`--export` 后面写报告目录。
 4. 打开 `outputs/demo-fast/report.html`，将最高高度和落地时间与表格核对。第二次运行前换一个输出目录名，例如 `outputs/demo-fast-02`。
 
+## 六自由度飞控日志
+
+```sh
+python app.py --project examples/飞控核对/六自由度单级.json --run --flight-log examples/飞控核对/合成飞控.csv --export outputs/imu-demo
+```
+
+这组数据为合成示例。打开 `outputs/imu-demo/report.html` 核对起飞对时、峰高和角速度。去掉 `--export` 和输出目录可只打印摘要。输入须为带时标的机体系测量记录，详见[飞控 CSV](FLIGHT_LOG.md)。标准 B 档六自由度在编译扩展可用时自动加速。运行结果各段的 `calc_path` 显示 `compiled` 或 `python`。
+
 ## 两种演示输入
 
 ```sh

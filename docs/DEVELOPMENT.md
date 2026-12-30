@@ -72,7 +72,7 @@ Tk 会平铺图片样式的中心区域。制作背景时需按目标尺寸和�
 
 ## 本地快速检查
 
-Windows 和两个 macOS 架构均使用 Python 3.12。以下命令从仓库根目录运行，先激活相应虚拟环境。构建扩展需要对应平台的 C 编译器。缺少扩展时普通仿真沿用 Python 路径。
+Windows 和两个 macOS 架构均使用 Python 3.12。以下命令从仓库根目录运行，先激活相应虚拟环境。构建扩展需要对应平台的 C 编译器。缺少扩展时普通仿真沿用 Python 路径。构建会同时生成 `_point` 和 `_rigid`。设置环境变量 `NEBULA_PURE_PYTHON=1` 可强制使用 Python 参照。更改 pyx 或 pxi 后重新编译。随机导数核对、逐字节回归和交错计时见[六自由度验收](../validation/development/v41/native/README.md)，实飞对照见[预登记方案](../validation/development/v41/protocol.md)。`check_rigid` 的输出路径应为新文件。
 
 ```sh
 python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0 ruff==0.14.10
@@ -80,6 +80,7 @@ python -m tools.ci.lint
 ruff check --select C901 --config 'lint.mccabe.max-complexity=30' rocket/kernel.py rocket/project.py rocket/ork_import.py rocket/dynamics.py
 python -m tools.ci.source_baseline
 python tools/build_native.py build_ext --inplace
+python -m tools.check_rigid validation/rigid-parity.json
 python -m tools.research.review_platforms
 python -m tools.research.review_tables
 python -m tools.research.gust_review

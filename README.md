@@ -32,7 +32,15 @@ RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项�
 
 **接下来只改一个数。** 把风速从 0 改为 3 m/s，风向保留北风。落地点会移到发射点的哪一边？[跟着教程复算并读出坐标](docs/USAGE.md#练习二-只改一项风速)。
 
-## 4.0.0 六自由度与多级动力
+## 4.1.0.dev1 试用
+
+打开 **文件 → 仿真示例 → 六自由度飞控核对（合成）**，运行后选 **仿真 → 飞控日志核对…**。使用随包 CSV 导出报告，可以检查角速度和比力曲线。自己的日志需先按[飞控数据格式](docs/FLIGHT_LOG.md)确认单位和机体轴方向。
+
+- 六自由度主段与分离体的高度统一从点火时整箭重心算起。读旧数据前请看[高度换算](docs/releases/v4.1.0.md)。
+- 标准 B 档六自由度可用原生加速。结果的 `calc_path` 标记实际计算路径。模型和输入不适用时会回退 Python。
+- [开发版实测与限制](docs/releases/v4.1.0.dev1.md)包括同机耗时、实飞误差和跨软件对照未通过的项目。六自由度、地形和多级动力继续标为实验性。
+
+## 六自由度与多级动力
 
 打开 **文件 → 仿真示例**，选下表中的项目，运行后点 **三维回放**。六自由度模型会同时计算箭体的位置和姿态。分离后，点击不同部件的图例就能追踪它们各自的运动。
 
@@ -58,7 +66,7 @@ RocketFlightSimulator 是一款离线模型火箭仿真软件。打开内置项�
 | 读懂结果和提示 | [模型与适用条件](docs/MODELS.md) · [三维飞行与回收](docs/THREE_DIMENSIONAL_FLIGHT.md) · [参数检查和风速扫描](docs/VALIDITY.md) |
 | 用首飞气压和加速度标定 | [操作说明与 CSV 格式](docs/SEPARATION.md#导入最高点开伞的首飞记录) |
 | 用高度记录标定阻力 | [完整合成示例](examples/end_to_end/README.md) · [标定与留一验证](docs/CALIBRATION.md) |
-| 核对实飞记录 | [匿名数据卡](docs/FLIGHT_CARD.md) · [GPS 落点核对](examples/gps_validation/README.md) · [NDRT 双伞复算](docs/NDRT_RECOVERY.md) |
+| 核对实飞记录 | [飞控 CSV](docs/FLIGHT_LOG.md) · [匿名数据卡](docs/FLIGHT_CARD.md) · [GPS 落点核对](examples/gps_validation/README.md) · [NDRT 双伞复算](docs/NDRT_RECOVERY.md) |
 | 复核或参与开发 | [验证资料索引](docs/RESEARCH.md) · [开发指南](docs/DEVELOPMENT.md) · [架构](docs/ARCHITECTURE.md) · [更新记录](CHANGELOG.md) · [历次版本](docs/releases/README.md) |
 
 ## 如何理解精度
