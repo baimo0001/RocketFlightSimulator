@@ -1,5 +1,11 @@
 {
-  "application_commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+  "flight_log_repeats": {
+    "arm64_core": 32,
+    "arm64_pure": 32,
+    "arm64_pure_313": 32,
+    "translated_x86_64": 32
+  },
+  "application_commit": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
   "local_only": true,
   "environment": {
     "arch": "arm64",
@@ -13,7 +19,7 @@
     "system": "Darwin",
     "system_version": "27.3.0"
   },
-  "core": 819,
+  "core": 825,
   "subtests": 176,
   "gui": 76,
   "gui_total": 78,
@@ -91,8 +97,8 @@
   ],
   "arm64_desktop": {
     "smoke_passed": true,
-    "packaged_checks_sha256": "3854c93fbe39f7338f553a9e2b1f3e27c454371adbdb3036a572d98b86ae10a7",
+    "packaged_checks_sha256": "b369e3c0194c7136fe044cfdd4d9da2620fbaf1d131c49fa11030e28417c0f74",
     "identical_runs": 2,
-    "zip_sha256": "8d515263bc9522a19c0d383995bf7fc2ca379a4bd63fb637b355ca4370c65a4f"
+    "zip_sha256": "9b29ede75d239bde1b011cbcb3d0bc831945b998d2a2320a1d669365cb2741b5"
   }
 }
