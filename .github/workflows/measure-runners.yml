@@ -1,0 +1,135 @@
+name: Measure native UI (diagnostic only)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['measure-v41-ui-*']
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  VECLIB_MAXIMUM_THREADS: '1'
+  OMP_NUM_THREADS: '1'
+  PYTHONIOENCODING: 'utf-8'
+
+jobs:
+  measure:
+    name: Measure ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macOS-x86_64, os: macos-15-intel, python-arch: x64 }
+          - { platform: Windows-x64, os: windows-2025, python-arch: x64 }
+          - { platform: macOS-arm64, os: macos-26, python-arch: arm64 }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.python-arch }}
+      - name: Install the release dependencies
+        run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
+      - name: Build the native extensions
+        id: native
+        run: python tools/build_native.py build_ext --inplace
+      - name: Measure the unprofiled source under the release workload
+        run: python -m tools.v2_load_timing diagnostics/load.json
+      - name: Package the Windows application
+        if: ${{ !cancelled() && steps.native.outcome == 'success' && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          ./build.ps1 -Python (Get-Command python).Source
+          $version = python -c 'from rocket import __version__; print(__version__)'
+          New-Item -ItemType Directory -Path release -Force | Out-Null
+          $archive = "release/RocketFlightSimulator-Windows-v$version.zip"
+          Compress-Archive -LiteralPath 'dist/RocketFlightSimulator' -DestinationPath $archive
+      - name: Package the Mac application
+        if: ${{ !cancelled() && steps.native.outcome == 'success' && runner.os == 'macOS' }}
+        shell: bash
+        run: PYTHON="$(command -v python)" bash build_macos.sh
+      - name: Measure the unpacked application on this same runner
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, subprocess, sys, tempfile, zipfile
+          from pathlib import Path
+          from tools.ci.chart_gate import FIXTURE
+          out = Path('diagnostics').resolve()
+          out.mkdir(exist_ok=True)
+          archive, = Path('release').glob('*.zip')
+          with tempfile.TemporaryDirectory() as temp:
+              root = Path(temp)
+              if sys.platform == 'darwin':
+                  subprocess.run(['ditto', '-x', '-k', archive, root], check=True)
+                  binary = root / 'RocketFlightSimulator.app/Contents/MacOS/RocketFlightSimulator'
+              elif sys.platform == 'win32':
+                  with zipfile.ZipFile(archive) as z:
+                      z.extractall(root)
+                  binary = root / 'RocketFlightSimulator/RocketFlightSimulator.exe'
+              else:
+                  raise RuntimeError('Native desktop OS required')
+              def digest(file):
+                  with file.open('rb') as f:
+                      return hashlib.file_digest(f, 'sha256').hexdigest()
+              target = out / 'chart.json'
+              subprocess.run([binary, '--chart-check', target, '--project', FIXTURE], check=True, timeout=540)
+              info = dict(diagnostic_only=True, commit=os.environ['GITHUB_SHA'],
+                          run=os.environ['GITHUB_RUN_ID'], attempt=os.environ['GITHUB_RUN_ATTEMPT'],
+                          archive=archive.name, zip_sha256=digest(archive),
+                          executable_sha256=digest(binary), chart_sha256=digest(target))
+              (out / 'identity.json').write_text(json.dumps(info, indent=2)+'\n', encoding='utf-8')
+          PY
+      - name: Repeat the failing port dialog test in three fresh interpreters
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        shell: bash
+        env:
+          PYTHONFAULTHANDLER: '1'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess, sys
+          out = Path('diagnostics')
+          out.mkdir(exist_ok=True)
+          test = 'test_port_ui.PortWindowTests.test_no_trigger_can_still_apply_fit_and_source_changes_block_reuse'
+          bad = []
+          for n in range(1, 4):
+              log = out / f'port-cold-{n}.txt'
+              with log.open('wb') as f:
+                  try:
+                      proc = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests',
+                                             '-p', 'test_port_ui.py', '-k', test, '-v'],
+                                            stdout=f, stderr=subprocess.STDOUT, timeout=45)
+                      code = proc.returncode
+                  except subprocess.TimeoutExpired:
+                      f.write(b'\nTimed out at 45 seconds\n')
+                      code = 124
+              record = log.read_text(encoding='utf-8', errors='replace')
+              print(n, record, flush=True)
+              if code or 'Ran 1 test in ' not in record or 'skipped' in record:
+                  bad.append(n)
+          if bad:
+              raise RuntimeError(f'Cold port dialog failures: {bad}')
+          PY
+      - name: Verify numerical agreement with SciPy and the original sampler
+        run: python -m pytest -q tests/test_capped_rk45.py
+      - name: Preserve timings and debug logs only
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ui-diagnostic-${{ matrix.platform }}-${{ github.run_attempt }}
+          path: diagnostics/
+          if-no-files-found: error
+      - name: Apply the unchanged source chart threshold
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        run: python -m tools.ci.chart_gate diagnostics/load.json
+      - name: Apply the unchanged application chart threshold
+        if: ${{ !cancelled() && steps.native.outcome == 'success' }}
+        run: python -m tools.ci.chart_gate diagnostics/chart.json --packaged
