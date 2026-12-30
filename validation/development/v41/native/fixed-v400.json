@@ -1,0 +1,138 @@
+{
+  "archive": {
+    "report_sha256": "fcf3d8bd7b970c8ebd110a19c007fbc755bd0c0268e4eb6f1e4e77eb58cc27b4",
+    "commit": "d3ebb44b4adc91dd682defc6c6226b2828dd8bc7",
+    "run": "52227077960",
+    "arm64_fixed_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+    "arm64_reference_sha256": "fc1222f6b0e071bef183aabf2f5ff5cee9ee77c654b4c2be0dbf98ddcb1fad50"
+  },
+  "inputs_sha256": "dce97abd51d0cd151540a099f019c244a268aca23b7ee196e08c42551a7ba44c",
+  "runs": [
+    {
+      "runtime": {
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.12.11",
+        "numpy": "1.26.4",
+        "scipy": "1.14.1",
+        "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+        "run": null
+      },
+      "results": {
+        "fixed": {
+          "rows_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+          "equal_to_v400": 14000,
+          "against_v400": {
+            "n": 14000,
+            "failures": [],
+            "horizontal_mm": {
+              "maximum": 0.0,
+              "worst": 1016999,
+              "p95": 0.0
+            },
+            "apogee_mm": {
+              "maximum": 0.0,
+              "worst": 1016999,
+              "p95": 0.0
+            },
+            "event_ms": {
+              "maximum": 0.0,
+              "worst": 1016999,
+              "p95": 0.0
+            },
+            "landed_mismatches": [],
+            "events_mismatches": [],
+            "flags_mismatches": [],
+            "decisions_mismatches": []
+          }
+        },
+        "fixed_vs_v400_reference": {
+          "n": 14000,
+          "failures": [],
+          "horizontal_mm": {
+            "maximum": 0.044589178630712364,
+            "worst": 1014420,
+            "p95": 0.0036491656989572417
+          },
+          "apogee_mm": {
+            "maximum": 0.005112426094910916,
+            "worst": 1005499,
+            "p95": 0.0001350789887055724
+          },
+          "event_ms": {
+            "maximum": 0.0011031778655024027,
+            "worst": 1005499,
+            "p95": 4.1814485385316334e-05
+          },
+          "landed_mismatches": [],
+          "events_mismatches": [],
+          "flags_mismatches": [],
+          "decisions_mismatches": []
+        }
+      }
+    },
+    {
+      "runtime": {
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.13.18",
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+        "run": null
+      },
+      "results": {
+        "fixed": {
+          "rows_sha256": "ad7890d7905b17efc65939f6d573f37fa9849d497ac1e37cdf2562a2623856a2",
+          "equal_to_v400": 9711,
+          "against_v400": {
+            "n": 14000,
+            "failures": [],
+            "horizontal_mm": {
+              "maximum": 1.879489629728305e-09,
+              "worst": 1010994,
+              "p95": 3.12994848089909e-10
+            },
+            "apogee_mm": {
+              "maximum": 1.0231815394945443e-09,
+              "worst": 1004459,
+              "p95": 2.5579538487363607e-10
+            },
+            "event_ms": {
+              "maximum": 2.5579538487363607e-10,
+              "worst": 1010994,
+              "p95": 5.6843418860808015e-11
+            },
+            "landed_mismatches": [],
+            "events_mismatches": [],
+            "flags_mismatches": [],
+            "decisions_mismatches": []
+          }
+        },
+        "fixed_vs_v400_reference": {
+          "n": 14000,
+          "failures": [],
+          "horizontal_mm": {
+            "maximum": 0.044589178532858584,
+            "worst": 1014420,
+            "p95": 0.003649165726029412
+          },
+          "apogee_mm": {
+            "maximum": 0.005112426094910916,
+            "worst": 1005499,
+            "p95": 0.0001350789887055724
+          },
+          "event_ms": {
+            "maximum": 0.0011031778655024027,
+            "worst": 1005499,
+            "p95": 4.1814485385316334e-05
+          },
+          "landed_mismatches": [],
+          "events_mismatches": [],
+          "flags_mismatches": [],
+          "decisions_mismatches": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "phase": "initial pure Python check",
+  "inputs": [
+    "上升定高侧面开伞.json",
+    "内弹道演示.json",
+    "半椭圆双伞.json",
+    "双段分离回收.json",
+    "惯性辅助与静压修正.json",
+    "抛物线收缩段.json",
+    "教学演示.json",
+    "时间补偿与静压误差.json",
+    "起飞定时顶部开伞.json",
+    "采样滤波与定高反算.json"
+  ],
+  "same_flight": 0,
+  "same_replay": 4,
+  "py312": {
+    "上升定高侧面开伞.json": [
+      {
+        "bytes": 441113,
+        "sha256": "91d20f3c662c9dd1413f2ceca461f9d3179b28dd28b1a5feb858bb8793ceaf0d"
+      },
+      {
+        "bytes": 92363,
+        "sha256": "da1e2220833fad93bb7d90dc60191224e676dba173eb49554f0ada2b8d6ec1c9"
+      }
+    ],
+    "内弹道演示.json": [
+      {
+        "bytes": 2126194,
+        "sha256": "16b1bb5d869e4fbfdc8022cade90e7a38adb3e0af45578015b127cfc10609bc4"
+      },
+      {
+        "bytes": 197024,
+        "sha256": "487657852023d5d7fba18b1bdfad7d7975cbecf84d841683d0460d875d5a7bb0"
+      }
+    ],
+    "半椭圆双伞.json": [
+      {
+        "bytes": 1011820,
+        "sha256": "41050211e1bc925ed8f6802c5c28aa8f6fb1d35b2d85703de68c618c7ee95216"
+      },
+      {
+        "bytes": 86769,
+        "sha256": "6d4895482fbd6b29188ff03b3619943e9b39900c868a164e7ae698bcd53ffcbf"
+      }
+    ],
+    "双段分离回收.json": [
+      {
+        "bytes": 369205,
+        "sha256": "e747d8bf69b8a2d83d11b68977839068b08ece7b6f3111d233e3b7ba38a80838"
+      },
+      {
+        "bytes": 56072,
+        "sha256": "dbf0358a3d144eea328e14a6d0389b4680e2ffc3012a8bda5222a35dbec20e2e"
+      }
+    ],
+    "惯性辅助与静压修正.json": [
+      {
+        "bytes": 535665,
+        "sha256": "9726256cd4d02375ffc5804a1f81b371a588b1fc2451f32ff73649e23623d803"
+      },
+      {
+        "bytes": 92791,
+        "sha256": "ba30630c1f80ec54090dcf24c01314a4c3c9b8cd56641c463a06331a513b0ed2"
+      }
+    ],
+    "抛物线收缩段.json": [
+      {
+        "bytes": 1432540,
+        "sha256": "3f8d07a689bad02350a16d4fd42c2a8f4dc83855322dbbdd82ec4b9ebeca3bdc"
+      },
+      {
+        "bytes": 119590,
+        "sha256": "f3384447fd4bf4d204d0334983ccd562d17990dd7b32d142730b770a6657254f"
+      }
+    ],
+    "教学演示.json": [
+      {
+        "bytes": 1214343,
+        "sha256": "ff832a6649c314161427fc556b6d9dc45d2bb1c3f7a56b525d237c02fb010a97"
+      },
+      {
+        "bytes": 112877,
+        "sha256": "2600451bb60cbf0cf4936a58e4dcba22e718b3d8c5a9bc3d0799753853e8b33d"
+      }
+    ],
+    "时间补偿与静压误差.json": [
+      {
+        "bytes": 487343,
+        "sha256": "4339dbb2dba68a226b36f6a11731e1a66021a387de79a765f2966ce8d097a5e9"
+      },
+      {
+        "bytes": 92808,
+        "sha256": "ac7a1841190fb4ed3d214ecae8e6906108171a911311990ab796084a6bf3ad3d"
+      }
+    ],
+    "起飞定时顶部开伞.json": [
+      {
+        "bytes": 254627,
+        "sha256": "8d653a642fdd796a9d393cfd2fdd6454fef44ae9a3aa774f6e7138fd12b76843"
+      },
+      {
+        "bytes": 25969,
+        "sha256": "784dd613a2cce86cd91c6dfb5f0604d48ae23c1323674819bb94fcaed49ef190"
+      }
+    ],
+    "采样滤波与定高反算.json": [
+      {
+        "bytes": 485868,
+        "sha256": "fe7d7518c2e5df27fe6416df67a81afd61ae15f5b8d09825b82da71e5d7a5c83"
+      },
+      {
+        "bytes": 92808,
+        "sha256": "ac7a1841190fb4ed3d214ecae8e6906108171a911311990ab796084a6bf3ad3d"
+      }
+    ]
+  },
+  "py313": {
+    "上升定高侧面开伞.json": [
+      {
+        "bytes": 441106,
+        "sha256": "9f90ad9f91edb402145843c524c5d2feb2ac34caef29308e713ac0ca69cdc90b"
+      },
+      {
+        "bytes": 92364,
+        "sha256": "fe8055588a4189a4c53ceec3f68466fe1074b4ec5c1f0df80d6ca52384a8e9ee"
+      }
+    ],
+    "内弹道演示.json": [
+      {
+        "bytes": 2126209,
+        "sha256": "66dc7dc58560a406433a8a078f05ce86cca392ef502d8283dd27c6ef47dee607"
+      },
+      {
+        "bytes": 197024,
+        "sha256": "487657852023d5d7fba18b1bdfad7d7975cbecf84d841683d0460d875d5a7bb0"
+      }
+    ],
+    "半椭圆双伞.json": [
+      {
+        "bytes": 1010067,
+        "sha256": "4b1278dd81e2e6cfc953d4dcce0515cf48e9486a4abc2c15e1ed261aca47b297"
+      },
+      {
+        "bytes": 86858,
+        "sha256": "9dc045a7c594e98161bffe31856e4899d85eb12b2970b41125cd281220d46e01"
+      }
+    ],
+    "双段分离回收.json": [
+      {
+        "bytes": 369142,
+        "sha256": "cecb1f5ea8334529ba53ddc7bb9dce668d5c329a97a4468d217d03add75ba0d2"
+      },
+      {
+        "bytes": 56073,
+        "sha256": "ff29db74f6ab5dcb42bc18a1af521b9de1f7bba583d1c02bdd46608d3400880a"
+      }
+    ],
+    "惯性辅助与静压修正.json": [
+      {
+        "bytes": 535401,
+        "sha256": "4c30f7c61f610377d7f8ae2601320b473d0c4d008ba9be92f1a12c60b47f4eb5"
+      },
+      {
+        "bytes": 92791,
+        "sha256": "ba30630c1f80ec54090dcf24c01314a4c3c9b8cd56641c463a06331a513b0ed2"
+      }
+    ],
+    "抛物线收缩段.json": [
+      {
+        "bytes": 1432671,
+        "sha256": "b25fbf391bd6c33e42b4055842b5ec7333423ababd598cf14f93791fc37e8e3e"
+      },
+      {
+        "bytes": 119622,
+        "sha256": "21e9c9837045adfe98af40f00dde59903da095a5893799afa4ac20abe25941f2"
+      }
+    ],
+    "教学演示.json": [
+      {
+        "bytes": 1214472,
+        "sha256": "3ca91921ec45f3132eda8f1a4e0310d4ec28f03fc4da451a8897e0bad99f9968"
+      },
+      {
+        "bytes": 112878,
+        "sha256": "8334288ea516dcda6905fff1b378d39f5a2b6f140d42eaba4d1e2a7ea3f46e1e"
+      }
+    ],
+    "时间补偿与静压误差.json": [
+      {
+        "bytes": 487242,
+        "sha256": "8935b07418e081d3929ddf6ec363bf91a8ac5404ef27834528106eaf93006504"
+      },
+      {
+        "bytes": 92808,
+        "sha256": "ac7a1841190fb4ed3d214ecae8e6906108171a911311990ab796084a6bf3ad3d"
+      }
+    ],
+    "起飞定时顶部开伞.json": [
+      {
+        "bytes": 254671,
+        "sha256": "6cb13bf52241870921072fedfc01ba15d63c4b425aac433f9a27cd096be2e932"
+      },
+      {
+        "bytes": 25968,
+        "sha256": "3130d67bd00d90f9815ca16e6be3c2431ed95769fe97e539d9d35d175afbe1d3"
+      }
+    ],
+    "采样滤波与定高反算.json": [
+      {
+        "bytes": 485767,
+        "sha256": "829244dcec1dc9638690375914391954187324ad0b63d6df7052a721546e942b"
+      },
+      {
+        "bytes": 92808,
+        "sha256": "ac7a1841190fb4ed3d214ecae8e6906108171a911311990ab796084a6bf3ad3d"
+      }
+    ]
+  }
+}

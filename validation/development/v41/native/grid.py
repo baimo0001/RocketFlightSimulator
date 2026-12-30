@@ -78,6 +78,8 @@ def check(directory):
     runs = []
     for reference, name in enumerate(("native-14000.json", "reference-14000.json")):
         record = json.loads((directory / name).read_bytes())
+        if record.get("inputs_sha256") != INPUTS:
+            raise ValueError("Frozen project mismatch")
         rows = fg.validate(record, "macOS-arm64", bool(reference), indices=CASES)
         runs.append((record, rows))
     (fixed, native), (adaptive, baseline) = runs
