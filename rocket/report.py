@@ -3,7 +3,7 @@ from functools import cache
 import html
 import json
 from pathlib import Path
-from .project import save_project
+from .project import ProjectError, save_project
 from .recovery_metrics import accel_description, altimeter_samples
 from . import APP_NAME
 
@@ -698,6 +698,8 @@ def export_report(result, directory):
 
     d = Path(directory)
     d.mkdir(parents=True, exist_ok=True)
+    if 'flight_log' in result and any(d.iterdir()):
+        raise ProjectError('为保留原始飞控记录和已有报告，请将飞控核对报告导出到新目录或空目录。')
     save_project(result['project'], d/'project.json')
     (d/'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding='utf-8')
     flight = result['flight']

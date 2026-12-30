@@ -19,7 +19,7 @@
 python app.py --project examples/飞控核对/六自由度单级.json --run --flight-log examples/飞控核对/合成飞控.csv --export outputs/imu-demo
 ```
 
-这组数据为合成示例。打开 `outputs/imu-demo/report.html` 核对起飞对时、峰高和角速度。去掉 `--export` 和输出目录可只打印摘要。输入须为带时标的机体系测量记录，详见[飞控 CSV](FLIGHT_LOG.md)。标准 B 档六自由度在编译扩展可用时自动加速。运行结果各段的 `calc_path` 显示 `compiled` 或 `python`。
+飞控核对导出需要新目录或空目录，避免覆盖原始日志或混入旧图。上例为合成记录。打开 `outputs/imu-demo/report.html` 核对起飞对时、峰高和角速度。去掉 `--export` 和输出目录可只打印摘要。输入须为带时标的机体系测量记录，详见[飞控 CSV](FLIGHT_LOG.md)。标准 B 档六自由度在编译扩展可用时自动加速。运行结果各段的 `calc_path` 显示 `compiled` 或 `python`。
 
 ## 两种演示输入
 

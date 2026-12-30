@@ -10,7 +10,8 @@ from .project import ProjectError
 
 def inspect_csv(path):
     try:
-        raw = Path(path).read_bytes()
+        with Path(path).open("rb") as source:
+            raw = source.read(40_000_001)
         if len(raw) > 40_000_000:
             raise ProjectError('CSV 超过 40 MB，请先截取本次飞行记录')
         try:
@@ -21,7 +22,9 @@ def inspect_csv(path):
             encoding = 'GB18030'
         text = '\n'.join(line for line in text.splitlines() if line.strip() and not line.lstrip().startswith('#'))
         try:
-            dialect = csv.Sniffer().sniff(text[:8192], delimiters=',;\t')
+            # A partial trailing sensor row can make Sniffer miss a tab or semicolon.
+            end = text.rfind('\n', 0, 8193) if len(text) > 8192 else len(text)
+            dialect = csv.Sniffer().sniff(text[:end if end > 0 else 8192], delimiters=',;\t')
         except csv.Error:
             dialect = csv.excel
         reader = csv.DictReader(io.StringIO(text), dialect=dialect)

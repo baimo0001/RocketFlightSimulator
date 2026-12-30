@@ -1921,6 +1921,8 @@ class App:
         if path:
             self.status.set('报告已导出：' + str(path))
             messagebox.showinfo('报告已导出', str(path) + '\n用浏览器打开 report.html，可打印为 PDF。', parent=self.root)
+        elif not self.stale and not self.busy and self.compare_stop is None:
+            self.status.set('报告导出未完成，请核对提示后重试。')
 
     def _close(self):
         if self.closed:

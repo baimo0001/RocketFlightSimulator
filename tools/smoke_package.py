@@ -54,7 +54,15 @@ def check_imu(executable, examples, scratch):
     assert summary['landing_error_m'] is None
     assert 'flight_log.png' in (report / 'report.html').read_text(encoding='utf-8')
     assert all((report / name).stat().st_size > 500 for name in ('flight_log.csv', 'flight_log.png'))
-    print('Six-channel synthetic log, clock alignment, native execution and report passed', flush=True)
+    collision = Path(scratch) / '原始飞控'
+    collision.mkdir()
+    source = collision / 'flight_log.csv'
+    source.write_bytes((demo / '合成飞控.csv').read_bytes())
+    failed = subprocess.run([executable, '--project', demo / '六自由度单级.json', '--run', '--flight-log',
+                             source, '--export', collision], cwd=scratch, timeout=120)
+    assert failed.returncode == 1 and list(collision.iterdir()) == [source]
+    assert source.read_bytes() == (demo / '合成飞控.csv').read_bytes()
+    print('Six-channel log, clock alignment, native export and raw data protection passed', flush=True)
 
 
 def smoke(archive):

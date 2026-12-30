@@ -70,6 +70,14 @@ def read_flight_log(path):
     )
 
 
+def _clock_gaps(t):
+    # Subtracting large absolute timestamps rounds each interval by up to one
+    # clock ULP. Allow for both the measured interval and ten median intervals.
+    dt = np.diff(t)
+    rounding = 12 * np.spacing(float(np.max(np.abs(t))))
+    return dt > 10 * np.median(dt) + rounding
+
+
 def trigger_index(t, axial, name):
     """First run of three consecutive samples over 2g. Ignore isolated spikes."""
     high = axial > 2.0 * G0
@@ -83,8 +91,7 @@ def trigger_index(t, axial, name):
         raise ProjectError(f"{name}起始即超过 2g，缺少起飞前记录，无法确定起飞时刻")
     # Include the last pre-trigger sample. A long gap across the threshold
     # leaves the alignment undefined even when the first three readings are high.
-    dt = np.diff(t)
-    if np.any(dt[i - 1 : i + 2] > 10 * np.median(dt)):
+    if np.any(_clock_gaps(t)[i - 1 : i + 2]):
         raise ProjectError(f"{name}起飞阈值附近有超过中位采样间隔 10 倍的空隙，无法对时")
     return i
 
@@ -112,6 +119,14 @@ def _peak(t, altitude, start, warnings):
     return None, None
 
 
+def _first_separation(events):
+    return min(
+        (e["time_s"] for e in events
+         if e["event"] == "separation" or e["event"].endswith("_separation")),
+        default=math.inf,
+    )
+
+
 def simulation_channels(flight):
     rows = flight.get("samples")
     if not rows or FORCES[2] not in rows[0]:
@@ -124,15 +139,8 @@ def simulation_channels(flight):
     rail = next((e["time_s"] for e in events if e["event"] == "rail_exit"), None)
     if rail is None:
         raise ProjectError("仿真未离轨，无法进行飞控对比")
-    stop = min(
-        (
-            e["time_s"]
-            for e in events
-            if e["event"] in ("apogee", "separation")
-            or e["event"].endswith("_separation")
-        ),
-        default=t[-1],
-    )
+    peak = min((e["time_s"] for e in events if e["event"] == "apogee"), default=t[-1])
+    stop = min(peak, _first_separation(events))
     return data, origin, rail - origin, float(stop - origin)
 
 
@@ -180,7 +188,7 @@ def compare_flight_log(flight, record):
     log_t, sim_t = t - origin, sim["time_s"] - sim_origin
     warnings = []
     height, peak_time = _peak(log_t, data["altitude_m"], start, warnings)
-    if np.max(np.diff(t)) > 10 * np.median(np.diff(t)):
+    if np.any(_clock_gaps(t)):
         warnings.append("日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。")
     if "rail_exit_time_s" in obs:
         exit_t = obs["rail_exit_time_s"] - origin
@@ -197,10 +205,20 @@ def compare_flight_log(flight, record):
     hi = min(stop, float(sim_t[-1]), float(log_t[-1]))
     if peak_time is not None:
         hi = min(hi, peak_time)
-    elif np.any(np.diff(data["altitude_m"][start:]) < 0):
+    elif (data["altitude_m"][-1] <= data["altitude_m"][start]
+          or np.any(np.diff(data["altitude_m"][start:]) < 0)):
         warnings.append("实测上升区间无法确认，角速度与比力误差留空。")
         hi = -1.0
     keep = (log_t >= lo) & (log_t < hi)
+    # At separation the integrator emits the *new* vehicle's sample. Never
+    # interpolate the old body's IMU channels through this discontinuity.
+    separation = _first_separation(flight["events"])
+    if math.isfinite(separation):
+        n = int(np.searchsorted(sim["time_s"], separation, side="left"))
+        last = sim_t[n - 1] if n else -math.inf
+        if np.any(keep & (log_t > last)):
+            warnings.append("分离帧已切换箭体，曲线仅核对至分离前最后一个仿真采样点。")
+            keep &= log_t <= last
     stats = dict(
         log_trigger_s=origin,
         simulation_trigger_s=sim_origin,

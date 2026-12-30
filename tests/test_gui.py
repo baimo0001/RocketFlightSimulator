@@ -59,6 +59,15 @@ class GuiTests(unittest.TestCase):
             self.assertTrue((dest/'flight_log.csv').is_file())
             self.assertTrue((dest/'flight_log.png').is_file())
             notice.assert_called_once()
+            with (patch('rocket.gui.filedialog.askopenfilename', return_value=str(dest/'events.csv')),
+                  patch('rocket.gui.filedialog.askdirectory', return_value=folder),
+                  patch('rocket.gui.messagebox.showerror') as failed):
+                self.app.compare_flight_log()
+                self.wait_for(lambda: self.app.export_future is None, timeout=30)
+                failed.assert_called_once()
+                self.assertIn('导出未完成', self.app.status.get())
+                self.assertTrue(self.app.export_button.instate(['!disabled']))
+                self.assertEqual(list(Path(folder).glob('飞控核对_*')), [dest])
             self.app.load_into_form(default_project())
             self.assertFalse(self.app.log_example)
             self.app.compare_flight_log()

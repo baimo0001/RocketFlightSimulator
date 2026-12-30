@@ -185,3 +185,69 @@ def test_late_gap_does_not_invalidate_an_earlier_trigger():
     t[7:] += 25
     a = np.array([10, 10, 10, 45, 45, 44, 44, 45, 45])
     assert trigger_index(t, a, "实测") == 3
+
+
+def test_cli_never_overwrites_an_input_log_or_project(tmp_path, monkeypatch, capsys):
+    import sys
+    import app
+
+    source = tmp_path / "flight_log.csv"
+    project = tmp_path / "project.json"
+    originals = {source: CSV.read_bytes(), project: (DEMO / "六自由度单级.json").read_bytes()}
+    for path, contents in originals.items():
+        path.write_bytes(contents)
+    monkeypatch.setattr(sys, "argv", ["app.py", "--run", "--project", str(project),
+                                     "--flight-log", str(source), "--export", str(tmp_path)])
+    assert app.main() == 1
+    assert "空目录" in capsys.readouterr().err
+    assert {p: p.read_bytes() for p in tmp_path.iterdir()} == originals
+
+
+def test_separation_frame_can_never_affect_pre_separation_interpolation(result):
+    flight = result["flight"]
+    samples = flight["samples"]
+    separation = next(r["time_s"] for r in samples if r["time_s"] >= 0.8)
+    before = [r for r in samples if r["time_s"] < 0.69]
+    after = [r for r in samples if r["time_s"] >= separation]
+    events = [*flight["events"], dict(event="stage_1_separation", time_s=separation)]
+    record = read_flight_log(CSV)
+
+    def compare(value):
+        right = dict(after[0], specific_force_z_m_s2=value)
+        f = dict(flight, events=events, samples=[*before, right, *after[1:]])
+        return compare_flight_log(f, record)
+
+    log = compare(50.0)
+    assert log["aligned"] == compare(-50.0)["aligned"]
+    assert log["aligned"][-1]["time_s"] <= before[-1]["time_s"] - log["summary"]["simulation_trigger_s"]
+    assert any("分离" in w for w in log["warnings"])
+
+
+def test_constant_altitude_cannot_confirm_an_ascent(result):
+    record = read_flight_log(CSV)
+    record["data"]["altitude_m"][:] = 1.0
+    log = compare_flight_log(result["flight"], record)
+    assert not log["aligned"] and log["summary"]["rmse_axial_m_s2"] is None
+    assert any("上升区间" in w for w in log["warnings"])
+
+
+@pytest.mark.parametrize("offset", [0, 10, 100, 1_700_000_000])
+def test_ten_interval_boundary_is_invariant_to_clock_origin(offset):
+    t = offset + np.array([0, 1, 2, 12, 13, 14, 15, 16, 17, 18]) / 100
+    a = np.array([10, 10, 10, 45, 45, 44, 44, 44, 44, 44])
+    assert trigger_index(t, a, "实测") == 3
+    t[3:] += 0.001
+    with pytest.raises(ProjectError, match="无法对时"):
+        trigger_index(t, a, "实测")
+
+
+@pytest.mark.parametrize("delimiter", [";", "\t"])
+def test_wide_log_never_sniffs_a_truncated_sensor_row(tmp_path, delimiter):
+    path = tmp_path / "wide.csv"
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter=delimiter)
+        writer.writerow([*REQUIRED, *(f"adc_{i}" for i in range(48))])
+        for i in range(15):
+            writer.writerow([i, *([0] * 7), *(["1.2345678901234567"] * 48)])
+    assert path.stat().st_size > 8192
+    assert list(read_flight_log(path)["data"]["time_s"]) == list(range(15))
