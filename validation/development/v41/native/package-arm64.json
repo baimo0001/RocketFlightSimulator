@@ -1,0 +1,29 @@
+{
+  "platform": "macOS-arm64",
+  "host": "Apple M2 (local)",
+  "app_commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+  "check_sha256": "3854c93fbe39f7338f553a9e2b1f3e27c454371adbdb3036a572d98b86ae10a7",
+  "identical_self_checks": 4,
+  "cases_per_check": 100,
+  "zip_sha256": "8d515263bc9522a19c0d383995bf7fc2ca379a4bd63fb637b355ca4370c65a4f",
+  "observations": [
+    {
+      "file": "chart-packaged.json",
+      "p95_chart_s": 0.2902070899006503,
+      "cold_chart_s": 0.8743277920002583,
+      "warm_samples": 20,
+      "translated": false,
+      "chart_sha256": "4212f3c94f5244f280871bfe5ba2f29ec18e3893638843727a989e41ef9adf9f",
+      "bound_in_launch": false
+    },
+    {
+      "file": "chart-repeat.json",
+      "p95_chart_s": 0.3673562604497421,
+      "cold_chart_s": 1.2833492919962737,
+      "warm_samples": 20,
+      "translated": false,
+      "chart_sha256": "d4eeff2470e76be35dfc85558e78439a511b6ce2963bb04cc0c0525f246d5951",
+      "bound_in_launch": true
+    }
+  ]
+}
