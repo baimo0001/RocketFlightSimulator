@@ -96,7 +96,7 @@ def trigger_index(t, axial, name):
     return i
 
 
-def _peak(t, altitude, start, warnings):
+def _peak(t, altitude, start, warnings, gaps=None):
     if start < 3:
         warnings.append("起飞前静止样本不足 3 帧，不计算实测峰高。")
         return None, None
@@ -114,6 +114,15 @@ def _peak(t, altitude, start, warnings):
             and altitude[-1] < filtered[i]
             and filtered[-1] < filtered[i]
         ):
+            # The preceding window and the first lower one after a flat top
+            # establish the rise and fall. Do not join them across missing data.
+            if gaps is None:
+                gaps = _clock_gaps(t)
+            if np.any(gaps):
+                descent = i + 1 + int(np.argmax(filtered[i + 1:] < filtered[i]))
+                if np.any(gaps[start + i - 1 : start + descent + 4]):
+                    warnings.append("峰顶附近有时间空隙，无法确认完整峰顶，峰高与峰时留空。")
+                    return None, None
             return height, float(t[start + i + 2])
     warnings.append("高度没有完整峰顶和下降段，峰高与峰时留空。")
     return None, None
@@ -187,8 +196,9 @@ def compare_flight_log(flight, record):
     origin = float(t[start])
     log_t, sim_t = t - origin, sim["time_s"] - sim_origin
     warnings = []
-    height, peak_time = _peak(log_t, data["altitude_m"], start, warnings)
-    if np.any(_clock_gaps(t)):
+    gaps = _clock_gaps(t)
+    height, peak_time = _peak(log_t, data["altitude_m"], start, warnings, gaps)
+    if np.any(gaps):
         warnings.append("日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。")
     if "rail_exit_time_s" in obs:
         exit_t = obs["rail_exit_time_s"] - origin

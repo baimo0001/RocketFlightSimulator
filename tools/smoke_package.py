@@ -54,6 +54,23 @@ def check_imu(executable, examples, scratch):
     assert summary['landing_error_m'] is None
     assert 'flight_log.png' in (report / 'report.html').read_text(encoding='utf-8')
     assert all((report / name).stat().st_size > 500 for name in ('flight_log.csv', 'flight_log.png'))
+    # Remove four seconds around the peak. Both sides remain in the log.
+    gap = Path(scratch) / '峰顶缺测.csv'
+    partial = Path(scratch) / '无峰顶核对'
+    with (demo / '合成飞控.csv').open(encoding='utf-8-sig', newline='') as src, \
+            gap.open('w', encoding='utf-8', newline='') as dest:
+        reader, writer = csv.reader(src), csv.writer(dest)
+        writer.writerow(next(reader))
+        writer.writerows(row for row in reader if not 5 < float(row[0]) - summary['log_trigger_s'] < 9)
+    subprocess.run([executable, '--project', demo / '六自由度单级.json', '--run', '--flight-log',
+                    gap, '--export', partial], cwd=scratch, check=True, timeout=120)
+    missing = json.loads((partial / 'result.json').read_bytes())['flight_log']
+    assert not missing['aligned'] and missing['summary']['apogee_absolute_pct'] is None
+    assert any('峰顶附近' in warning for warning in missing['warnings'])
+    assert not any((partial / filename).exists() for filename in ('flight_log.csv', 'flight_log.png'))
+    html = (partial / 'report.html').read_text(encoding='utf-8')
+    assert '峰顶附近' in html and '峰高绝对百分误差 —' in html and 'flight_log.png' not in html
+    print('Missing peak suppressed in both the report and the exported data', flush=True)
     collision = Path(scratch) / '原始飞控'
     collision.mkdir()
     source = collision / 'flight_log.csv'

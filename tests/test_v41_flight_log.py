@@ -187,6 +187,49 @@ def test_late_gap_does_not_invalidate_an_earlier_trigger():
     assert trigger_index(t, a, "实测") == 3
 
 
+def test_peak_hidden_in_dropout_is_not_measured(result):
+    record = read_flight_log(CSV)
+    t = record["data"]["time_s"] - 12.02
+    keep = (t <= 5) | (t >= 9)
+    record["data"] = {k: x[keep] for k, x in record["data"].items()}
+    log = compare_flight_log(result["flight"], record)
+    summary = log["summary"]
+    for key in ("measured_apogee_m", "measured_apogee_time_s", "difference_apogee_m",
+                "difference_apogee_time_s", "apogee_absolute_pct", "rmse_axial_m_s2"):
+        assert summary[key] is None
+    assert summary["simulated_apogee_m"] > 0
+    assert summary["difference_rail_exit_speed_m_s"] is not None
+    assert not log["aligned"] and any("峰顶附近" in w for w in log["warnings"])
+
+
+@pytest.mark.parametrize("interval", [(1, 2), (8, 8.5)])
+def test_gap_outside_peak_leaves_the_measured_peak_unchanged(result, interval):
+    record = read_flight_log(CSV)
+    flight = result["flight"]
+    full = compare_flight_log(flight, record)["summary"]
+    t = record["data"]["time_s"] - full["log_trigger_s"]
+    keep = (t <= interval[0]) | (t >= interval[1])
+    record["data"] = {k: x[keep] for k, x in record["data"].items()}
+    log = compare_flight_log(flight, record)
+    for key in ("measured_apogee_m", "measured_apogee_time_s", "apogee_absolute_pct"):
+        assert log["summary"][key] == full[key]
+    assert log["aligned"] and any("未填补" in w for w in log["warnings"])
+
+
+@pytest.mark.parametrize("gap_after", [6, 11, 16])
+def test_peak_confirmation_requires_contiguous_windows_through_plateau(result, gap_after):
+    record = read_flight_log(CSV)
+    altitude = np.array([0.] * 4 + [0, 1, 2, 3, 4] + [5] * 7 + [4, 3, 2, 1, 0])
+    t = np.arange(len(altitude)) * 0.02
+    record["data"] = {key: np.zeros_like(t) for key in REQUIRED}
+    record["data"].update(time_s=t, altitude_m=altitude)
+    record["data"][FORCES[2]][4:8] = 30
+    record["observed"] = {}
+    assert compare_flight_log(result["flight"], record)["summary"]["measured_apogee_m"] == 5
+    t[gap_after + 1:] += 2.0
+    assert compare_flight_log(result["flight"], record)["summary"]["measured_apogee_m"] is None
+
+
 def test_cli_never_overwrites_an_input_log_or_project(tmp_path, monkeypatch, capsys):
     import sys
     import app
