@@ -20,6 +20,8 @@
 
 关闭六自由度后，分别用纯 Python 和编译扩展执行 10 个旧示例。对比同一计算路径的新旧版本，[飞行对象和回放的序列化数据](v400-examples.json)共 40 组，逐字节相同。该结论限于这批输入和依赖版本，不涵盖导出文件的创建时间或其他工程。
 
+[追加 120 个工程](samples.json)覆盖 80 个传统矩阵工况和 40 个关闭六自由度的扩展工况，包含多级、地形和分段回收。需六自由度的提前分离工况不在此组。每个版本分别强制 Python 和允许加速，后者有 83 项主段使用编译核、37 项保留 Python。每种模式有 116 项落地、4 项按输入时限截断，共 96,721 帧主段采样。完整飞行与回放以相同顺序序列化，按相同模式对照两个版本，480 对字节摘要全部相同。
+
 ## M3　计算耗时和数值检查
 
 [交错计时原始样本](paired.json)包含完全相同的项目摘要、轨迹数、采样数和计算路径。每版各预热一次，再交错计时九次，取中位数。包含动力模型构建、积分与完整采样，未计入进程启动、绘图和导出。
@@ -44,6 +46,7 @@
 mkdir run-v41
 python -m validation.development.v41.native.datum "$V400" . > run-v41/datum.json
 python -m tools.compare_v400 "$V400" run-v41/v400-examples.json
+python -m validation.development.v41.native.samples "$V400" . > run-v41/samples.json
 python -m tools.check_rigid run-v41/rigid-states.json
 python -m tools.benchmark_rigid "$V400" run-v41/paired.json --repeats 9
 python -m tools.v4_qualification run-v41/expanded.jsonl --workers 2

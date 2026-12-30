@@ -1,0 +1,33 @@
+{
+  "inputs_sha256": "e1545361800b82b87d384566633757a344d86a6a8dea7cd7aefb3e06f79a975c",
+  "cases": 120,
+  "modes": {
+    "pure_python": {
+      "paths": {
+        "python": 120
+      },
+      "status": {
+        "landed": 116,
+        "truncated": 4
+      },
+      "primary_frames": 96721,
+      "baseline_sha256": "9e4d409a385e95f3dfa3fd43eb976da139f8b5146ff2291714158f37852ea493",
+      "candidate_sha256": "9e4d409a385e95f3dfa3fd43eb976da139f8b5146ff2291714158f37852ea493",
+      "mismatches": {}
+    },
+    "extension_available": {
+      "paths": {
+        "compiled": 83,
+        "python": 37
+      },
+      "status": {
+        "landed": 116,
+        "truncated": 4
+      },
+      "primary_frames": 96721,
+      "baseline_sha256": "33acfa589b9afceb57fdc71d199434dc9264f7d2be99a469e2294b2be0ea1f0c",
+      "candidate_sha256": "33acfa589b9afceb57fdc71d199434dc9264f7d2be99a469e2294b2be0ea1f0c",
+      "mismatches": {}
+    }
+  }
+}
