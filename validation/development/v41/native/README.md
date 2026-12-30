@@ -89,3 +89,7 @@ python -m validation.development.v41.native.archive "$ARTIFACTS" "$DIR312" "$DIR
 Apple M2 在指定后台负载下，预热后连续编辑 20 次。完整图表更新的 P95 为[源码 331 ms](chart-source.json)、[程序包初测 290 ms](chart-packaged.json)和[同一安装包复测 367 ms](chart-repeat.json)，三次均低于 735 ms。两次程序包的首次编辑分别为 874 ms 和 1,283 ms，保留在 cold 字段。两次均执行两轮各 100 例自检，四份原始结果逐字节相同。复测时使用已增加图表摘要绑定的验收工具。首次启动、单次最大值、首次编辑、完整图更新和额外模型比较都应分开解释。见[分段实验](../../../../docs/V41_CHARTS.md)中的原始超限记录和时序定义。
 
 本地临时签名仅检验文件完整性。Rosetta 会报告 x86_64 架构，转译运行仍会被原生计时验收拒绝。Intel Mac 与 Windows 需要在相应的原生机器完成验收。
+
+### Intel Mac 转译诊断
+
+x86_64 版本在 Apple M2 上通过 Rosetta 运行。[20,000 个状态和 6 个工程](rigid-states-rosetta.json)的导数、峰高、水平落点和事件时差与同环境 Python 版一致。程序包的两轮 100 例原始记录一致。[整图计时](chart-rosetta.json)的预热后 P95 为 727 ms，首次编辑约 2.45 s，含额外对照的 P95 为 1.18 s。计时验收因转译标记返回非零。仍需在真实 Intel 环境下验收。
