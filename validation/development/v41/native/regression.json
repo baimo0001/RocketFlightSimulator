@@ -1,0 +1,98 @@
+{
+  "application_commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+  "local_only": true,
+  "environment": {
+    "arch": "arm64",
+    "bits": 64,
+    "implementation": "CPython",
+    "numpy": "1.26.4",
+    "python": "3.12.11",
+    "runner_arch": null,
+    "runner_os": null,
+    "scipy": "1.14.1",
+    "system": "Darwin",
+    "system_version": "27.3.0"
+  },
+  "core": 819,
+  "subtests": 176,
+  "gui": 76,
+  "gui_total": 78,
+  "gui_skipped": {
+    "test_gui.GuiTests.test_repaint_does_not_enable_composited_window_style": "Windows only",
+    "test_gui.ThemeTests.test_notebook_repaint_cost_stays_close_to_native_tk": "Windows native paint regression"
+  },
+  "commands": [
+    "python -m pytest -q -rs tests --ignore=tests/test_gui.py --ignore=tests/test_calibration_gui.py --ignore=tests/test_dispersion_gui.py --ignore=tests/test_port_ui.py --ignore=tests/test_ui_performance.py",
+    "python -m tools.ci_tests --gui-only"
+  ],
+  "notes": [
+    "非界面回归已载入本机历史研究存档，未跳过测试。子测试不另计为独立用例。界面测试每项一个新进程。",
+    "独立进程的绘图依赖仍有 PyparsingDeprecationWarning，未作为错误，也未更改全局设置。",
+    "外部归档检查只表示冻结数据与判定一致。OpenRocket 有 4 项超过阈值。图表为本机测量。",
+    "历史气动缓存复算使用 OpenRocket 23.09 同状态数据，独立于本轮 OpenRocket 24.12 六自由度对照。"
+  ],
+  "historical_rail": {
+    "cases": 200,
+    "states": 150313,
+    "previously_skipped_now_passed": 16,
+    "included_in_core": true
+  },
+  "local_checks": [
+    "lint",
+    "complexity",
+    "materials",
+    "source",
+    "review_platforms",
+    "review_tables",
+    "gust_review",
+    "mesh_review",
+    "fixed_v2_review",
+    "gust_external",
+    "matrix",
+    "external",
+    "v2-invariant"
+  ],
+  "source_files": 51,
+  "ruff": {
+    "historical": 211,
+    "new": 0
+  },
+  "matrix_comparisons": [
+    "基准_顶点开伞: PASS，最大相对差 1.66e-07",
+    "干质量_0.7倍: PASS，最大相对差 1.52e-07",
+    "干质量_1.4倍: PASS，最大相对差 1.86e-07",
+    "阻力系数_0.25: PASS，最大相对差 1.88e-07",
+    "阻力系数_0.9: PASS，最大相对差 1.24e-07",
+    "发射海拔_2500m: PASS，最大相对差 1.68e-07",
+    "发射海拔_10000m: PASS，最大相对差 1.84e-07",
+    "降落伞_0.06m2: PASS，最大相对差 1.66e-07",
+    "降落伞_0.24m2: PASS，最大相对差 1.66e-07",
+    "无降落伞: PASS，最大相对差 1.66e-07",
+    "下降30m开伞: PASS，最大相对差 1.66e-07",
+    "内孔燃烧内弹道: PASS，最大相对差 3.42e-06",
+    "端面燃烧内弹道: PASS，最大相对差 4.94e-06",
+    "零推力尾段: PASS，最大相对差 4.34e-08",
+    "推力不足未起飞: PASS，最大相对差 0",
+    "最大时间截断: PASS，最大相对差 2.34e-09"
+  ],
+  "invariants": {
+    "attempted": 20,
+    "failures": 0,
+    "landed": 19,
+    "truncated": 1
+  },
+  "external_consistency": [
+    "Archive consistent. Frozen comparison passed 27/31.",
+    "7 primary tracks unchanged, 6 diagnostics changed, maximum diagnostic landing drift 11.605 mm.",
+    "Outside limit: OR/single/matched/main max_alpha_deg",
+    "Outside limit: OR/serial/matched/main max_alpha_deg",
+    "Outside limit: OR/serial/matched/main landing_distance_m",
+    "Outside limit: OR/serial/matched/booster max_alpha_deg"
+  ],
+  "arm64_desktop": {
+    "smoke_passed": true,
+    "packaged_checks_sha256": "3854c93fbe39f7338f553a9e2b1f3e27c454371adbdb3036a572d98b86ae10a7",
+    "identical_runs": 2,
+    "zip_sha256": "8d515263bc9522a19c0d383995bf7fc2ca379a4bd63fb637b355ca4370c65a4f"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "revision": "b8fce10",
+  "run_type": "matched-state coefficient recomputation and historical read-only tables, no new trajectory integrations",
+  "openrocket": "23.09",
+  "jar_sha256": "65cc0ab68a536fc33fc02a84c416725523a82745e100356efd9ff890b43bfcd0",
+  "python": "3.12.11",
+  "numpy": "1.26.4",
+  "manifest_sha256": "ef2f6b5bfcede1b8b2a1367e2d523bac410e466db93338b40f9dc3826a4ed7ba",
+  "cases": 200,
+  "states": 150313,
+  "logical_cache_invalidators": [
+    "rocket/dynamics.py",
+    "rocket/motor.py"
+  ],
+  "files": {
+    "all.npz": {
+      "sha256": "eb5b9af8a47f03f9a061e1a6a6a270f044feaa612317e3e2ddcc750ecd56de62",
+      "equal_to_v400_run_56_local_companion": true
+    },
+    "cases.json": {
+      "sha256": "d62266f5fd7b7ea6f9980c6753005a641961be44af4b9d586f1ab5e6d6a8ea50",
+      "equal_to_v400_run_56_local_companion": true
+    }
+  },
+  "tests": {
+    "test_rail_coefficients.py": 7,
+    "test_rail_factorial.py": 7,
+    "test_rail_full_readonly.py": 7,
+    "test_rail_nose.py": 9
+  },
+  "previously_skipped_now_passed": 16
+}
