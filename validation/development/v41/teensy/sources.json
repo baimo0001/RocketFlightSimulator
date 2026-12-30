@@ -1,0 +1,43 @@
+{
+  "files": [
+    {
+      "file": "20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20210205_MiniDX3_G77-10R-L_trimmed.TXT",
+      "sha256": "08d0b217590beb2d64fd29a8fa50d85d5dcafa43f67bff25f421341f56b016b6",
+      "size": 41683058
+    },
+    {
+      "file": "20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/First_Flight_DX3/20210205_MiniDX3_G79-10W-L_trimmed.TXT",
+      "sha256": "755a2bcb926abe760060e6dd73cfa723c0adc497bcac1e48ed161ebe2ad66d09",
+      "size": 41558409
+    },
+    {
+      "file": "ScanTeensyDataLogger.m",
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/MATLABModels/ScanTeensyDataLogger.m",
+      "sha256": "d13efed974c737831fd03ac55f4f0c68b49bfe9056f44dbcfbd45c9472411bea",
+      "size": 27176
+    },
+    {
+      "file": "archive-hmc.md.html",
+      "url": "https://pages.hmc.edu/spjut/AdvRoc/FlightData.md.html",
+      "sha256": "88fc94a508c990a1caa3b8445664c85bf9476a8216a31463da59aa4da031164d",
+      "size": 38610
+    },
+    {
+      "file": "StandardMiniDX3WAvionics.ork",
+      "url": "https://dofprobucket2.s3.us-east-2.amazonaws.com/SimModels/StandardMiniDX3WAvionics.ork",
+      "sha256": "b24bf91e90e7432e97ec1f734b2eb9b4d675e252f8e74903e8bdf927f565102e",
+      "size": 2935
+    }
+  ],
+  "jar_sha256": "b4528835f68717daa705c1e8e82bb43e47c794b3c2690dc8915124ce41610933",
+  "helpers": {
+    "compare.py": "307ae9c83a5ff12cfcc0e3685abff0bb251b4e79faf48a38413d1149cc97f766",
+    "MotorInputs.java": "bea9e7ffffdcdc2536035ccb5642326318bdba33ebae0216f427f67d34df998c"
+  },
+  "motors": {
+    "G77R/L": "5937899bdb55f4ac156710ed742dc719",
+    "G79W/L": "61cabc12bd9a791fa0292c57a1efbeec"
+  }
+}
