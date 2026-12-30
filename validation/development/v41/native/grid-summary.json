@@ -1,0 +1,312 @@
+{
+  "repeated_expansion": {
+    "arm312": {
+      "before": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+      "after": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
+      "changed_numerical_manifest_files": [
+        "rocket/flight_log.py"
+      ],
+      "matching_rows": 1000,
+      "matching_sha256": "30e34d2c62331b856c7cdd426271421517142e92b13c6690a7f364017366d220",
+      "inputs": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c"
+    },
+    "arm313": {
+      "before": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+      "after": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
+      "changed_numerical_manifest_files": [
+        "rocket/flight_log.py"
+      ],
+      "matching_rows": 1000,
+      "matching_sha256": "972cd55046e76ee53989d30a28f865cff59a02019bec7487a7667a000c5c28ce",
+      "inputs": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c"
+    },
+    "x86_64-translated": {
+      "before": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+      "after": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
+      "changed_numerical_manifest_files": [
+        "rocket/flight_log.py"
+      ],
+      "matching_rows": 1000,
+      "matching_sha256": "49252730cbff160b0a5c23a84400031f34c01d760ba39f7bf92ab2b096d4da49",
+      "inputs": "32cdd832f201549da061fd3c0b269bf4fab6c6246d3251dfe9d9dcc2b2a58a8c"
+    }
+  },
+  "interpretation": "两套本机依赖，共用同一份冻结输入。以固定步长和自适应 DOP853 分别运行。按 3.12 生成器逐行校验输入。只比较相同工况，不混用归档或重复累计。",
+  "fixed_and_adaptive": [
+    {
+      "runtime": {
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.12.11",
+        "numpy": "1.26.4",
+        "scipy": "1.14.1",
+        "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+        "run": null
+      },
+      "inputs_sha256": "dce97abd51d0cd151540a099f019c244a268aca23b7ee196e08c42551a7ba44c",
+      "fixed_rows_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+      "reference_rows_sha256": "fc1222f6b0e071bef183aabf2f5ff5cee9ee77c654b4c2be0dbf98ddcb1fad50",
+      "comparison": {
+        "n": 14000,
+        "failures": [],
+        "horizontal_mm": {
+          "maximum": 0.044589178630712364,
+          "worst": 1014420,
+          "p95": 0.0036491656989572417
+        },
+        "apogee_mm": {
+          "maximum": 0.005112426094910916,
+          "worst": 1005499,
+          "p95": 0.0001350789887055724
+        },
+        "event_ms": {
+          "maximum": 0.0011031778655024027,
+          "worst": 1005499,
+          "p95": 4.1814485385316334e-05
+        },
+        "landed_mismatches": [],
+        "events_mismatches": [],
+        "flags_mismatches": [],
+        "decisions_mismatches": []
+      }
+    },
+    {
+      "runtime": {
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.13.18",
+        "numpy": "2.5.4",
+        "scipy": "1.18.1",
+        "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+        "run": null
+      },
+      "inputs_sha256": "dce97abd51d0cd151540a099f019c244a268aca23b7ee196e08c42551a7ba44c",
+      "fixed_rows_sha256": "ad7890d7905b17efc65939f6d573f37fa9849d497ac1e37cdf2562a2623856a2",
+      "reference_rows_sha256": "92ef5f22fffc65ff320fc388141b65d63c148bbcf83f6ad1174e8fcf320cfe39",
+      "comparison": {
+        "n": 14000,
+        "failures": [],
+        "horizontal_mm": {
+          "maximum": 0.036566978101123984,
+          "worst": 1011020,
+          "p95": 0.0034903294110974225
+        },
+        "apogee_mm": {
+          "maximum": 0.0051062436909887765,
+          "worst": 1005499,
+          "p95": 0.00013394240880870687
+        },
+        "event_ms": {
+          "maximum": 0.0011065255023368081,
+          "worst": 1005499,
+          "p95": 4.179260386649729e-05
+        },
+        "landed_mismatches": [],
+        "events_mismatches": [],
+        "flags_mismatches": [],
+        "decisions_mismatches": []
+      }
+    }
+  ],
+  "against_v400": {
+    "archive": {
+      "report_sha256": "fcf3d8bd7b970c8ebd110a19c007fbc755bd0c0268e4eb6f1e4e77eb58cc27b4",
+      "commit": "d3ebb44b4adc91dd682defc6c6226b2828dd8bc7",
+      "run": "52227077960",
+      "arm64_fixed_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+      "arm64_reference_sha256": "fc1222f6b0e071bef183aabf2f5ff5cee9ee77c654b4c2be0dbf98ddcb1fad50"
+    },
+    "inputs_sha256": "dce97abd51d0cd151540a099f019c244a268aca23b7ee196e08c42551a7ba44c",
+    "runs": [
+      {
+        "runtime": {
+          "system": "Darwin",
+          "arch": "arm64",
+          "python": "3.12.11",
+          "numpy": "1.26.4",
+          "scipy": "1.14.1",
+          "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+          "run": null
+        },
+        "results": {
+          "fixed": {
+            "rows_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+            "equal_to_v400": 14000,
+            "against_v400": {
+              "n": 14000,
+              "failures": [],
+              "horizontal_mm": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "apogee_mm": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "event_ms": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "landed_mismatches": [],
+              "events_mismatches": [],
+              "flags_mismatches": [],
+              "decisions_mismatches": []
+            }
+          },
+          "adaptive": {
+            "rows_sha256": "fc1222f6b0e071bef183aabf2f5ff5cee9ee77c654b4c2be0dbf98ddcb1fad50",
+            "equal_to_v400": 14000,
+            "against_v400": {
+              "n": 14000,
+              "failures": [],
+              "horizontal_mm": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "apogee_mm": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "event_ms": {
+                "maximum": 0.0,
+                "worst": 1016999,
+                "p95": 0.0
+              },
+              "landed_mismatches": [],
+              "events_mismatches": [],
+              "flags_mismatches": [],
+              "decisions_mismatches": []
+            }
+          },
+          "fixed_vs_v400_reference": {
+            "n": 14000,
+            "failures": [],
+            "horizontal_mm": {
+              "maximum": 0.044589178630712364,
+              "worst": 1014420,
+              "p95": 0.0036491656989572417
+            },
+            "apogee_mm": {
+              "maximum": 0.005112426094910916,
+              "worst": 1005499,
+              "p95": 0.0001350789887055724
+            },
+            "event_ms": {
+              "maximum": 0.0011031778655024027,
+              "worst": 1005499,
+              "p95": 4.1814485385316334e-05
+            },
+            "landed_mismatches": [],
+            "events_mismatches": [],
+            "flags_mismatches": [],
+            "decisions_mismatches": []
+          }
+        }
+      },
+      {
+        "runtime": {
+          "system": "Darwin",
+          "arch": "arm64",
+          "python": "3.13.18",
+          "numpy": "2.5.4",
+          "scipy": "1.18.1",
+          "commit": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+          "run": null
+        },
+        "results": {
+          "fixed": {
+            "rows_sha256": "ad7890d7905b17efc65939f6d573f37fa9849d497ac1e37cdf2562a2623856a2",
+            "equal_to_v400": 9711,
+            "against_v400": {
+              "n": 14000,
+              "failures": [],
+              "horizontal_mm": {
+                "maximum": 1.879489629728305e-09,
+                "worst": 1010994,
+                "p95": 3.12994848089909e-10
+              },
+              "apogee_mm": {
+                "maximum": 1.0231815394945443e-09,
+                "worst": 1004459,
+                "p95": 2.5579538487363607e-10
+              },
+              "event_ms": {
+                "maximum": 2.5579538487363607e-10,
+                "worst": 1010994,
+                "p95": 5.6843418860808015e-11
+              },
+              "landed_mismatches": [],
+              "events_mismatches": [],
+              "flags_mismatches": [],
+              "decisions_mismatches": []
+            }
+          },
+          "adaptive": {
+            "rows_sha256": "92ef5f22fffc65ff320fc388141b65d63c148bbcf83f6ad1174e8fcf320cfe39",
+            "equal_to_v400": 221,
+            "against_v400": {
+              "n": 14000,
+              "failures": [],
+              "horizontal_mm": {
+                "maximum": 0.044522656394882794,
+                "worst": 1014420,
+                "p95": 0.004976389924872822
+              },
+              "apogee_mm": {
+                "maximum": 0.0003586819161682797,
+                "worst": 1011444,
+                "p95": 1.0742834888333159e-05
+              },
+              "event_ms": {
+                "maximum": 0.0004265948376769302,
+                "worst": 1003628,
+                "p95": 2.680955901723791e-05
+              },
+              "landed_mismatches": [],
+              "events_mismatches": [],
+              "flags_mismatches": [],
+              "decisions_mismatches": []
+            }
+          },
+          "fixed_vs_v400_reference": {
+            "n": 14000,
+            "failures": [],
+            "horizontal_mm": {
+              "maximum": 0.044589178532858584,
+              "worst": 1014420,
+              "p95": 0.003649165726029412
+            },
+            "apogee_mm": {
+              "maximum": 0.005112426094910916,
+              "worst": 1005499,
+              "p95": 0.0001350789887055724
+            },
+            "event_ms": {
+              "maximum": 0.0011031778655024027,
+              "worst": 1005499,
+              "p95": 4.1814485385316334e-05
+            },
+            "landed_mismatches": [],
+            "events_mismatches": [],
+            "flags_mismatches": [],
+            "decisions_mismatches": []
+          }
+        }
+      }
+    ]
+  },
+  "final_fixed": {
+    "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+    "compared_to": "0d6da911dd791ca4bf7627ddccbd25a837a8024d",
+    "n": 14000,
+    "rows_sha256": "406d6ff0f6b7e861bfcffc81186405db44243c94a5717e4520688855f2a5e18f",
+    "inputs_sha256": "dce97abd51d0cd151540a099f019c244a268aca23b7ee196e08c42551a7ba44c",
+    "identical": true
+  },
+  "scope": "传统构型仅保留终点、时序、事件、判断等数值记录。不是 14,000 条全帧实飞数据。b8fce10 另跑一次 3.12 定步长。690e3ac 只改了实测日志峰顶缺测的处理，不改求解器。两个版本的六自由度矩阵已各自核对。"
+}
