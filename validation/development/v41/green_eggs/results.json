@@ -1,0 +1,133 @@
+{
+  "version": "4.1.0.dev1",
+  "source_commit": "136ab67cdce735584cd7a72533d190a8972436e5",
+  "independent_flights": 1,
+  "retrospective": true,
+  "mapping": {
+    "native_import": false,
+    "rejections": {
+      "tubecoupler": 1,
+      "freeformfinset": 1,
+      "组件实例": 1,
+      "innertube": 2,
+      "centeringring": 3,
+      "shockcord": 1,
+      "launchlug": 1,
+      "组件放置": 1,
+      "构型": 1
+    },
+    "fins": {
+      "polygon_area_m2": 0.0035628961,
+      "equivalent_tip_m": 0.03278481481481482,
+      "literal_tip_m": 0.024130000000000013,
+      "literal_trapezoid_area_m2": 0.0032661225
+    }
+  },
+  "observed": {
+    "original_count": 1005,
+    "adjacent_duplicates": 66,
+    "retained_count": 939,
+    "raw_clock_limits_s": [
+      -0.62,
+      53.69
+    ],
+    "raw_first_height_m": 5.16,
+    "median_interval_s": 0.09999999999999432,
+    "maximum_interval_s": 0.10000000000000142,
+    "raw_maximum_m": 115.7,
+    "raw_maximum_clock_s": 4.76,
+    "corrected_maximum_m": 115.67,
+    "corrected_maximum_clock_s": 6.06,
+    "primary": {
+      "peak_m": 115.17,
+      "recorded_clock_s": 4.36,
+      "row_after_filter": 445
+    },
+    "offset_range_m": [
+      507.49999999999994,
+      507.51000000000005
+    ],
+    "onboard_reference_m": 507.5,
+    "pressure_onboard_zero": {
+      "peak_m": 115.2600207136752,
+      "recorded_clock_s": 4.36,
+      "row_after_filter": 445
+    },
+    "end_reference_m": 504.95416683683237,
+    "end_samples": 21,
+    "pressure_end_zero": {
+      "peak_m": 117.80585387684283,
+      "recorded_clock_s": 4.36,
+      "row_after_filter": 445
+    },
+    "correction_counts": {
+      "synthetic": 69,
+      "recorded": 841
+    },
+    "correction_seam_duplicates": 1,
+    "corrected_recorded_only": {
+      "peak_m": 115.14,
+      "recorded_clock_s": 5.66,
+      "row_after_filter": 445
+    }
+  },
+  "runs": {
+    "primary": {
+      "launch_altitude_m": 532.0,
+      "fin_tip_m": 0.03278481481481482,
+      "loaded_mass_kg": 0.16604116800000002,
+      "loaded_cg_m": 0.3511940262001318,
+      "solver": "LSODA",
+      "status": "landed",
+      "peak_m": 100.56942923357931,
+      "simulation_clock_s": 4.723836874092846,
+      "difference_m": -14.600570766420688,
+      "absolute_pct": 12.677407976400701,
+      "within_10_pct": false,
+      "model_flags": [],
+      "warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ]
+    },
+    "literal_fin": {
+      "launch_altitude_m": 532.0,
+      "fin_tip_m": 0.024130000000000013,
+      "loaded_mass_kg": 0.16604116800000002,
+      "loaded_cg_m": 0.3511940262001318,
+      "solver": "LSODA",
+      "status": "landed",
+      "peak_m": 100.83925971757661,
+      "simulation_clock_s": 4.731626936724375,
+      "difference_m": -14.330740282423392,
+      "absolute_pct": 12.443119112983755,
+      "within_10_pct": false,
+      "model_flags": [],
+      "warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ]
+    },
+    "ork_elevation": {
+      "launch_altitude_m": 512.0,
+      "fin_tip_m": 0.03278481481481482,
+      "loaded_mass_kg": 0.16604116800000002,
+      "loaded_cg_m": 0.3511940262001318,
+      "solver": "LSODA",
+      "status": "landed",
+      "peak_m": 100.52540948564733,
+      "simulation_clock_s": 4.722561847595694,
+      "difference_m": -14.644590514352672,
+      "absolute_pct": 12.715629516673328,
+      "within_10_pct": false,
+      "model_flags": [],
+      "warnings": [
+        "六自由度模型用于数值研究，未通过独立实飞验证。",
+        "复核有效导轨长度和离轨速度",
+        "自由飞行出现攻角超过 10° 的时段，请独立复核"
+      ]
+    }
+  }
+}
