@@ -1,0 +1,203 @@
+{
+  "platform": "macOS-27.3.1-arm64-arm-64bit",
+  "python": "3.12.11",
+  "unit": "seconds",
+  "system": "Darwin",
+  "architecture": "arm64",
+  "packaged": true,
+  "translated": false,
+  "input_sha256": "30139e1d3619c2e83b9e924e62023a63977bc0dc421e5568c14f33ae4ca55639",
+  "post_hoc": true,
+  "trigger": "edit and immediately run",
+  "first_trigger_ms": 500,
+  "warmup": "after map",
+  "window": "Tk mapped, alpha=0",
+  "cold": {
+    "preview": 0.6599520829986432,
+    "primary": 0.7670061250028084,
+    "chart": 0.8743277920002583,
+    "comparison": 1.0688407080015168,
+    "including_comparison": 1.0688407080015168
+  },
+  "warm": [
+    {
+      "preview": 0.09106262499699369,
+      "primary": 0.19528600000194274,
+      "chart": 0.24906874999578577,
+      "comparison": 0.40933641699666623,
+      "including_comparison": 0.40933641699666623
+    },
+    {
+      "preview": 0.0728223749974859,
+      "primary": 0.20328616700135171,
+      "chart": 0.2420908749991213,
+      "comparison": 0.486928958001954,
+      "including_comparison": 0.486928958001954
+    },
+    {
+      "preview": 0.08089575000485638,
+      "primary": 0.22500445900368504,
+      "chart": 0.283493750001071,
+      "comparison": 0.47470362500462215,
+      "including_comparison": 0.47470362500462215
+    },
+    {
+      "preview": 0.12324458300281549,
+      "primary": 0.21764958299900172,
+      "chart": 0.27567324999836273,
+      "comparison": 0.4588219159995788,
+      "including_comparison": 0.4588219159995788
+    },
+    {
+      "preview": 0.09260095799982082,
+      "primary": 0.19881004199851304,
+      "chart": 0.24933454200072447,
+      "comparison": 0.4194580000039423,
+      "including_comparison": 0.4194580000039423
+    },
+    {
+      "preview": 0.09016574999986915,
+      "primary": 0.1942057920023217,
+      "chart": 0.24665325000387384,
+      "comparison": 0.4692572089988971,
+      "including_comparison": 0.4692572089988971
+    },
+    {
+      "preview": 0.12683758400089573,
+      "primary": 0.20665791700594127,
+      "chart": 0.257100167000317,
+      "comparison": 0.43902229200466536,
+      "including_comparison": 0.43902229200466536
+    },
+    {
+      "preview": 0.0917400420003105,
+      "primary": 0.21228137500293087,
+      "chart": 0.27764120799838565,
+      "comparison": 0.481239207998442,
+      "including_comparison": 0.481239207998442
+    },
+    {
+      "preview": 0.08817633299622685,
+      "primary": 0.19841566700051771,
+      "chart": 0.2454649579958641,
+      "comparison": 0.4508696670018253,
+      "including_comparison": 0.4508696670018253
+    },
+    {
+      "preview": 0.08613150000019232,
+      "primary": 0.19983412500005215,
+      "chart": 0.2506466670020018,
+      "comparison": 0.40123912499984726,
+      "including_comparison": 0.40123912499984726
+    },
+    {
+      "preview": 0.10152541699790163,
+      "primary": 0.21753804199397564,
+      "chart": 0.27470233399799326,
+      "comparison": 0.46845870899414876,
+      "including_comparison": 0.46845870899414876
+    },
+    {
+      "preview": 0.08810349999839673,
+      "primary": 0.20493016700493172,
+      "chart": 0.2558378329995321,
+      "comparison": 0.45684083300147904,
+      "including_comparison": 0.45684083300147904
+    },
+    {
+      "preview": 0.09197320800012676,
+      "primary": 0.20907658299984178,
+      "chart": 0.2657113749955897,
+      "comparison": 0.43720337499689776,
+      "including_comparison": 0.43720337499689776
+    },
+    {
+      "preview": 0.08785674999671755,
+      "primary": 0.21637912499863887,
+      "chart": 0.27892108299420215,
+      "comparison": 0.47374254199530696,
+      "including_comparison": 0.47374254199530696
+    },
+    {
+      "preview": 0.12971620800090022,
+      "primary": 0.23668312500376487,
+      "chart": 0.29914512500545243,
+      "comparison": 0.5221790830037207,
+      "including_comparison": 0.5221790830037207
+    },
+    {
+      "preview": 0.09125837500323541,
+      "primary": 0.2375926669992623,
+      "chart": 0.2897366670003976,
+      "comparison": 0.4418502920016181,
+      "including_comparison": 0.4418502920016181
+    },
+    {
+      "preview": 0.09902941699692747,
+      "primary": 0.1922855000011623,
+      "chart": 0.25761195799714187,
+      "comparison": 0.4667149579981924,
+      "including_comparison": 0.4667149579981924
+    },
+    {
+      "preview": 0.09888170900376281,
+      "primary": 0.21384487499744864,
+      "chart": 0.272096959000919,
+      "comparison": 0.435879249998834,
+      "including_comparison": 0.435879249998834
+    },
+    {
+      "preview": 0.0958219999956782,
+      "primary": 0.20956779200059827,
+      "chart": 0.27002320799510926,
+      "comparison": 0.46381683299841825,
+      "including_comparison": 0.46381683299841825
+    },
+    {
+      "preview": 0.09856858300190652,
+      "primary": 0.2081552079980611,
+      "chart": 0.27268441599881044,
+      "comparison": 0.46411341600469314,
+      "including_comparison": 0.46411341600469314
+    }
+  ],
+  "p95": {
+    "preview": 0.12698151520089596,
+    "primary": 0.23672860210353974,
+    "chart": 0.2902070899006503,
+    "including_comparison": 0.48869146425204235
+  },
+  "missing_preview": 0,
+  "stalls": 0,
+  "max_gap_s": 0.1026356670045061,
+  "logical_cpus": 8,
+  "background": [
+    {
+      "flights": 99,
+      "cpu_s": 14.889046,
+      "wall_s": 15.54138191700622
+    },
+    {
+      "flights": 100,
+      "cpu_s": 14.825403999999999,
+      "wall_s": 15.547648415995354
+    },
+    {
+      "flights": 98,
+      "cpu_s": 14.888886,
+      "wall_s": 15.54770812499919
+    },
+    {
+      "flights": 101,
+      "cpu_s": 14.923362999999998,
+      "wall_s": 15.586456124998222
+    },
+    {
+      "flights": 100,
+      "cpu_s": 14.959928999999999,
+      "wall_s": 15.589328041001863
+    }
+  ],
+  "below_normal": false,
+  "measured_fraction": 0.5982851772666343
+}
