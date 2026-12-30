@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from rocket import __version__
 from rocket.project import save_project
 from .channels import require, save_csv, select
 from .independent import verify
@@ -61,7 +62,7 @@ def check_record(binary, source, project, record, sensor, matrix):
         )
         require(digest(input_file) == normalized, "Log modified")
         full = json.loads((dest / "result.json").read_bytes())
-        require(full["version"] == "4.1.0.dev1", "Wrong build")
+        require(full["version"] == __version__, "Wrong build")
         f, c = full["flight"], full["flight_log"]
         require(f["status"] == "landed", "Incomplete flight")
         require(c["source_sha256"] == normalized, "Different imported log")

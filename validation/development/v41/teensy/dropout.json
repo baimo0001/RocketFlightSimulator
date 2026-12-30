@@ -1,0 +1,260 @@
+{
+  "commit": "690e3ac81a65ff37e5f58dd10b5492d77dd1d4e1",
+  "synthetic": true,
+  "host": "Apple M2",
+  "clock_s": 12.02,
+  "input_sha256": "bc89adc1bea8031c3eb9bf63ff3cc84c60f1d0bbd288690d61ae54f29ba93855",
+  "project_sha256": "46de493d58231c2cd2c08dfacedb5ede3cbb077a5db88f989cdb1911eca092c9",
+  "results": {
+    "arm64": {
+      "zip_sha256": "9b29ede75d239bde1b011cbcb3d0bc831945b998d2a2320a1d669365cb2741b5",
+      "translated": false,
+      "executable_sha256": "00895faf218b0574e86f9103db4051780f53e3d5a00ee833671fbffd156d6b34",
+      "cases": [
+        {
+          "case": "intact",
+          "excluded_open_interval_s": null,
+          "log_sha256": "bc89adc1bea8031c3eb9bf63ff3cc84c60f1d0bbd288690d61ae54f29ba93855",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 486,
+            "samples": 347,
+            "window_start_s": 0.17073506690000073,
+            "window_stop_exclusive_s": 7.100000000000001,
+            "rmse_roll_rad_s": 0.020000000000065472,
+            "rmse_angular_speed_rad_s": 0.019910389449480714,
+            "rmse_axial_m_s2": 1.5620561757898124e-11,
+            "measured_apogee_m": 247.05252637,
+            "simulated_apogee_m": 247.05350421181524,
+            "difference_apogee_m": 0.0009778418152279755,
+            "measured_apogee_time_s": 7.100000000000001,
+            "simulated_apogee_time_s": 7.114611794532948,
+            "difference_apogee_time_s": 0.014611794532946476,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275737744,
+            "difference_rail_exit_speed_m_s": 3.774403012357652e-11,
+            "apogee_absolute_pct": 0.00039580320411842444,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.1158760300023,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.2420953619479,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [],
+          "has_comparison_plot": true
+        },
+        {
+          "case": "missing_peak",
+          "excluded_open_interval_s": [
+            5,
+            9
+          ],
+          "log_sha256": "73709dbb107e757325f4b7372d5d88a2e6365dea73ae541fc4e1641dea7e30b8",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 285,
+            "samples": 0,
+            "window_start_s": null,
+            "window_stop_exclusive_s": null,
+            "rmse_roll_rad_s": null,
+            "rmse_angular_speed_rad_s": null,
+            "rmse_axial_m_s2": null,
+            "measured_apogee_m": null,
+            "simulated_apogee_m": 247.05350421181524,
+            "difference_apogee_m": null,
+            "measured_apogee_time_s": null,
+            "simulated_apogee_time_s": 7.114611794532948,
+            "difference_apogee_time_s": null,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275737744,
+            "difference_rail_exit_speed_m_s": 3.774403012357652e-11,
+            "apogee_absolute_pct": null,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.1158760300023,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.2420953619479,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [
+            "峰顶附近有时间空隙，无法确认完整峰顶，峰高与峰时留空。",
+            "日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。",
+            "实测上升区间无法确认，角速度与比力误差留空。",
+            "没有共同的离轨后上升区间，不外推。"
+          ],
+          "has_comparison_plot": false
+        },
+        {
+          "case": "earlier_gap",
+          "excluded_open_interval_s": [
+            1,
+            2
+          ],
+          "log_sha256": "46910a88fc528aa1be779c7db75a3f2b0137219c768e0cb9a7a31cb864ee123f",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 437,
+            "samples": 298,
+            "window_start_s": 0.17073506690000073,
+            "window_stop_exclusive_s": 7.100000000000001,
+            "rmse_roll_rad_s": 0.019999999999970503,
+            "rmse_angular_speed_rad_s": 0.019895806480276324,
+            "rmse_axial_m_s2": 1.1947203908281902e-11,
+            "measured_apogee_m": 247.05252637,
+            "simulated_apogee_m": 247.05350421181524,
+            "difference_apogee_m": 0.0009778418152279755,
+            "measured_apogee_time_s": 7.100000000000001,
+            "simulated_apogee_time_s": 7.114611794532948,
+            "difference_apogee_time_s": 0.014611794532946476,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275737744,
+            "difference_rail_exit_speed_m_s": 3.774403012357652e-11,
+            "apogee_absolute_pct": 0.00039580320411842444,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.1158760300023,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.2420953619479,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [
+            "日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。"
+          ],
+          "has_comparison_plot": true
+        }
+      ]
+    },
+    "x86_64": {
+      "zip_sha256": "050172d9ea5442f29688635c870d9b58af168899980eb935746a93d7731f63f8",
+      "translated": true,
+      "executable_sha256": "5050b391717dff1872bab6733018f8539d5524ddc8beda80fd174d6e7c8f7dce",
+      "cases": [
+        {
+          "case": "intact",
+          "excluded_open_interval_s": null,
+          "log_sha256": "bc89adc1bea8031c3eb9bf63ff3cc84c60f1d0bbd288690d61ae54f29ba93855",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 486,
+            "samples": 347,
+            "window_start_s": 0.17073506690000073,
+            "window_stop_exclusive_s": 7.100000000000001,
+            "rmse_roll_rad_s": 0.020000000000067783,
+            "rmse_angular_speed_rad_s": 0.019910389449488967,
+            "rmse_axial_m_s2": 1.5632568690470196e-11,
+            "measured_apogee_m": 247.05252637,
+            "simulated_apogee_m": 247.05350421181686,
+            "difference_apogee_m": 0.000977841816848013,
+            "measured_apogee_time_s": 7.100000000000001,
+            "simulated_apogee_time_s": 7.114611794533125,
+            "difference_apogee_time_s": 0.014611794533123224,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275742822,
+            "difference_rail_exit_speed_m_s": 4.282263432742184e-11,
+            "apogee_absolute_pct": 0.0003958032047741706,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.11587556794454,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.24209514649,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [],
+          "has_comparison_plot": true
+        },
+        {
+          "case": "missing_peak",
+          "excluded_open_interval_s": [
+            5,
+            9
+          ],
+          "log_sha256": "73709dbb107e757325f4b7372d5d88a2e6365dea73ae541fc4e1641dea7e30b8",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 285,
+            "samples": 0,
+            "window_start_s": null,
+            "window_stop_exclusive_s": null,
+            "rmse_roll_rad_s": null,
+            "rmse_angular_speed_rad_s": null,
+            "rmse_axial_m_s2": null,
+            "measured_apogee_m": null,
+            "simulated_apogee_m": 247.05350421181686,
+            "difference_apogee_m": null,
+            "measured_apogee_time_s": null,
+            "simulated_apogee_time_s": 7.114611794533125,
+            "difference_apogee_time_s": null,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275742822,
+            "difference_rail_exit_speed_m_s": 4.282263432742184e-11,
+            "apogee_absolute_pct": null,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.11587556794454,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.24209514649,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [
+            "峰顶附近有时间空隙，无法确认完整峰顶，峰高与峰时留空。",
+            "日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。",
+            "实测上升区间无法确认，角速度与比力误差留空。",
+            "没有共同的离轨后上升区间，不外推。"
+          ],
+          "has_comparison_plot": false
+        },
+        {
+          "case": "earlier_gap",
+          "excluded_open_interval_s": [
+            1,
+            2
+          ],
+          "log_sha256": "46910a88fc528aa1be779c7db75a3f2b0137219c768e0cb9a7a31cb864ee123f",
+          "summary": {
+            "log_trigger_s": 12.02,
+            "simulation_trigger_s": 0.02,
+            "log_samples": 437,
+            "samples": 298,
+            "window_start_s": 0.17073506690000073,
+            "window_stop_exclusive_s": 7.100000000000001,
+            "rmse_roll_rad_s": 0.019999999999975305,
+            "rmse_angular_speed_rad_s": 0.01989580648028788,
+            "rmse_axial_m_s2": 1.1952386112949924e-11,
+            "measured_apogee_m": 247.05252637,
+            "simulated_apogee_m": 247.05350421181686,
+            "difference_apogee_m": 0.000977841816848013,
+            "measured_apogee_time_s": 7.100000000000001,
+            "simulated_apogee_time_s": 7.114611794533125,
+            "difference_apogee_time_s": 0.014611794533123224,
+            "measured_rail_exit_speed_m_s": 11.6276062757,
+            "simulated_rail_exit_speed_m_s": 11.627606275742822,
+            "difference_rail_exit_speed_m_s": 4.282263432742184e-11,
+            "apogee_absolute_pct": 0.0003958032047741706,
+            "measured_landing_east_m": null,
+            "simulated_landing_east_m": 82.11587556794454,
+            "difference_landing_east_m": null,
+            "measured_landing_north_m": null,
+            "simulated_landing_north_m": 38.24209514649,
+            "difference_landing_north_m": null,
+            "landing_error_m": null
+          },
+          "warnings": [
+            "日志有超过中位采样间隔 10 倍的时间空隙，未填补缺测。"
+          ],
+          "has_comparison_plot": true
+        }
+      ]
+    }
+  }
+}

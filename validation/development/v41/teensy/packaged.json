@@ -1,13 +1,13 @@
 {
-  "source_sha256": "0899bdc85aac10f2002788a865689e2c1b1d7ffd9cf1ac69cddacf7529a594d7",
+  "source_sha256": "1daa70e6485fda5c9216cef47f3e2c76fc16e14d73f9dd1ecb21567dddc901fd",
   "frozen_sha256": "ba2d4917fddf88fdb6c49034e6ae6a7af49750cc70422e4b13cf4a38203866a7",
   "flight_count": 2,
   "host": "Apple M2",
   "local": true,
   "applications": {
     "arm64": {
-      "zip_sha256": "8d515263bc9522a19c0d383995bf7fc2ca379a4bd63fb637b355ca4370c65a4f",
-      "executable_sha256": "cbae4127f721121eb4dfeda499aa098f3c5647a909f94a61c558311999c56b36",
+      "zip_sha256": "9b29ede75d239bde1b011cbcb3d0bc831945b998d2a2320a1d669365cb2741b5",
+      "executable_sha256": "00895faf218b0574e86f9103db4051780f53e3d5a00ee833671fbffd156d6b34",
       "architecture": "arm64",
       "records": [
         {
@@ -84,8 +84,8 @@
       "max_abs_delta_by_quantity": {}
     },
     "x86_64": {
-      "zip_sha256": "3ee6afe86b824846cf9545394ccafa2b79c57e70d2e8da00b7d496e28ca2ce43",
-      "executable_sha256": "e855597acc7db270ce6555087868d5221542859aa3f4c2427ae317a602976893",
+      "zip_sha256": "050172d9ea5442f29688635c870d9b58af168899980eb935746a93d7731f63f8",
+      "executable_sha256": "5050b391717dff1872bab6733018f8539d5524ddc8beda80fd174d6e7c8f7dce",
       "architecture": "x86_64",
       "records": [
         {
