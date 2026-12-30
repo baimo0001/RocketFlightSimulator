@@ -86,6 +86,8 @@ def run(checkout, pure, inputs):
 
 
 def compare(baseline, candidate):
+    from rocket import __version__
+
     projects = list(cases())
     if len({digest(encode(p)) for _, p in projects}) != 120:
         raise ValueError("Expected 120 distinct projects")
@@ -102,8 +104,8 @@ def compare(baseline, candidate):
         }
     for mode in modes:
         old, new = (task.result() for task in captures[mode])
-        if old["version"] != "4.0.0" or new["version"] != "4.1.0.dev1":
-            raise ValueError("Expected 4.0.0 and 4.1.0.dev1")
+        if old["version"] != "4.0.0" or new["version"] != __version__:
+            raise ValueError(f"Expected 4.0.0 and {__version__}")
         before, after = old["records"], new["records"]
         if list(before) != list(after) or list(before) != [
             name for name, _ in projects

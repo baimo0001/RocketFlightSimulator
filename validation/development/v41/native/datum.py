@@ -87,8 +87,10 @@ def run(checkout, control=False):
 
 
 def compare(old, new, control):
-    if old["version"] != "4.0.0" or new["version"] != "4.1.0.dev1":
-        raise ValueError("Expected 4.0.0 and 4.1.0.dev1")
+    from rocket import __version__
+
+    if old["version"] != "4.0.0" or new["version"] != __version__:
+        raise ValueError(f"Expected 4.0.0 and {__version__}")
     summary = {}
     for method, group in old["records"].items():
         cases = summary[method] = {}
