@@ -1,0 +1,8 @@
+# These records and their runners have byte-level checksums on every OS.
+*.py text eol=lf
+*.java text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.sha256 text eol=lf
