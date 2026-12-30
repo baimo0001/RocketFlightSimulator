@@ -9,6 +9,8 @@ BASELINE = ROOT / "validation/development/kernel_312.json"
 EXTRA = (
     "rocket/rigid.py",
     "rocket/_rigid.pyx",
+    "rocket/_capped.pxi",
+    "rocket/capped.py",
     "rocket/_section.pxi",
     "rocket/terrain.py",
     "rocket/stages.py",

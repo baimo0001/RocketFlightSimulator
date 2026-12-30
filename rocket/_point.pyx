@@ -216,3 +216,5 @@ cdef class Point:
         return out,deriv
 
 include "_friction.pxi"
+
+include "_capped.pxi"

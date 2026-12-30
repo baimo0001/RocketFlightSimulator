@@ -14,6 +14,7 @@ from .project import ProjectError, without_source_fields
 from .dynamics import FlightDynamics, unit
 from .diagnostic_features import exposure_integrals
 from .dense import batch_dense, sample_states
+from . import capped
 from .fixed import UnsafeFixedStep
 from .numerics import tight_lsoda
 
@@ -706,6 +707,12 @@ class _Flight:
             sol = solve(self.fast.__self__, self.t, target, self.state, functions, on_rail,
                         phase, step, gust_step, self.check_cancel,
                         refine=self.env.get("mesh_refine", 1), full_cda=full_cda)
+        elif (self.fast and not on_rail and not self.rigid and self.physics == "standard"
+              and self.q["method"] == "RK45" and target - self.t > 3 * step
+              and capped.supported(functions)):
+            self.solvers["RK45"] = None
+            sol = capped.solve(self.fast.__self__, rhs, self.t, target, self.state,
+                               functions, step, rtol, atol, self.check_cancel)
         else:
             self.solvers[self.q["method"]] = None
             with _LSODA_LOCK if self.q["method"] == "LSODA" else nullcontext():
