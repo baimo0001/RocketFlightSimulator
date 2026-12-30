@@ -1013,6 +1013,10 @@ class _Flight:
                 else:
                     d = self.dynamics.evaluate(model_time, value, guided, True)
                 estimate = d["coefficients"].drag
+                stage = self.motor.index(model_time) if self.staged else None
+                scale = self.dynamics.phases[stage].scale if self.staged else self.dynamics.scale
+                # Preserve the legacy five-DOF sample format, including its component scaling.
+                component_scale = scale if self.rigid else self.dynamics.scale
                 mass = d["mass"]
                 row = dict(
                     time_s=float(ti),
@@ -1032,8 +1036,7 @@ class _Flight:
                     pressure_pa=d["pressure"],
                     remaining_propellant_kg=d["remaining"],
                     cd_model=estimate.total,
-                    cd_body=(self.dynamics.phases[self.motor.index(model_time)].scale if self.staged
-                             else self.dynamics.scale)*d["coefficients"].axial,
+                    cd_body=scale*d["coefficients"].axial,
                     reynolds=d["reynolds"],
                     east_m=float(value[0]),
                     north_m=float(value[1]),
@@ -1067,7 +1070,7 @@ class _Flight:
                     "launch_lug",
                     "transition_pressure",
                 ):
-                    row["cd_" + name] = self.dynamics.scale * getattr(estimate, name, 0.0)
+                    row["cd_" + name] = component_scale * getattr(estimate, name, 0.0)
                 if self.landed and abs(ti - self.t) < 1e-8:
                     row["altitude_m"] = 0.0
                 if self.terrain or self.rigid:
@@ -1075,7 +1078,7 @@ class _Flight:
                 if self.rigid:
                     row.update(d["rigid"])
                 if self.staged:
-                    row["stage"] = 1+self.motor.index(model_time)
+                    row["stage"] = 1+stage
                     row["cp_m"] = d["coefficients"].cp_m
                 samples.append(row)
         return samples

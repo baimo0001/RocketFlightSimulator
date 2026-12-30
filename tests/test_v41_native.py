@@ -97,3 +97,20 @@ def test_custom_motor_callback_applies_to_the_whole_flight(monkeypatch, case):
         assert actual["boosters"][0]["calc_path"] == "python"
     monkeypatch.setenv("NEBULA_PURE_PYTHON", "1")
     assert actual == integrate_flight(p, motor, retain_samples=False)
+
+
+@pytest.mark.parametrize("backend", ["python", pytest.param("compiled", marks=native)])
+def test_staged_drag_components_use_the_attached_stage_scale(monkeypatch, backend):
+    monkeypatch.setenv("NEBULA_PURE_PYTHON", "1" if backend == "python" else "0")
+    project = cases()["two"]
+    project["body"].update(drag_scale=0.9, drag_model="geometry")
+    project["boosters"][0]["drag_scale"] = 1.5
+    flight = integrate_flight(project, build_motor(project))
+    assert flight["calc_path"] == backend
+    terms = ("friction", "nose_pressure", "nose_wave", "fin_pressure",
+             "base", "launch_lug", "transition_pressure")
+    for stage, scale in enumerate((1.5, 0.9), 1):
+        sample = next(r for r in flight["samples"] if r["stage"] == stage and r["speed_m_s"] > 20)
+        total = sum(sample["cd_" + k] for k in terms)
+        assert total == pytest.approx(sample["cd_model"] * scale, abs=1.e-12)
+        assert total == pytest.approx(sample["cd_body"], abs=1.e-12)

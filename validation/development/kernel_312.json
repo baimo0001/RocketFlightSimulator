@@ -24,7 +24,7 @@
     "rocket/aerodynamics.py": "3726f7a6fe8e261aa5aec8505e4abf385b0d8050f3e230759e3ad89273d8d98c",
     "rocket/atmosphere.py": "e7db32102239201739c88ba4442958cd67de75c7781434ac6b5e13ba7ce8aa85",
     "rocket/geometry.py": "8e1a0da48cec6eacc3268dfddd852b9249dfdd36d5ef90808ab71120a82ff193",
-    "rocket/kernel.py": "773e72752d6fd183c48b747669270273b18803dc9d6b73e142abe25bcd11093b",
+    "rocket/kernel.py": "866445b56d4950bb83515099afc46d21259d1b365ef24520d7bbb537df9db4ee",
     "rocket/mass.py": "d4dce642e1a291f08db6748d18fae97b50cfca7640d747693c02e57c19648edd",
     "rocket/attitude.py": "1b20c292d651c39e7a111415b8079a8d2c483d97714f9a4cc0c9b37c7f5975b4",
     "rocket/motor.py": "449110cb825e559051835a60a4f7576fb87f1b9059c20eb73406ce6e62cc5d00",
