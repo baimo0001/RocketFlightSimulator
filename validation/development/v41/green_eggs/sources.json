@@ -1,0 +1,34 @@
+{
+  "repository": "https://github.com/boulaetans/numericalrocketry",
+  "commit": "136ab67cdce735584cd7a72533d190a8972436e5",
+  "files": {
+    "data/green_eggs_openrocket_design.ork": {
+      "sha256": "dced9aa022b275fef6e8856f6d0f9263ba01042af8014fdba8fa1b97e7dd1e8d",
+      "bytes": 25110
+    },
+    "data/green_eggs_real_flight_raw.csv": {
+      "sha256": "03adc04683e2884fc705b77e00dffdea865803482abe54fbf3e90a7da9b355b5",
+      "bytes": 52185
+    },
+    "data/green_eggs_real_flight.csv": {
+      "sha256": "dc65924fec7f15b8932d4de3985764b527544f8346a619543bdcb33a451f129b",
+      "bytes": 50464
+    },
+    "src/numericalrocketry/motors/estes_c11.eng": {
+      "sha256": "76759a5d1d7c32686cbcbcf9eabd86b248d26ce896f88f8e5387308aeb1aff3b",
+      "bytes": 778
+    },
+    "src/numericalrocketry/rocket/rocket_config.py": {
+      "sha256": "664f760ed62de8e4a52ae6b76ea153fe725637cd63adf32d1a62744ef4b0e151",
+      "bytes": 13604
+    },
+    "data/derive_real_flight_csv.py": {
+      "sha256": "6b31605da455528eea6cd087db5f945ddca8230b3596a58d6d5a8b2cb715081d",
+      "bytes": 13727
+    },
+    "README.md": {
+      "sha256": "d2f7fc9905e5ce6ff4eacb34a24569b5c4414f93ee87f65fd8b7b56a2ea9fdf3",
+      "bytes": 17330
+    }
+  }
+}
