@@ -1,0 +1,300 @@
+{
+  "commit": "b8fce10d3bf5510bdac479ec41e76be6443bc8bd",
+  "version": "4.1.0.dev1",
+  "grid": {
+    "reference_checks": {
+      "454": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 0.00014002472775444925,
+        "apogee_mm": 2.0321522242738865e-07,
+        "event_ms": 9.403038347954862e-06,
+        "events_match": true
+      },
+      "764": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 7.578861367108975e-06,
+        "apogee_mm": 3.4631852940947283e-07,
+        "event_ms": 7.111466970854963e-07,
+        "events_match": true
+      }
+    },
+    "reference_summary": {
+      "status": "ok",
+      "block_size": 500,
+      "solver": "LSODA",
+      "preset": "tight",
+      "settings": {
+        "method": "LSODA",
+        "rtol": 1e-11,
+        "atol": 1e-12,
+        "max_step_s": 0.002
+      },
+      "horizontal_limit_mm": 1.0,
+      "fixed_trials": 1000,
+      "fallback_trials": 0,
+      "sampled": 2,
+      "compared": 2,
+      "max_horizontal_mm": 0.00014002472775444925,
+      "worst_index": 454,
+      "max_apogee_mm": 3.4631852940947283e-07,
+      "max_event_ms": 9.403038347954862e-06,
+      "warning_indices": [],
+      "incomplete_indices": [],
+      "fallback_indices": []
+    },
+    "primary_sha256": "de5556ce1d81e31817783cac6b644686ba1456b2fde1eafc8c0095a2b0d95023",
+    "inputs_sha256": "d66fb43144503be312bfcacdb70ff24907a07cfc9a92dae71d0be29802e22a3a",
+    "paths": {
+      "compiled/fixed-DOP853": 1000
+    },
+    "checks": {
+      "29": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 1.3693807091888625e-06,
+        "apogee_mm": 5.286153736960841e-07,
+        "event_ms": 7.213429853436537e-08,
+        "events_match": true
+      },
+      "184": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 2.853758157771821e-05,
+        "apogee_mm": 5.5649707064731047e-08,
+        "event_ms": 1.3398206988313177e-06,
+        "events_match": true
+      },
+      "258": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 6.862927679883275e-05,
+        "apogee_mm": 5.087485988042317e-07,
+        "event_ms": 4.87997198206358e-06,
+        "events_match": true
+      },
+      "337": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 3.251646846469368e-06,
+        "apogee_mm": 1.6231638255703729e-07,
+        "event_ms": 1.1525713716764585e-07,
+        "events_match": true
+      },
+      "472": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 2.3072462251575747e-05,
+        "apogee_mm": 4.665707820095122e-07,
+        "event_ms": 6.437943511627964e-07,
+        "events_match": true
+      },
+      "568": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 7.570118590760063e-07,
+        "apogee_mm": 7.215987807285273e-07,
+        "event_ms": 1.4448886531681637e-07,
+        "events_match": true
+      },
+      "682": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 1.829020083029384e-07,
+        "apogee_mm": 8.659810646349797e-07,
+        "event_ms": 1.9750245883187745e-07,
+        "events_match": true
+      },
+      "748": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 6.724989241075467e-07,
+        "apogee_mm": 2.0884272089460865e-07,
+        "event_ms": 7.700151627432206e-08,
+        "events_match": true
+      },
+      "814": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 6.983250338857378e-08,
+        "apogee_mm": 3.33386651618639e-07,
+        "event_ms": 7.714362482147408e-08,
+        "events_match": true
+      },
+      "936": {
+        "status": "ok",
+        "reason": null,
+        "horizontal_mm": 1.2680954283403024e-07,
+        "apogee_mm": 1.0822986951097846e-07,
+        "event_ms": 2.773248297671671e-08,
+        "events_match": true
+      }
+    },
+    "summary": {
+      "status": "ok",
+      "block_size": 100,
+      "refine": 2,
+      "horizontal_limit_mm": 1.0,
+      "fixed_trials": 1000,
+      "fallback_trials": 0,
+      "sampled": 10,
+      "compared": 10,
+      "max_horizontal_mm": 6.862927679883275e-05,
+      "worst_index": 258,
+      "max_apogee_mm": 8.659810646349797e-07,
+      "max_event_ms": 4.87997198206358e-06,
+      "warning_indices": [],
+      "incomplete_indices": [],
+      "fallback_indices": []
+    }
+  },
+  "openrocket": {
+    "current": {
+      "n": 120,
+      "vector_p95_pct": 1.0078403006599435,
+      "vector_max_pct": 1.6862075526965679,
+      "vector_worst": "prospective_26_geometry",
+      "apogee_p95_pct": 0.26284705160130745,
+      "median_along_pct": -0.15416390322839063,
+      "abs_duration_p95_s": 0.157619663234005,
+      "abs_duration_max_s": 0.27494688974072545,
+      "duration_worst": "prospective_35_matched",
+      "duration_pass": 66,
+      "checks": {
+        "vector_p95_pct": true,
+        "vector_max_pct": true,
+        "apogee_p95_pct": true,
+        "duration": false,
+        "along": true
+      }
+    },
+    "old_clock_control": {
+      "n": 120,
+      "vector_p95_pct": 0.4980548460917327,
+      "vector_max_pct": 0.9699923519010005,
+      "vector_worst": "prospective_54_matched",
+      "apogee_p95_pct": 0.26284705160130745,
+      "median_along_pct": -0.025181991934312524,
+      "abs_duration_p95_s": 0.13966531889000314,
+      "abs_duration_max_s": 0.2326607869554138,
+      "duration_worst": "prospective_35_matched",
+      "duration_pass": 83,
+      "checks": {
+        "vector_p95_pct": true,
+        "vector_max_pct": true,
+        "apogee_p95_pct": true,
+        "duration": false,
+        "along": true
+      }
+    },
+    "post_hoc_matched": {
+      "p95_s": 0.0878966063618801,
+      "max_s": 0.1257736660133162,
+      "passed": false,
+      "outside": 20
+    },
+    "reference_drift": {
+      "max_m": 0.0,
+      "max_s": 0.0,
+      "changed_xy": 0
+    }
+  },
+  "times": {
+    "duration": {
+      "outside": [
+        "prospective_02_geometry",
+        "prospective_02_matched",
+        "prospective_04_geometry",
+        "prospective_05_geometry",
+        "prospective_06_geometry",
+        "prospective_08_geometry",
+        "prospective_09_geometry",
+        "prospective_10_geometry",
+        "prospective_12_geometry",
+        "prospective_13_geometry",
+        "prospective_13_matched",
+        "prospective_14_geometry",
+        "prospective_16_geometry",
+        "prospective_17_geometry",
+        "prospective_19_matched",
+        "prospective_20_geometry",
+        "prospective_21_geometry",
+        "prospective_23_geometry",
+        "prospective_24_geometry",
+        "prospective_25_geometry",
+        "prospective_26_geometry",
+        "prospective_27_geometry",
+        "prospective_29_geometry",
+        "prospective_30_geometry",
+        "prospective_30_matched",
+        "prospective_31_geometry",
+        "prospective_33_geometry",
+        "prospective_35_geometry",
+        "prospective_35_matched",
+        "prospective_36_geometry",
+        "prospective_37_geometry",
+        "prospective_38_geometry",
+        "prospective_39_geometry",
+        "prospective_39_matched",
+        "prospective_40_matched",
+        "prospective_41_geometry",
+        "prospective_43_geometry",
+        "prospective_43_matched",
+        "prospective_44_geometry",
+        "prospective_45_geometry",
+        "prospective_46_matched",
+        "prospective_47_geometry",
+        "prospective_48_geometry",
+        "prospective_48_matched",
+        "prospective_50_geometry",
+        "prospective_50_matched",
+        "prospective_51_matched",
+        "prospective_52_geometry",
+        "prospective_54_matched",
+        "prospective_55_geometry",
+        "prospective_55_matched",
+        "prospective_56_geometry",
+        "prospective_58_geometry",
+        "prospective_60_geometry"
+      ],
+      "added": [],
+      "worse": [],
+      "p95_s": 0.157619663234005,
+      "max_s": 0.27494688974072545,
+      "original_pass": false,
+      "no_regression": true
+    },
+    "replay": {
+      "outside": [
+        "prospective_02_geometry",
+        "prospective_02_matched",
+        "prospective_19_matched",
+        "prospective_25_geometry",
+        "prospective_25_matched",
+        "prospective_37_geometry",
+        "prospective_37_matched",
+        "prospective_39_geometry",
+        "prospective_39_matched",
+        "prospective_40_geometry",
+        "prospective_40_matched",
+        "prospective_43_geometry",
+        "prospective_43_matched",
+        "prospective_46_geometry",
+        "prospective_46_matched",
+        "prospective_48_geometry",
+        "prospective_48_matched",
+        "prospective_50_matched",
+        "prospective_55_geometry",
+        "prospective_55_matched"
+      ],
+      "added": [],
+      "worse": [],
+      "p95_s": 0.0878966063618801,
+      "max_s": 0.1257736660133162,
+      "original_pass": false,
+      "no_regression": true
+    }
+  },
+  "limited_scope_pass": true
+}
