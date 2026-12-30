@@ -342,6 +342,9 @@ class PortCalibrationWindow(_RecoveryWindow):
             if self.job != 'export':
                 self._text(str(exc))
         finally:
+            # A failed Future keeps this frame through its traceback. Drop the
+            # cycle here so a later worker GC cannot release Tk variables.
+            del future
             self._configure_buttons()
 
     def browse(self):

@@ -6,6 +6,7 @@ import tempfile
 from time import monotonic
 import tkinter as tk
 import unittest
+import weakref
 from unittest.mock import patch
 
 from rocket.gui import App
@@ -100,8 +101,19 @@ class PortWindowTests(unittest.TestCase):
         self.assertLess(d.apply_button.winfo_rootx()+d.apply_button.winfo_width(),
                         d.window.winfo_rootx()+d.window.winfo_width())
         self.path.write_text('bad\n', encoding='utf-8')
-        d.load_path(self.path)
-        self.wait()
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            d.load_path(self.path)
+            failed = weakref.ref(d.future)
+            self.wait()
+            # Drain the worker so only a cycle could still hold the Future.
+            d.executor.submit(lambda: None).result(timeout=5)
+            self.assertIsNone(failed())
+        finally:
+            if enabled:
+                gc.enable()
+            gc.collect()
         self.assertTrue(d.run_button.instate(['disabled']))
 
     def test_raw_acceleration_correction_is_opt_in_and_resets_on_another_file(self):
