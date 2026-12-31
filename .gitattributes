@@ -10,3 +10,6 @@ validation/rules_v2/valetudo/*.csv -text
 validation/v2_diagnostics/**/*.csv -text linguist-generated=true
 validation/v2_diagnostics/**/*.json linguist-generated=true
 validation/v2_release/arm64_1000.csv -text
+/validation/release/v42/* text eol=lf
+/validation/release/v42/baseline/*.json text eol=lf
+/validation/release/v42/baseline/*.xz binary

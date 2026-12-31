@@ -1,0 +1,49 @@
+{
+  "tag": "v4.1.0",
+  "commit": "fc7ee773bc8f90294dc34775c1b941507a2b2c3c",
+  "run": 52716666746,
+  "files": {
+    "macOS-arm64-grid.xz": {
+      "artifact": 18228924913,
+      "zip_sha256": "84f37a147b41591720de9aebc5b952f9689192c599473683a5f412d865cce940",
+      "sha256": "fffd564da02adfa4ab2e123f8b6c8ec488c8ad38ff2a2c648488472ecee34380",
+      "raw_sha256": "7cdd2d3624903a8c61b1a76fbc06b70baebd6c88adcef3da6941eee136680c30",
+      "attempt": 1
+    },
+    "macOS-arm64-v4.xz": {
+      "artifact": 18244582272,
+      "zip_sha256": "2b63b2cfb1bbf0645b74877b4ff27498af6123f2b04a7d6035f457b939e32a81",
+      "sha256": "472a17261efdbf9ae04f86945b641fb9c410193b92beb3bd72d469af06a0675c",
+      "raw_sha256": "8ae0fe44bc1b6cce6bc08f87f462493f72a15d073d50a0a9ad0b26ad2dfdab30",
+      "attempt": 5
+    },
+    "macOS-x86_64-grid.xz": {
+      "artifact": 18226548989,
+      "zip_sha256": "5b1a034ca23f92ff5437321a4880986c4b9316f2b3a89ba917d9ec729d3f7bbf",
+      "sha256": "a95c6bcc1c7fd7ba2533816fe4edd84782b7f12362cd28a7e300c6185dd59118",
+      "raw_sha256": "3fbff3ece83177048d4f62bd186ce94b4c24ee183840d9ca693a85aa8c6ea9c9",
+      "attempt": 1
+    },
+    "macOS-x86_64-v4.xz": {
+      "artifact": 18246520419,
+      "zip_sha256": "a2c5eefd37804d3764c80e2f7afe92020bf19832cd4c531ca6060efb1933a737",
+      "sha256": "94baf7d0edd84c998dc5e0f1a70efa350aa690d899a58d62590e922eefaef824",
+      "raw_sha256": "57579195876709e635d16bf9ab22760e83764e36e737b15d18e38a5247c84db3",
+      "attempt": 5
+    },
+    "Windows-x64-grid.xz": {
+      "artifact": 18227326437,
+      "zip_sha256": "68a941eee7ed563ddaf28e490fcccc8005e8b97c3ef8e048a8f5491c5ce45353",
+      "sha256": "9d3be5ace76f312e8a8453e36f59d685145558d7f02952728fa750b1a7d1bfc2",
+      "raw_sha256": "653ac4c70dce6791d6d8e5dc14b7abe044412f64ab3c17506d45e6427f7273b3",
+      "attempt": 1
+    },
+    "Windows-x64-v4.xz": {
+      "artifact": 18244267417,
+      "zip_sha256": "ecf69617d28d9221e09cd35213da0853804f0cb5ba026e924a688276899948ea",
+      "sha256": "7adf980a1750f03f2390da23e5b4260736a094fc139d29c4ffbd99ae9b0d3348",
+      "raw_sha256": "eab2caeed27219c2f2632d5d4e3a2db3e9fac8a5d3dcb012da1d8f02026e626b",
+      "attempt": 5
+    }
+  }
+}
