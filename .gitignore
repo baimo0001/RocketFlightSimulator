@@ -40,3 +40,7 @@ RocketFlightSimulator.spec
 /outputs/
 !/validation/development/
 .ruff_cache/
+
+!/validation/release/
+/validation/release/*
+!/validation/release/v42/
