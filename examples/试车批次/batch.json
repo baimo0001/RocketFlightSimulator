@@ -1,0 +1,31 @@
+{
+  "batch": "DEMO-42",
+  "synthetic": true,
+  "launch_mass_kg": [
+    0.243,
+    0.247
+  ],
+  "tests": [
+    {
+      "file": "synthetic-1.csv",
+      "before_kg": 0.065,
+      "after_kg": 0.04,
+      "temperature_c": 21,
+      "calibration": "合成示例，牛顿列，零点 0 N"
+    },
+    {
+      "file": "synthetic-2.csv",
+      "before_kg": 0.065,
+      "after_kg": 0.04,
+      "temperature_c": 22,
+      "calibration": "合成示例，牛顿列，零点 0 N"
+    },
+    {
+      "file": "synthetic-3.csv",
+      "before_kg": 0.065,
+      "after_kg": 0.04,
+      "temperature_c": 23,
+      "calibration": "合成示例，牛顿列，零点 0 N"
+    }
+  ]
+}

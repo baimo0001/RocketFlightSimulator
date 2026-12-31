@@ -44,6 +44,7 @@ def main():
     mode.add_argument('--chart-check', type=Path, help=argparse.SUPPRESS)
     mode.add_argument('--platform-check', action='store_true', help='离线复算 100 组标准工况并核对平台差异')
     parser.add_argument('--check-output', type=Path, help='平台自检结果另存为新 JSON 文件')
+    mode.add_argument('--thrust-batch', type=Path, metavar='JSON', help='导入同批 HX711 清单并计算峰高经验区间')
     mode.add_argument('--run', action='store_true', help='无界面竖直飞行计算')
     parser.add_argument('--compare-variants', action='store_true', help='用相同随机工况与项目内的方案配对比较')
     mode.add_argument('--monte-carlo', type=int, metavar='N', help='无界面落点散布仿真次数')
@@ -97,6 +98,8 @@ def main():
         parser.error('--correct-raw-accel 需要和 --calibrate-port 一起使用')
     if args.port_events and not args.calibrate_port:
         parser.error('--port-events 需要和 --calibrate-port 一起使用')
+    if args.thrust_batch and (args.thrust_csv or not (args.project or args.import_ork)):
+        parser.error('--thrust-batch 需要工程，不能同时提供 --thrust-csv')
     if args.flight_log and not args.run:
         parser.error('--flight-log 只适用于 --run')
     if args.calibrate_port and not (args.project or args.import_ork):
@@ -150,6 +153,14 @@ def main():
             p['site_rules']=validate_profile(json.loads(args.site_rules.read_text(encoding='utf-8-sig')))
         if args.drag_model:
             p['body']['drag_model']=args.drag_model
+        if args.thrust_batch:
+            from rocket.thrust_batch import predict_batch, export_batch
+            batch = predict_batch(p, args.thrust_batch)
+            if args.export:
+                export_batch(batch, args.export)
+            if sys.stdout:
+                print(json.dumps(batch, ensure_ascii=False, allow_nan=False, indent=2))
+            return 0
         if args.thrust_csv:
             from rocket.measurements import inspect_csv
             from rocket.motor import read_curve
@@ -327,7 +338,7 @@ def main():
         root.mainloop()
         return 0
     except Exception as e:
-        if args.run or args.monte_carlo is not None or args.calibrate or args.calibrate_port or args.leave_one_out:
+        if args.thrust_batch or args.run or args.monte_carlo is not None or args.calibrate or args.calibrate_port or args.leave_one_out:
             if sys.stderr:
                 print(f'计算失败：{e}', file=sys.stderr)
             return 1

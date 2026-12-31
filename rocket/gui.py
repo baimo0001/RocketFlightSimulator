@@ -300,7 +300,7 @@ class App:
         simulation = tk.Menu(bar,tearoff=False)
         for label,command in [('检查参数',self.check),('运行仿真',self.run),('取消计算',self.cancel.set),
                               ('实飞标定…',self.open_calibration),('飞控日志核对…',self.compare_flight_log),
-                              ('落点散布…',self.open_dispersion)]:
+                              ('试车批次与峰高区间…',self.thrust_batch),('落点散布…',self.open_dispersion)]:
             simulation.add_command(label=label,command=command)
         bar.add_cascade(label='仿真',menu=simulation)
         simulation.add_separator()
@@ -400,6 +400,27 @@ class App:
             self.analysis_windows.append(window)
             return window
         return self._guard(edit)
+
+    def thrust_batch(self):
+        if self.busy or self.export_future is not None or self.compare_stop is not None:
+            self.status.set('请等待当前计算或导出完成后再分析批次。')
+            return
+        project = self._guard(self.get_project)
+        if not project:
+            return
+        source = filedialog.askopenfilename(parent=self.root, title='选择同批 HX711 试车清单',
+                                            filetypes=[('批次 JSON', '*.json')])
+        if not source:
+            return
+        folder = filedialog.askdirectory(parent=self.root, title='选择批次报告位置（将新建子目录）')
+        if folder:
+            from datetime import datetime
+            from .thrust_batch import predict_batch, export_batch
+            target = Path(folder)/('试车批次_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f'))
+            self.export_button.state(['disabled'])
+            self.status.set('正在按试车批次计算峰高区间…')
+            self.export_future = self.render_executor.submit(lambda: export_batch(predict_batch(project, source), target))
+            self._queue_poll()
 
     def compare_flight_log(self):
         if self.busy or self.export_future is not None or self.compare_stop is not None:
