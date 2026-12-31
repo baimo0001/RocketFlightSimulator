@@ -6,6 +6,8 @@
 
 4.1 的[开发记录](v4.1.0.dev1.md)保留当时的试验条件。RC1 仅用于[内部验收](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/52657749145)，未单独发布。
 
+[4.2.0](v4.2.0.md) 直接准备正式版验收，跳过 RC1。默认物理模型不变。
+
 ## 各版本的复算差异
 
 | 版本 | 影响复算的变化 |

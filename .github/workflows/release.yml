@@ -4,9 +4,15 @@ on:
   push:
     branches: ['qualify-*']
   workflow_dispatch:
+    inputs:
+      retry_reason:
+        description: 'Only when the previous run was cancelled without a runner or started step'
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 env:
   PYTHONUTF8: '1'
@@ -16,9 +22,36 @@ env:
   PYTHONIOENCODING: 'utf-8'
 
 jobs:
+  admission:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check frozen round and reject repeated attempts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_REASON: ${{ inputs.retry_reason }}
+        run: python3 -m tools.ci.v42_policy
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - name: Recompute H3 and H4 and inspect H7 claims
+        run: |
+          python -m tools.ci.v42_science science.json
+          python -m tools.ci.release_materials
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: science
+          path: science.json
+
   # Limit simultaneous macOS allocations to five. Keep the long reference
   # integrations and desktop builds in separate chains within one attempt.
   build:
+    needs: admission
     name: Build and test ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
@@ -42,12 +75,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
           architecture: ${{ matrix.python-arch }}
       - name: Install dependencies
         run: python -m pip install -r requirements.txt pyinstaller==6.22.3 Cython==3.0.12 setuptools==75.8.0 pytest==9.2.0
+      - name: Compile the pinned v4.1.0 tag for same-runner comparisons
+        run: |
+          git worktree add --detach ../base-v410 v4.1.0
+          cd ../base-v410
+          python tools/build_native.py build_ext --inplace
       - name: Build optional B-mode acceleration
         run: python tools/build_native.py build_ext --inplace
       - name: Verify 10000 carrier and 10000 detached states against Python
@@ -107,11 +146,8 @@ jobs:
           compression-level: 0
           overwrite: true
 
-      - name: Measure chart latency under a parallel flight workload
-        run: python -m tools.v2_load_timing validation/generated-rules/load.json
-      - name: Profile Intel Mac under matching load separately from the timing gate
-        if: matrix.platform == 'macOS-x86_64'
-        run: python -m tools.v2_load_timing validation/generated-rules/load-profile.json --profile
+      - name: Fixed six source measurements under parallel load
+        run: python -m tools.ci.v42_timing ../base-v410 validation/generated-rules/load.json
       - name: Break down model and drawing latency on the same fixture
         run: python -m tools.benchmark_chart_phases validation/generated-rules/phases.json --count 20 --speed 3 --project tests/fixtures/v16/project.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
@@ -120,11 +156,9 @@ jobs:
           name: load-${{ matrix.platform }}
           path: |
             validation/generated-rules/load.json
-            validation/generated-rules/load-profile.json
+            validation/generated-rules/load.rounds/
             validation/generated-rules/phases.json
           if-no-files-found: error
-      - name: Enforce full-chart P95 after preserving the raw timings
-        run: python -m tools.ci.chart_gate validation/generated-rules/load.json
       - name: Exercise Windows edits during a running dispersion batch in both orders
         if: runner.os == 'Windows'
         timeout-minutes: 20
@@ -149,7 +183,7 @@ jobs:
     name: First launch, two packaged checks and v4 flights on ${{ matrix.platform }}
     needs: build
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 295
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
@@ -170,6 +204,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
@@ -179,7 +214,7 @@ jobs:
           name: desktop-${{ matrix.platform }}
           path: release
       - run: python -m tools.v2_package_check release validation/generated-rules
-        timeout-minutes: 55
+        timeout-minutes: 100
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
@@ -191,6 +226,15 @@ jobs:
       # dependencies and reuse this native runner for the full v4 matrix.
       - run: python -m pip install -r requirements.txt Cython==3.0.12 setuptools==75.8.0
       - run: python tools/build_native.py build_ext --inplace
+      - name: Rebuild missing extended flags on the same runner
+        shell: bash
+        run: |
+          set -e
+          git worktree add --detach ../base-v410 v4.1.0
+          mkdir -p audit
+          here="$PWD"
+          (cd ../base-v410 && python tools/build_native.py build_ext --inplace && python "$here/tools/ci/v42_flags.py" "$here/audit/base-flags.json" 3)
+          python tools/ci/v42_flags.py audit/candidate-flags.json 3
       - name: Check 1000 flights and 100 independent repeats on ${{ matrix.platform }}
         timeout-minutes: 240
         run: python -m tools.v4_qualification audit/qualification.jsonl --count 1000 --workers 3 --platform ${{ matrix.platform }}
@@ -198,10 +242,11 @@ jobs:
         if: always()
         with:
           name: v4-${{ matrix.platform }}
-          path: audit/qualification.jsonl
+          path: audit/
           if-no-files-found: error
 
   features:
+    needs: admission
     name: Rebuild development features for ${{ matrix.suite }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
@@ -215,6 +260,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: ${{ matrix.python }}
@@ -240,17 +286,19 @@ jobs:
     uses: ./.github/workflows/fixed-v2.yml
 
   continuous-grid:
+    needs: admission
     uses: ./.github/workflows/continuous-grid.yml
 
   v4-compare:
     name: Compare independent solvers and all three native platforms
-    needs: packaged
+    needs: [packaged, continuous-grid]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
@@ -260,12 +308,18 @@ jobs:
           path: evidence
           merge-multiple: false
       - run: python -m pip install -r requirements.txt
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: grid31-*
+          path: evidence/grid
+          merge-multiple: true
       - run: python -m tools.ci.v4_platforms evidence audit/v4-report.json
+      - run: python -m tools.ci.v42_regression evidence audit/h1.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: qualification-4
-          path: audit/v4-report.json
+          path: audit/
           if-no-files-found: error
 
   qualification:

@@ -9,6 +9,8 @@ import subprocess
 
 from rocket import __version__
 from tools.ci.release_materials import check_archives, check_manuals
+from tools.ci.v42_policy import gates, remote_history
+from tools.ci import v42_docs, v42_assets
 
 
 def release_args(tag, sha, version=__version__):
@@ -27,6 +29,7 @@ def check_run(info, run, repo, sha, main):
         or info["head_repository"]["full_name"] != repo
         or info["path"] != ".github/workflows/release.yml"
         or info["event"] not in ("push", "workflow_dispatch")
+        or info.get("run_attempt") != 1
         or info["status"] != "completed"
         or info["conclusion"] != "success"
         or info["head_sha"] != sha
@@ -47,6 +50,8 @@ def check_remote(run, tag, repo, sha):
     if any(ref["ref"] == "refs/tags/" + tag for ref in refs) and api("commits/" + tag)["sha"] != sha:
         raise ValueError("Existing tag points to another revision")
     check_run(info, run, repo, sha, api("commits/main")["sha"])
+    remote_history(info, repo, "admitted by original preflight")
+    gates()
 
 
 def stage(folder, tag, sha):
@@ -59,6 +64,7 @@ def stage(folder, tag, sha):
     subprocess.run(["git", "archive", "--format=zip", f"--prefix=RocketFlightSimulator-{tag}/",
                     f"--output={source}", sha], check=True, env={**os.environ, "TZ": "UTC"})
     assets.append(source)
+    assets.extend(v42_docs.build(folder, tag))
     manifest = folder / "SHA256SUMS.txt"
     with manifest.open("x", encoding="utf-8", newline="\n") as out:
         for path in sorted(assets):
@@ -70,6 +76,7 @@ def stage(folder, tag, sha):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--draft-only", action="store_true")
     args = parser.parse_args()
     env = os.environ
     run, tag, repo, sha = (env[k] for k in ("VERIFIED_RUN", "RELEASE_TAG", "GITHUB_REPOSITORY", "GITHUB_SHA"))
@@ -83,10 +90,25 @@ def main():
         check_manuals()
         check_archives(Path("release"), Path("checks"))
         files = stage(Path("release"), tag, sha)
+        expected = v42_assets.verify(Path("release"), tag, sha)
         check_remote(run, tag, repo, sha)
-        subprocess.run(["gh", "release", "create", tag, *flags, "--title",
-                        f"RocketFlightSimulator {tag}", "--notes-file",
-                        f"docs/releases/{tag}.md", *files], check=True)
+        def find_drafts():
+            releases = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases?per_page=100"]))
+            return [r["id"] for r in releases if r["draft"] and r["tag_name"] == tag]
+
+        drafts = find_drafts()
+        if not drafts:
+            subprocess.run(["gh", "release", "create", tag, *flags, "--draft", "--title",
+                            f"RocketFlightSimulator {tag}", "--notes-file",
+                            f"docs/releases/{tag}.md", *files], check=True)
+            drafts = find_drafts()
+        release_id, = drafts
+        v42_assets.readback(repo, tag, sha, release_id, expected, True)
+        if not args.draft_only:
+            check_remote(run, tag, repo, sha)
+            subprocess.run(["gh", "api", "--method", "PATCH", f"repos/{repo}/releases/{release_id}",
+                            "-F", "draft=false"], check=True, stdout=subprocess.DEVNULL)
+            v42_assets.readback(repo, tag, sha, release_id, expected, False)
 
 
 if __name__ == "__main__":

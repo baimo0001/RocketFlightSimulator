@@ -12,7 +12,7 @@ import time
 import zipfile
 
 from tools.v2_startup_series import boot_time, measure
-from tools.ci.chart_gate import FIXTURE, check_measurement
+from tools.ci.v42_timing import evaluate, native, paired_packages, RULES
 
 
 def verify(command, target):
@@ -25,7 +25,7 @@ def verify(command, target):
                 response=(proc.stdout+proc.stderr).replace(str(target),'package').strip()[:320])
 
 
-def run(archive,out):
+def run(archive,out,baseline):
     out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='package-check-') as tmp:
         root=Path(tmp)
@@ -79,17 +79,30 @@ def run(archive,out):
             raise ValueError('Packaged self-check did not reproduce exactly')
         # Timings vary by design. Leave the two numerical fingerprints untouched.
         chart=(out/'chart.json').resolve()
-        subprocess.run([binary,'--chart-check',chart,'--project',FIXTURE], check=True, timeout=540)
+        paired_packages(binary,archive,baseline,chart)
         raw = chart.read_bytes()
         data['chart_sha256'] = hashlib.sha256(raw).hexdigest()
         (out/'launch.json').write_text(json.dumps(data,indent=2)+'\n',encoding='utf8')
-        check_measurement(json.loads(raw), packaged=True)
+        evaluate(json.loads(raw), packaged=True, target=native(), candidate=data['zip_sha256'])
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('directory',type=Path)
     p.add_argument('out',type=Path)
+    p.add_argument('--baseline',type=Path)
     args=p.parse_args()
     bundle,=args.directory.glob('*.zip')
-    run(bundle,args.out)
+    if args.baseline:
+        run(bundle,args.out,args.baseline)
+    else:
+        from urllib.request import urlopen
+        name = 'Windows' if native()=='Windows-x64' else native()
+        url=f'https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-{name}-v4.1.0.zip'
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'baseline.zip'
+            with urlopen(url,timeout=120) as response:
+                path.write_bytes(response.read(150_000_000))
+            if hashlib.sha256(path.read_bytes()).hexdigest()!=RULES['base_sha256'][native()]:
+                raise ValueError('Baseline ZIP checksum mismatch')
+            run(bundle,args.out,path)

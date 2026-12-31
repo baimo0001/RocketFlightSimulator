@@ -6,8 +6,12 @@ on:
         description: '成功通过 Desktop release 验收的运行 ID'
         required: true
         type: string
+      draft_only:
+        description: 'Create and verify a draft only'
+        type: boolean
+        default: true
       tag:
-        description: '与源码版本一致的标签，例如 v4.1.0rc1 或 v4.1.0'
+        description: '与源码版本一致的标签，例如 v4.2.0'
         required: true
         type: string
 
@@ -23,7 +27,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 35
     permissions:
       actions: read
       contents: write
@@ -53,7 +57,11 @@ jobs:
           github-token: ${{ github.token }}
       - name: Verify the exact desktop archives and manuals
         run: python3 -m tools.ci.release_materials --archives release --checks checks
-      - name: Prepare source and checksums, recheck main and publish
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m pip install markdown-it-py==4.4.0 beautifulsoup4==4.15.0
+      - name: Prepare all assets, verify draft and re-download after publication
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -m tools.ci.promotion --publish
+        run: python3 -m tools.ci.promotion --publish ${{ inputs.draft_only && '--draft-only' || '' }}

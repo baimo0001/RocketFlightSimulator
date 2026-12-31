@@ -129,3 +129,12 @@ Mac 在包含应用的可写目录运行以下命令。
 ## 原始加速度记录的校正
 
 用 `--calibrate-port` 导入原始箭轴比力时，可追加 `--correct-raw-accel`，按当前项目的六面标定比例与零偏校正输入。需要工程已启用加速度计传感器误差并填写校正值。数据须以箭头向上为正。已经校正、已经去重力或使用垂向净加速度时请省略此选项。详见[加速度计设置](SEPARATION.md#加速度计误差与清零)。
+
+## 4.2.0 试车批次与飞控误差分解
+
+从源码根目录运行，输出目录用新路径。桌面包可从“仿真”菜单选择相同功能。
+
+    python app.py --project examples/飞控核对/六自由度单级.json --run --flight-log examples/飞控核对/合成飞控.csv --export outputs/log42
+    python app.py --project examples/飞控核对/六自由度单级.json --thrust-batch examples/试车批次/batch.json --export outputs/batch42
+
+[飞控核对字段](FLIGHT_LOG.md) · [批次清单与区间含义](THRUST_BATCH.md)

@@ -4,6 +4,8 @@
 
 [4.1.0 桌面版](releases/v4.1.0.md)已包含 Python 和运行所需的组件。第一次使用，先下载程序压缩包和校验清单，核对后解压打开。想直接看飞行曲线，可以跳过文末的自检和源码安装。
 
+[4.2.0 本地验收版](releases/v4.2.0.md)沿用相同安装步骤。下方链接指向已发布的 4.1.0，不能用其清单核对本地验收包。
+
 ## 选对下载包
 
 打开 [4.1.0 发布页](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0)，展开 **Assets**（下载文件），也可以直接点下表中的链接。只选一份与电脑匹配的 ZIP 压缩包，再下载 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/SHA256SUMS.txt) 这份文件校验清单。把两个文件放在同一个文件夹里，例如“下载”。

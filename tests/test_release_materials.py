@@ -21,7 +21,7 @@ def test_current_manuals_reference_the_version_being_packaged():
     assert title == f"# RocketFlightSimulator {__version__}"
     assert f"]({tag}.md)" in (root / "docs/releases/README.md").read_text(encoding="utf8")
     # Dev builds keep the latest real downloads, never publish invented links.
-    downloads = "v4.0.0" if ".dev" in __version__ else tag
+    downloads = "v4.1.0" if "本地验收版" in (root / "README.md").read_text(encoding="utf8") else tag
     for name in ("README.md", "docs/INSTALL.md"):
         text = (root / name).read_text(encoding="utf8")
         assert tag[1:] in text
@@ -49,11 +49,11 @@ def test_draft_fails_in_each_bundled_document(tmp_path):
 def test_installers_match_tested_digests_and_checks(tmp_path, monkeypatch):
     checked = []
 
-    def inspect(report, *, packaged, target):
-        assert packaged and report == dict(name=target)
+    def inspect(report, *, packaged, target, candidate):
+        assert packaged and report == dict(name=target) and len(candidate)==64
         checked.append(target)
 
-    monkeypatch.setattr("tools.ci.release_materials.check_measurement", inspect)
+    monkeypatch.setattr("tools.ci.release_materials.evaluate", inspect)
     for name in ("Windows-x64", "macOS-arm64", "macOS-x86_64"):
         label = name.split("-x64")[0]
         path = tmp_path / f"RocketFlightSimulator-{label}-v{__version__}.zip"
@@ -144,14 +144,14 @@ def test_candidate_cannot_replace_stable_release():
 
 def test_run_origin_workflow_and_main_must_all_match():
     repo = dict(full_name="org/project")
-    ok = dict(id=52, event="push", path=".github/workflows/release.yml", status="completed",
+    ok = dict(id=52, run_attempt=1, event="push", path=".github/workflows/release.yml", status="completed",
               repository=repo, head_repository=repo, conclusion="success", head_sha="match")
 
     def check(info, main="match"):
         promotion.check_run(info, "52", "org/project", "match", main)
 
     check(ok)
-    for key, value in dict(status="in_progress", conclusion="failure", head_sha="old", id=45,
+    for key, value in dict(status="in_progress", run_attempt=2, conclusion="failure", head_sha="old", id=45,
                            path=".github/workflows/ci.yml", event="pull_request",
                            head_repository=dict(full_name="fork/project")).items():
         with pytest.raises(ValueError):
@@ -178,7 +178,13 @@ def test_promotion_uses_an_explicit_asset_list(tmp_path, monkeypatch):
         Path(command[-2].split("=", 1)[1]).write_bytes(b"source")
 
     monkeypatch.setattr(promotion.subprocess, "run", archive)
+    def manuals(folder, tag):
+        files = [folder / "Manual.zip", folder / "Tutorial.html"]
+        for f in files:
+            f.write_bytes(b"docs")
+        return files
+    monkeypatch.setattr(promotion.v42_docs, "build", manuals)
     assets = promotion.stage(tmp_path, "v4.1.0", "example")
-    assert len(assets) == 5
+    assert len(assets) == 7
     assert assets[-1].read_text().splitlines() == [
         hashlib.sha256(path.read_bytes()).hexdigest()+"  "+path.name for path in sorted(assets[:-1])]

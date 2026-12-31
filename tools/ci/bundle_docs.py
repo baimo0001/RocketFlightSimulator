@@ -40,6 +40,8 @@ MANUALS = {
     "docs/CONFIGURATIONS.md",
     "docs/FLIGHT_CARD.md",
     "docs/FLIGHT_LOG.md",
+    "docs/THRUST_BATCH.md",
+    "docs/releases/v4.2.0.md",
     "docs/MONTE_CARLO.md",
     "docs/ORK_IMPORT.md",
     "docs/THREE_DIMENSIONAL_FLIGHT.md",

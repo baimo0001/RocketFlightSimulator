@@ -1,6 +1,8 @@
-# RocketFlightSimulator 4.1.0 使用手册
+# RocketFlightSimulator 4.2.0 使用手册
 
 [下载正式版 4.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0) · [安装与自检](INSTALL.md) · [入门教程](USAGE.md) · [界面速查](UI.md) · [命令行](CLI.md) · [版本说明](releases/v4.1.0.md) · [飞控日志](FLIGHT_LOG.md)
+
+4.2.0 新增[上升段误差分解](FLIGHT_LOG.md)和[试车批次与峰高区间](THRUST_BATCH.md)。[版本说明](releases/v4.2.0.md)列出合成验证与实飞证据的区别。
 
 ## 第一次使用
 

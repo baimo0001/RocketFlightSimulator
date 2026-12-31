@@ -8,7 +8,9 @@ import zipfile
 
 from rocket import __version__
 from tools.ci.bundle_docs import MANUALS, ROOT
-from tools.ci.chart_gate import TARGETS, check_measurement
+from tools.ci.chart_gate import TARGETS
+from tools.ci.v42_timing import evaluate
+from tools.ci.v42_policy import claims, gates
 
 
 def check_manuals(root=ROOT):
@@ -16,6 +18,8 @@ def check_manuals(root=ROOT):
     required = {"README.md", "CHANGELOG.md", notes}
     if not required <= MANUALS:
         raise ValueError("Current release notes missing from offline manuals")
+    if root == ROOT:
+        claims((root / notes).read_text(encoding="utf8"), json.loads((root / "validation/development/v42/cross.json").read_bytes()))
     for name in sorted(MANUALS):
         body = (root / name).read_text(encoding="utf-8-sig")
         if "尚未发布" in body or (name in required and __version__ not in body):
@@ -56,7 +60,7 @@ def check_archives(archives, checks):
             or first != (folder / "check-2.json").read_bytes()
             or report["platform"]["version"] != __version__
             or not report["platform"]["packaged"]
-            or report["count"] != 100
+            or report["count"] != gates()["H2"]["package_cases"]
             or not report["passed"]
             or report["failures"]
         ):
@@ -65,7 +69,7 @@ def check_archives(archives, checks):
         chart = (folder / "chart.json").read_bytes()
         if hashlib.sha256(chart).hexdigest() != launch.get("chart_sha256"):
             raise ValueError(f"Chart report differs from the packaged measurement: {name}")
-        check_measurement(json.loads(chart), packaged=True, target=name)
+        evaluate(json.loads(chart), packaged=True, target=name, candidate=launch["zip_sha256"])
 
 
 if __name__ == "__main__":

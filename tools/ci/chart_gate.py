@@ -34,7 +34,7 @@ def _fixture_hashes(target):
     return {hashlib.sha256(content).hexdigest() for content in choices}
 
 
-def check_measurement(report, *, packaged, target=None):
+def check_measurement(report, *, packaged, target=None, enforce=True):
     machine = TARGETS[target] if target is not None else (platform.system(), platform.machine().lower())
     limit = LIMIT_S[machine]
     cpus = report["logical_cpus"]
@@ -71,7 +71,7 @@ def check_measurement(report, *, packaged, target=None):
     if not math.isclose(report["p95"]["chart"], p95, rel_tol=1e-12):
         raise ValueError("Chart P95 differs from the raw measurements")
     print(f"{machine} full chart P95 {p95:.6f} s, limit {limit:.3f} s", flush=True)
-    if p95 > limit:
+    if enforce and p95 > limit:
         raise ValueError("Full chart latency exceeds the platform limit")
     return p95
 

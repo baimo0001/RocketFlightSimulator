@@ -4,6 +4,8 @@
 
 **[下载 4.1.0 正式版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0)** · [第一次仿真](#第一次仿真) · [图文教程](docs/USAGE.md) · [手册目录](docs/README.md) · [版本说明](docs/releases/v4.1.0.md)
 
+**4.2.0 本地验收版**　新增[飞控误差分解](docs/FLIGHT_LOG.md)和[试车批次峰高区间](docs/THRUST_BATCH.md)。[查看范围和结论](docs/releases/v4.2.0.md)。当前正式下载仍为 4.1.0。
+
 ## 下载与启动
 
 桌面版自带运行环境。Windows 用户打开 **设置 → 系统**，在 **系统信息** 或 **关于** 中查看“系统类型”。Mac 用户点屏幕左上角的苹果菜单，选 **关于本机**，看“芯片”或“处理器”一栏。
