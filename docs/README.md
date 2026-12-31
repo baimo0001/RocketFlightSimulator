@@ -1,6 +1,6 @@
 # RocketFlightSimulator 4.2.0 使用手册
 
-[下载正式版 4.1.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0) · [安装与自检](INSTALL.md) · [入门教程](USAGE.md) · [界面速查](UI.md) · [命令行](CLI.md) · [版本说明](releases/v4.1.0.md) · [飞控日志](FLIGHT_LOG.md)
+[下载正式版 4.2.0](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.2.0) · [安装与自检](INSTALL.md) · [入门教程](USAGE.md) · [界面速查](UI.md) · [命令行](CLI.md) · [版本说明](releases/v4.2.0.md) · [飞控日志](FLIGHT_LOG.md)
 
 4.2.0 新增[上升段误差分解](FLIGHT_LOG.md)和[试车批次与峰高区间](THRUST_BATCH.md)。[版本说明](releases/v4.2.0.md)列出合成验证与实飞证据的区别。
 
@@ -68,7 +68,7 @@
 
 ## 使用和分享
 
-GitHub 上的手册会持续修订。已下载的桌面包保留发布时的说明。4.1.0 桌面包中有飞行曲线、三维回放、落点散布和实飞标定四张教程图。其他界面截图、部分研究档案和源码链接需联网打开。
+GitHub 上的手册会持续修订。已下载的桌面包保留发布时的说明。4.2.0 桌面包中有飞行曲线、三维回放、落点散布和实飞标定四张教程图。其他界面截图、部分研究档案和源码链接需联网打开。
 
 项目可能包含原始标定曲线，散布报告可能包含经纬度。上传公开 Issue 前先在副本中删除个人信息、精确位置和未获授权的数据。盲测观测资料由独立保管人保存。
 

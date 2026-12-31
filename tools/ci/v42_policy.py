@@ -10,7 +10,7 @@ from rocket import __version__
 
 ROOT = Path(__file__).resolve().parents[2]
 FILE = "validation/release/v42/gates.json"
-FREEZE = "9d5fc61354e53867b8d5a47e6de6dd4178e213b0"
+FREEZE = "14609f2e4a4c3521e29633b53b6d42cbf478d072"
 SHA = "76116374a2f37abcba57a021b7912a1f3b85114741ffcb12e6cef4b207968006"
 
 

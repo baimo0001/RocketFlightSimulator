@@ -20,16 +20,16 @@ def test_current_manuals_reference_the_version_being_packaged():
     title = (root / notes).read_text(encoding="utf8").splitlines()[0]
     assert title == f"# RocketFlightSimulator {__version__}"
     assert f"]({tag}.md)" in (root / "docs/releases/README.md").read_text(encoding="utf8")
-    # Dev builds keep the latest real downloads, never publish invented links.
-    downloads = "v4.1.0" if "本地验收版" in (root / "README.md").read_text(encoding="utf8") else tag
     for name in ("README.md", "docs/INSTALL.md"):
         text = (root / name).read_text(encoding="utf8")
         assert tag[1:] in text
-        assert f"/releases/tag/{downloads})" in text
-        prefix = f"/releases/download/{downloads}/"
+        assert "本地验收版" not in text
+        assert f"/releases/tag/{tag})" in text
+        prefix = f"/releases/download/{tag}/"
         assert prefix + "SHA256SUMS.txt)" in text
-        for label in ("Windows", "macOS-arm64", "macOS-x86_64"):
-            assert f"{prefix}RocketFlightSimulator-{label}-{downloads}.zip)" in text
+        for label in ("Windows", "macOS-arm64", "macOS-x86_64", "Manual"):
+            assert f"{prefix}RocketFlightSimulator-{label}-{tag}.zip)" in text
+        assert f"{prefix}RocketFlightSimulator-Tutorial-{tag}.html)" in text
 
 
 def test_draft_fails_in_each_bundled_document(tmp_path):

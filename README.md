@@ -2,21 +2,23 @@
 
 在 Windows 或 Mac 上离线模拟模型火箭从点火到落地的全过程。你可以用内置示例看懂飞行曲线，也可以输入自己的箭体尺寸、质量和推力曲线，比较风、地形和开伞时刻对落点的影响。
 
-**[下载 4.1.0 正式版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.1.0)** · [第一次仿真](#第一次仿真) · [图文教程](docs/USAGE.md) · [手册目录](docs/README.md) · [版本说明](docs/releases/v4.1.0.md)
+**[下载 4.2.0 正式版](https://github.com/baimo0001/RocketFlightSimulator/releases/tag/v4.2.0)** · [第一次仿真](#第一次仿真) · [图文教程](docs/USAGE.md) · [手册目录](docs/README.md) · [版本说明](docs/releases/v4.2.0.md)
 
-**4.2.0 本地验收版**　新增[飞控误差分解](docs/FLIGHT_LOG.md)和[试车批次峰高区间](docs/THRUST_BATCH.md)。[查看范围和结论](docs/releases/v4.2.0.md)。当前正式下载仍为 4.1.0。
+**4.2.0 新增**　用[飞控日志](docs/FLIGHT_LOG.md#420-上升段误差分解)分开看动力段缺口和滑行段偏差，或用[同批 HX711 试车](docs/THRUST_BATCH.md)估算峰高区间。默认物理模型保持不变。
 
 ## 下载与启动
+
+[交互教程 HTML](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/RocketFlightSimulator-Tutorial-v4.2.0.html) · [离线手册 ZIP](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/RocketFlightSimulator-Manual-v4.2.0.zip)。下载后可以离线阅读。教程中可切换 11 条 G69 历史记录，手册解压后从 `开始阅读.html` 进入。
 
 桌面版自带运行环境。Windows 用户打开 **设置 → 系统**，在 **系统信息** 或 **关于** 中查看“系统类型”。Mac 用户点屏幕左上角的苹果菜单，选 **关于本机**，看“芯片”或“处理器”一栏。
 
 | 你的电脑 | 下载 ZIP 压缩包 | 完整解压后打开 |
 | --- | --- | --- |
-| Windows，系统类型为 x64 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-Windows-v4.1.0.zip) | 文件夹中的 `RocketFlightSimulator.exe` |
-| Mac，芯片为 Apple M 系列 | [Mac 版 · Apple 芯片](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-arm64-v4.1.0.zip) | `RocketFlightSimulator.app` |
-| Mac，处理器为 Intel | [Mac 版 · Intel](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/RocketFlightSimulator-macOS-x86_64-v4.1.0.zip) | `RocketFlightSimulator.app` |
+| Windows，系统类型为 x64 | [Windows x64](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/RocketFlightSimulator-Windows-v4.2.0.zip) | 文件夹中的 `RocketFlightSimulator.exe` |
+| Mac，芯片为 Apple M 系列 | [Mac 版 · Apple 芯片](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/RocketFlightSimulator-macOS-arm64-v4.2.0.zip) | `RocketFlightSimulator.app` |
+| Mac，处理器为 Intel | [Mac 版 · Intel](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/RocketFlightSimulator-macOS-x86_64-v4.2.0.zip) | `RocketFlightSimulator.app` |
 
-首次打开前，下载同一版本的 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.1.0/SHA256SUMS.txt)，按[安装指南核对压缩包](docs/INSTALL.md#核对文件)。Windows 版未签名，请把主程序和 `_internal` 文件夹放在一起。两个 Mac 版采用临时签名，未经 Apple 公证。遇到系统提示时，请查看[首次打开](docs/INSTALL.md#首次打开)。
+首次打开前，下载同一版本的 [SHA256SUMS.txt](https://github.com/baimo0001/RocketFlightSimulator/releases/download/v4.2.0/SHA256SUMS.txt)，按[安装指南核对压缩包](docs/INSTALL.md#核对文件)。Windows 版未签名，请把主程序和 `_internal` 文件夹放在一起。两个 Mac 版采用临时签名，未经 Apple 公证。遇到系统提示时，请查看[首次打开](docs/INSTALL.md#首次打开)。
 
 <a name="快速开始"></a>
 
@@ -51,11 +53,13 @@
 
 ## 用飞控记录核对仿真
 
-飞控日志是飞行计算机按时间记录的高度、角速度和加速度计读数。4.1.0 可以把这些数据和仿真结果逐帧对齐。第一次练习用软件自带的合成数据，全程无需连接设备。
+飞控日志是飞行计算机按时间记录的高度、角速度和加速度计读数。软件会把这些数据和仿真结果逐帧对齐。第一次练习用软件自带的合成数据，全程无需连接设备。
 
 1. 选 **文件 → 仿真示例 → 六自由度飞控核对（合成）**，点 **运行仿真**。
 2. 等计算结束，选 **仿真 → 飞控日志核对…**，打开对话框中预选的 `合成飞控.csv`，再选择报告的保存位置。
 3. 打开名称以 `飞控核对_` 开头的新文件夹，双击 `report.html`，找到 **主段飞控核对**。示例给滚转角速度加了一个固定偏差，第一张对照图标题中的均方根误差（RMSE）应约为 **0.02 rad/s**。
+
+**试试误差分解。** 选择 **文件 → 仿真示例 → 飞控误差分解（合成）**，运行后在 **仿真 → 飞控日志核对…** 里打开 `合成偏差.csv`。查看报告的 **上升段误差分解**。已知总冲下调 20%、阻力系数上调 25%，程序估出的动力段等效缺口约为 19.65%，滑行段等效阻力面积偏高约 26.26%。实飞中，质量误差也会影响这些读数。
 
 [逐步核对 347 帧数据](docs/FLIGHT_LOG.md) · [准备自己的飞控 CSV](docs/FLIGHT_LOG.md#数据格式) · [查找示例文件](docs/INSTALL.md#示例在哪里)
 
@@ -79,6 +83,12 @@
 <a name="如何理解精度"></a>
 
 ## 运行速度与验证结果
+
+- **4.2.0 误差分解**　[48 组注入检查](validation/development/v42/science.json)中，动力段缺口估计最大误差为 0.989 个百分点，滑行段阻力面积最大相对误差为 1.032%。[11 次 G69 复核](validation/development/v42/G69.md)只作事后诊断。推力偏低、起飞质量偏大和传感器误差仍难以区分。
+- **4.2.0 跨软件对照**　[RocketPy 的 8 个预登记单级算例](validation/development/v42/C1.md)符合 64 项限值。攻角峰按空速至少 15 m/s 判定，全段另报。两个算例的全段峰值差超过 2°。适用范围见[版本说明](docs/releases/v4.2.0.md)。
+- **4.2.0 发布检查**　[七项硬门和三项结论门](validation/release/v42/README.md)已预先登记。图表响应在同机对 4.1.0 与 4.2.0 各测三轮，取 P95 的中位数。[查看桌面验收记录](https://github.com/baimo0001/RocketFlightSimulator/actions/workflows/release.yml)
+
+### 4.1.0 的历史对照
 
 - **单次仿真耗时**　同一台 Apple M2 电脑上，每版预热一次，再交替计时各 9 次。单级平地六自由度仿真的中位耗时从 4.0.0 的 235.24 ms 降至 4.1.0 的 90.98 ms，缩短 **61.3%**。计时包括建模、积分和采样，启动、绘图和导出另计。[完整计时条件](docs/releases/v4.1.0.md#运行效率) · [三平台图表响应时间](docs/V41_CHARTS.md#410-正式版的图表响应时间)
 - **桌面验收**　[4.1.0 第 63 轮验收](https://github.com/baimo0001/RocketFlightSimulator/actions/runs/52716666746)的 26 项任务全部通过。Windows x64、Apple 芯片 Mac 和 Intel Mac 各自完成 14,000 个传统构型、1,000 个扩展工程和其中 100 个工程的独立求解器复算。每个程序包的两轮自检各含 100 例，两轮结果一致。[4.0.0 对照基线](docs/releases/v4.0.0.md#单次仿真耗时)
