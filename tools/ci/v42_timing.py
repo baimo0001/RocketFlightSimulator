@@ -29,10 +29,21 @@ def native():
 
 def evaluate(data, *, packaged, target, candidate):
     runs = data["series"]
-    if os.environ.get("GITHUB_ACTIONS") == "true" and "run" in data:
+    if os.environ.get("GITHUB_ACTIONS") == "true":
         expected = os.environ.get("VERIFIED_RUN") or os.environ["GITHUB_RUN_ID"]
-        if data["run"] != expected or data["commit"] != os.environ["GITHUB_SHA"]:
+        if (
+            data.get("run") != expected
+            or data.get("attempt") != 1
+            or data.get("commit") != os.environ["GITHUB_SHA"]
+        ):
             raise ValueError("H5 record from another run or revision")
+    if len(
+        {
+            hashlib.sha256(json.dumps(r["raw"], sort_keys=True).encode()).digest()
+            for r in runs
+        }
+    ) != len(runs):
+        raise ValueError("Repeated raw data in H5 timing series")
     if (
         [r["role"] for r in runs] != RULES["order"]
         or [r["ordinal"] for r in runs] != list(range(1, 7))
@@ -73,6 +84,8 @@ def measure(out, base, candidate, commands, packaged):
         raise ValueError("No repeated timing attempts")
     out = out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
+    if out.exists():
+        raise FileExistsError(out)
     rawdir = out.with_suffix(".rounds")
     rawdir.mkdir()
     data = dict(
@@ -81,7 +94,9 @@ def measure(out, base, candidate, commands, packaged):
         candidate=candidate,
         gates_sha256=digest(GATES),
         run=os.getenv("GITHUB_RUN_ID"),
-        commit=os.getenv("GITHUB_SHA"),
+        attempt=int(os.getenv("GITHUB_RUN_ATTEMPT", "1")),
+        commit=os.getenv("GITHUB_SHA")
+        or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         series=[],
     )
     for i, role in enumerate(RULES["order"], 1):

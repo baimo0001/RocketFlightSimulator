@@ -99,8 +99,8 @@ def main():
         drafts = find_drafts()
         if not drafts:
             subprocess.run(["gh", "release", "create", tag, *flags, "--draft", "--title",
-                            f"RocketFlightSimulator {tag}", "--notes-file",
-                            f"docs/releases/{tag}.md", *files], check=True)
+                            f"RocketFlightSimulator {tag}", "--notes",
+                            v42_assets.release_body(repo, tag), *files], check=True)
             drafts = find_drafts()
         release_id, = drafts
         v42_assets.readback(repo, tag, sha, release_id, expected, True)

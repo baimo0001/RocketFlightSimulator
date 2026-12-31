@@ -106,6 +106,8 @@ def compare(name, grid_path, extended, flags_dir, local=False):
             "mixed batch",
         )
     grid.fg.validate(b, name, indices=grid.CASES)
+    for row in rows:
+        q.require_compiled(row)
     report = assess(a, b["rows"], ref, rows)
     records = []
     for label, sha in [("base", GATES["baseline"]), ("candidate", b["commit"])]:
@@ -116,6 +118,10 @@ def compare(name, grid_path, extended, flags_dir, local=False):
         )
         if not local:
             q.check_environment(env, name)
+            q.require(
+                (obj["run"], obj["attempt"]) == (batch["run"], str(batch["attempt"])),
+                "mixed warning capture",
+            )
         q.require(
             obj["commit"] == sha
             and q.digest(obj["rows"]) == obj["sha256"]

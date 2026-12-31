@@ -91,7 +91,9 @@ def series(values):
     )
 
 
-def test_h5_measures_all_pairs_and_recomputes_from_raw():
+def test_h5_measures_all_pairs_and_recomputes_from_raw(monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
     def check(data):
         return timing.evaluate(
             data, packaged=True, target="Windows-x64", candidate="new"
@@ -99,6 +101,23 @@ def test_h5_measures_all_pairs_and_recomputes_from_raw():
 
     good = series([0.4, 0.8, 0.43, 0.4, 0.4, 0.44])
     assert check(good)["candidate_ms"] == 440.0
+    copied = deepcopy(good)
+    copied["series"][2]["raw"] = copied["series"][1]["raw"]
+    with pytest.raises(ValueError):
+        check(copied)
+    with monkeypatch.context() as m:
+        m.setenv("GITHUB_ACTIONS", "true")
+        m.setenv("GITHUB_RUN_ID", "12")
+        m.setenv("GITHUB_SHA", "current")
+        m.delenv("VERIFIED_RUN", raising=False)
+        with pytest.raises(ValueError):
+            check(dict(good, run="11", commit="current"))
+        with pytest.raises(ValueError):
+            check(dict(good, run="12", attempt=2, commit="current"))
+        assert (
+            check(dict(good, run="12", attempt=1, commit="current"))["candidate_ms"]
+            == 440.0
+        )
     for bad in [[0.4, 0.45, 0.47, 0.4, 0.4, 0.3], [0.6, 0.503, 0.6, 0.6, 0.6, 0.4]]:
         with pytest.raises(ValueError):
             check(series(bad))
@@ -222,3 +241,66 @@ def test_h6_detects_manual_changes_and_unlisted_assets(tmp_path, monkeypatch):
     (release / names[4]).write_bytes(b"changed")
     with pytest.raises(ValueError):
         assets.verify(release, "v4.2.0", head)
+
+
+def test_h6_draft_and_published_downloads_are_compared_offline(tmp_path, monkeypatch):
+    tag = "v4.2.0"
+    remote = "org/example"
+    body = assets.release_body(remote, tag)
+    assert "](../" not in body and f"/blob/{tag}/docs/FLIGHT_LOG.md" in body
+    repo, folder, head, names = make_release(tmp_path)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(assets, "release_body", lambda org, version: body)
+    expected = assets.verify(folder, tag, head)
+    files = [*names, "SHA256SUMS.txt"]
+    state = dict(
+        tag_name=tag,
+        target_commitish=head,
+        draft=True,
+        prerelease=False,
+        body=body,
+        assets=[dict(name=n, id=i) for i, n in enumerate(files)],
+    )
+    response = {"releases/42": state, "commits/" + tag: dict(sha=head)}
+    called = []
+    run = subprocess.run
+
+    def download(argv, **kwargs):
+        if argv[0] == "git":
+            return run(argv, **kwargs)
+        assert argv[:4] == ["gh", "api", "-H", "Accept: application/octet-stream"]
+        assert argv[4].startswith("repos/org/example/releases/assets/")
+        filename = files[int(argv[4].split("/")[-1])]
+        called.append(filename)
+        kwargs["stdout"].write((folder / filename).read_bytes())
+
+    def api(argv):
+        assert argv[:2] == ["gh", "api"]
+        return json.dumps(response[argv[2].removeprefix("repos/org/example/")]).encode()
+
+    monkeypatch.setattr(subprocess, "run", download)
+    monkeypatch.setattr(subprocess, "check_output", api)
+
+    def read():
+        assets.readback(remote, tag, head, 42, expected, state["draft"])
+
+    read()
+    state["draft"] = False
+    read()
+    assert called == files * 2
+    for k, v in [
+        ("assets", state["assets"][:-1]),
+        ("body", "unapproved"),
+        ("prerelease", True),
+    ]:
+        with monkeypatch.context() as m:
+            m.setitem(state, k, v)
+            with pytest.raises(ValueError):
+                read()
+    with monkeypatch.context() as m:
+        m.setitem(response["commits/" + tag], "sha", "different")
+        with pytest.raises(ValueError, match="tag moved"):
+            read()
+    (folder / files[0]).write_bytes(b"tampered")
+    with pytest.raises(ValueError, match="checksums"):
+        read()

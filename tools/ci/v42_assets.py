@@ -3,7 +3,10 @@
 import hashlib
 import json
 from pathlib import Path
+import posixpath
+import re
 import subprocess
+from urllib.parse import quote
 import tarfile
 import tempfile
 from zipfile import ZipFile
@@ -65,6 +68,19 @@ def verify(folder, tag, commit):
     return hashlib.sha256(expected.encode()).hexdigest()
 
 
+def release_body(repo, tag):
+    """A release page has no docs/releases/ directory for relative links."""
+    notes = Path(f"docs/releases/{tag}.md").read_text(encoding="utf8")
+
+    def pinned(link):
+        dest = posixpath.normpath(posixpath.join("docs/releases", link[1]))
+        if not Path(dest).is_file() or dest.startswith("../"):
+            raise ValueError("Missing release reference " + dest)
+        return f"](https://github.com/{repo}/blob/{tag}/" + quote(dest) + ")"
+
+    return re.sub(r"\]\((\.\./[^)]+)\)", pinned, notes)
+
+
 def readback(repo, tag, commit, release_id, expected, draft):
     def api(path):
         return json.loads(
@@ -74,7 +90,7 @@ def readback(repo, tag, commit, release_id, expected, draft):
     release = api(f"releases/{release_id}")
     if release["tag_name"] != tag or release["draft"] != draft or release["prerelease"]:
         raise ValueError("Unexpected release state")
-    notes = Path(f"docs/releases/{tag}.md").read_text(encoding="utf8")
+    notes = release_body(repo, tag)
     if release["body"].replace("\r\n", "\n").strip() != notes.strip() or (
         draft and release["target_commitish"] != commit
     ):

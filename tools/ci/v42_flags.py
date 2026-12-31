@@ -2,6 +2,7 @@
 
 from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -36,6 +37,8 @@ def capture(target, workers):
         json.dump(
             dict(
                 commit=commit,
+                run=os.getenv("GITHUB_RUN_ID"),
+                attempt=os.getenv("GITHUB_RUN_ATTEMPT"),
                 environment=q.environment(),
                 rows=rows,
                 sha256=q.digest(rows),
