@@ -12,6 +12,18 @@ class Protocol(unittest.TestCase):
         ]
         self.test = {r["record_id"]: 100.0 for r in self.manifest if r["role"] == "validation"}
 
+    def test_blinded_interval_coverage_never_changes_primary_score(self):
+        intervals = dict.fromkeys(self.test, [100., 110.])
+        intervals[next(iter(self.test))] = [80., 99.]
+        result = score(self.manifest, self.test, self.test, intervals)
+        self.assertEqual(result.pop("interval90"), dict(covered=39, n=40, coverage=.975, median_width_m=10.))
+        self.assertEqual(result, score(self.manifest, self.test, self.test))
+        for invalid in ([1, 0], [0, float("nan")], [True, 2], [1]):
+            with self.assertRaises(ValueError):
+                score(self.manifest, self.test, self.test, dict.fromkeys(self.test, invalid))
+        with self.assertRaises(ValueError):
+            score(self.manifest, self.test, self.test, {})
+
     def test_boundary_and_clusters(self):
         self.assertEqual(len(self.test), 40)
         result = score(self.manifest, dict.fromkeys(self.test, 110.0), self.test)

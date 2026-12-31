@@ -1,0 +1,36 @@
+{
+  "role": "pilot_only",
+  "record_id": null,
+  "configuration_id": null,
+  "lot_id": null,
+  "batch_manifest_sha256": null,
+  "project_sha256": null,
+  "prediction_sha256": null,
+  "preflight": {
+    "launch_mass_kg": null,
+    "cg_from_nose_m": null,
+    "wind_speed_m_s": null,
+    "wind_from_deg": null,
+    "weather_record": null,
+    "calibration_id": null,
+    "sample_hz": null,
+    "gyro_range_deg_s": null,
+    "accel_range_m_s2": null,
+    "predicted_peak_m": null,
+    "p05_m": null,
+    "p95_m": null
+  },
+  "postflight": {
+    "raw_sha256": null,
+    "gyro_saturated": null,
+    "clock_gaps": null,
+    "measured_peak_m": null,
+    "power_gap_pct": null,
+    "power_review": null,
+    "pitch_frequency_hz": null,
+    "yaw_frequency_hz": null,
+    "pitch_damping_ratio": null,
+    "yaw_damping_ratio": null,
+    "exceptions": []
+  }
+}
