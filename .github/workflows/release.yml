@@ -48,10 +48,10 @@ jobs:
           name: science
           path: science.json
 
-  # Limit simultaneous macOS allocations to five. Keep the long reference
-  # integrations and desktop builds in separate chains within one attempt.
+  # Finish the grid, migration and compatibility checks before any H5
+  # samples. Each stage requests at most one hosted Apple Silicon runner.
   build:
-    needs: admission
+    needs: [admission, features, parity]
     name: Build and test ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 300
@@ -279,10 +279,9 @@ jobs:
     needs: fixed
     uses: ./.github/workflows/parity.yml
 
-  # Fixed-grid tests do not use the desktop bundles. Start them when the
-  # reference workers finish, in parallel with the native v4 checks.
+  # Do not compete with the migration check for the ARM runner pool.
   fixed:
-    needs: continuous-grid
+    needs: qualification
     uses: ./.github/workflows/fixed-v2.yml
 
   continuous-grid:

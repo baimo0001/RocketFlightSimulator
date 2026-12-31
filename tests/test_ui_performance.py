@@ -65,6 +65,33 @@ class UiPerformanceTests(unittest.TestCase):
         self.assertEqual(canvas.tag_bind('component', '<Double-1>'), binding)
         self.assertEqual(tuple(canvas._tclCommands), callbacks)
 
+    def test_schematic_tracks_geometry_and_mass_but_ignores_nondrawing_edits(self):
+        from copy import deepcopy
+
+        app = self.app
+        self.wait_for(lambda: app.schematic.winfo_width() > 150 and app.schematic.winfo_height() > 110)
+        app.result = run_project(app.get_project(), compare_models=False)
+        app.stale = False
+        app.draw_schematic()
+        original = app.schematic.find_all()
+        self.assertTrue(original)
+        app.result = deepcopy(app.result)
+        body = app.result['project']['body']
+        body['drag_coefficient'] += .03
+        app.draw_schematic()
+        self.assertEqual(original, app.schematic.find_all())
+        # Both the visible silhouette and calculated markers can change independently.
+        for key, value in [('nose_shape', 'ellipsoid'), ('fin_sweep_m', body['fin_sweep_m'] + .01),
+                           ('transition_length_m', .03), ('aft_diameter_m', body['diameter_m'] * .8)]:
+            previous = app.schematic.find_all()
+            body[key] = value
+            app.draw_schematic()
+            self.assertNotEqual(previous, app.schematic.find_all(), key)
+        previous = app.schematic.find_all()
+        app.result['analysis']['cg_initial_m'] += .02
+        app.draw_schematic()
+        self.assertNotEqual(previous, app.schematic.find_all())
+
     def test_appending_form_rows_does_not_regrid_prior_fields(self):
         panel = ttk.Frame(self.root)
         first = ttk.Entry(panel)
@@ -175,6 +202,7 @@ class UiPerformanceTests(unittest.TestCase):
         canvas.toolbar.push_current()
         canvas.draw()
         self.wait_for(lambda: canvas.presented.limits[0]['xlim'] == (1., 3.))
+        photo = canvas._tkphoto
         project = app.get_project()
         project['body']['drag_coefficient'] = .83
         project['solver']['output_step_s'] = .005
@@ -194,6 +222,10 @@ class UiPerformanceTests(unittest.TestCase):
         image, _, expected = PlotRenderer(changed, 'flight_combined').render(
             PlotView(current.width, current.height, current.dpi, ()))
         self.assertTrue(canvas.plot_renderer.canvas.buffer_rgba().tobytes() == image.tobytes())
+        if image.size == (photo.width(), photo.height()):
+            self.assertIs(canvas._tkphoto, photo)
+        from PIL import ImageTk
+        self.assertTrue(ImageTk.getimage(canvas._tkphoto).tobytes() == image.tobytes())
         # Tk owns navigation. The Agg worker receives explicit view limits.
         for updated, fresh in zip(canvas.figure.axes, expected.axes, strict=True):
             self.assertEqual(updated._get_view(), fresh._get_view())
@@ -214,6 +246,14 @@ class UiPerformanceTests(unittest.TestCase):
         app.busy = True
         try:
             app._show_curve_preview([(0., 0.), (1., 2.), (3., 0.)])
+            preview = app.curve_preview
+            before = preview.find_all()
+            self.assertTrue(before)
+            w, h = preview.winfo_width(), preview.winfo_height()
+            preview.event_generate('<Configure>', width=w, height=h)
+            self.assertEqual(preview.find_all(), before)
+            preview.event_generate('<Configure>', width=w+50, height=h)
+            self.assertNotEqual(preview.find_all(), before)
             app._queue_motor_preload(app.canvases[0])
             self.assertIsNotNone(app.curve_preview)
             self.assertTrue(app.curve_preview.winfo_ismapped())
@@ -248,6 +288,44 @@ class UiPerformanceTests(unittest.TestCase):
         self.wait_for(lambda: app.canvases and app.canvases[0].presented)
         self.assertIsNot(app.canvases[0], previous)
         self.assertEqual(len(app.canvases[0].figure.axes[0].lines), 7)
+
+    def test_flight_pane_preserves_curves_labels_and_frame_ownership_on_resize(self):
+        from rocket.plot_view import PlotRenderer, PlotView
+
+        result = run_project(self.app.get_project(), compare_models=False)
+        chart = PlotRenderer(result, 'flight_combined')
+        frames = []
+        for w, h, dpi in [(698, 98, 100), (732, 155, 100), (1020, 232, 100),
+                          (950, 440, 100), (1120, 168, 140)]:
+            view = PlotView(w, h, dpi, ())
+            image, _, _ = chart.render(view)
+            figure = chart.canvas.figure
+            self.assertFalse(figure.get_constrained_layout())
+            renderer = chart.canvas.get_renderer()
+            for axis, field in zip(figure.axes, ('altitude_m', 'velocity_m_s'), strict=True):
+                self.assertEqual(list(axis.lines[0].get_ydata()),
+                                 [r[field] for r in result['flight']['samples']])
+                for box in (axis.get_tightbbox(renderer), axis.yaxis.label.get_window_extent(renderer)):
+                    self.assertGreaterEqual(min(box.x0, box.y0), -1.)
+                    self.assertLessEqual(max(box.x1 - w, box.y1 - h), 1.)
+            legend = figure.axes[0].get_legend().get_window_extent(renderer)
+            if h/dpi < 1.35:
+                right = figure.axes[1].yaxis.label.get_window_extent(renderer)
+                self.assertLess(right.x1, legend.x0)
+            frames.append((image, image.tobytes()))
+        # A later render reuses the Agg buffer. Previously returned pixels must not move.
+        edited = self.app.get_project()
+        edited['body']['drag_coefficient'] += .12
+        result = run_project(edited, compare_models=False)
+        chart.result = result
+        changed, _, updated = chart.render(view)
+        expected, _, fresh = PlotRenderer(result, 'flight_combined').render(view)
+        self.assertTrue(changed.tobytes() != frames[-1][1])
+        self.assertTrue(changed.tobytes() == expected.tobytes())
+        for a, b in zip(updated.axes, fresh.axes, strict=True):
+            self.assertEqual(a._get_view(), b._get_view())
+        for image, original in frames:
+            self.assertTrue(image.tobytes() == original)
 
     def test_short_charts_keep_data_and_restore_stacked_axes_when_enlarged(self):
         from rocket.plot_view import PlotRenderer, PlotView

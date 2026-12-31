@@ -20,6 +20,35 @@ from .report import flight_markers, make_figure
 log = logging.getLogger(__name__)
 
 
+def _arrange_flight(figure):
+    """Size a dual-axis pane once per resize. Do not solve layout on each edit."""
+    width, height = figure.get_size_inches()
+    fixed = width >= 4.5 and height >= .9
+    compact = fixed and height < 1.35
+    figure.set_layout_engine('none' if fixed else 'constrained')
+    legend = figure.axes[0].get_legend()
+    # The two-line legend would cover the time scale in a shallow pane.
+    legend.set_loc('center right' if compact else 'upper right')
+    legend.set_bbox_to_anchor((1., .5) if compact else None, transform=figure.transFigure)
+    bottom, top = (.62, .22) if height >= 2.4 else (.50, .11)
+    if compact:
+        bottom, top = .37, .09
+    for axis in figure.axes:
+        axis.tick_params(labelsize=8 if compact else 10, pad=1 if compact else 3.5)
+        axis.xaxis.label.set_size(8 if compact else 11)
+        axis.xaxis.labelpad = 1 if compact else 4
+        axis.yaxis.label.set_size(8 if compact else 11)
+        # Center long vertical labels in the whole pane when headroom is tight.
+        center = (height/2 - bottom)/(height - bottom - top) if fixed and height < 1.65 else .5
+        axis.yaxis.label.set_y(center)
+        if fixed:
+            left, right = (.70, 2.55) if compact else (.87, .94)
+            axis.set_position((left/width, bottom/height,
+                               1.-(left+right)/width, 1.-(bottom+top)/height))
+        else:
+            axis.set_in_layout(True)
+
+
 def _arrange_short_pane(figure, kind, short):
     """Fit two stacked plots (or the motor grid) into a wide, short pane."""
     from matplotlib.ticker import AutoLocator, MaxNLocator
@@ -121,6 +150,23 @@ class PlotView:
     limits: tuple
 
 
+def _scale_flight(figure):
+    # Vertical guides share their time coordinate with the marker dots. Using
+    # their mixed axes/data transform can round the endpoint after zoom or DPI
+    # changes. Take limits directly from the two curves and all event dots.
+    left, right = figure.axes
+    for axis in (left, right):
+        path = axis.lines[0].get_path()
+        if path.vertices.size:
+            axis.dataLim.update_from_path(path, ignore=True)
+            if axis is left:
+                for marker in left.lines[1::2]:
+                    axis.dataLim.update_from_path(marker.get_path(), ignore=False)
+        else:
+            axis.relim()
+        axis.autoscale(enable=True)
+
+
 def _update_flight(figure, result):
     """Refresh one owner's artists from full-resolution samples, including marker times."""
     flight = result['flight']
@@ -133,13 +179,10 @@ def _update_flight(figure, result):
         t = event['time_s']
         left.lines[1+2*i].set_data([t], [event['altitude_m']])
         left.lines[2+2*i].set_xdata([t, t])
-    for axis in (left, right):
-        if figure.get_constrained_layout():
-            # Short panes use an iterative layout. Start it from the original
-            # subplot, so the previous zoom cannot shift the next frame.
+    if figure.get_constrained_layout():
+        for axis in (left, right):
             axis._set_position(axis.get_subplotspec().get_position(figure))
-        axis.relim()
-        axis.autoscale(enable=True)
+    _scale_flight(figure)
 
 
 class PlotRenderer:
@@ -156,6 +199,8 @@ class PlotRenderer:
         if self.canvas is None:
             figure = make_figure(self.result, self.kind)
             ui.style_plot(figure)
+            if self.kind == 'flight_combined':
+                _scale_flight(figure)
             self.canvas = FigureCanvasAgg(figure)
         elif self.result is not None:
             _update_flight(self.canvas.figure, self.result)
@@ -176,19 +221,7 @@ class PlotRenderer:
                 _arrange_short_pane(figure, self.kind, short)
             self.short = short
         if self.kind == 'flight_combined' and self.layout_size != size:
-            # The dual-axis layout is fixed. Reserve physical space for both
-            # labels once rather than solve constrained layout on every draw.
-            w,h = figure.get_size_inches()
-            if w>=4.5 and h>=2.4:
-                figure.set_layout_engine('none')
-                # Disabling constrained layout leaves a placeholder engine
-                # that rejects subplots_adjust on recent Matplotlib versions.
-                for axis in figure.axes:
-                    axis.set_position((.87/w, .62/h, 1.-1.81/w, 1.-.84/h))
-            elif self.layout_size is not None:
-                for axis in figure.axes:
-                    axis.set_in_layout(True)
-                figure.set_layout_engine('constrained')
+            _arrange_flight(figure)
         self.layout_size = size
         for axis, limits in zip(figure.axes, view.limits, strict=False):
             axis._set_view(limits)
@@ -201,7 +234,9 @@ class PlotRenderer:
         interaction_figure = deepcopy(figure) if not view.limits else None
         self.canvas.draw()
         pixels = self.canvas.buffer_rgba()
-        image = Image.frombytes('RGBA', (pixels.shape[1], pixels.shape[0]), pixels.tobytes())
+        # Take one owned snapshot before Agg reuses this buffer for the next frame.
+        size = (pixels.shape[1], pixels.shape[0])
+        image = Image.frombuffer('RGBA', size, pixels, 'raw', 'RGBA', 0, 1).copy()
         positions = [(axis.get_position(original=True).bounds, axis.get_position().bounds)
                      for axis in figure.axes]
         # The toolbar needs a local figure for navigation. Once initialized, it
@@ -381,7 +416,14 @@ class PlotCanvas(FigureCanvasTkAgg):
         for axis, (original, active) in zip(self.figure.axes, positions, strict=True):
             axis._set_position(original, 'original')
             axis._set_position(active, 'active')
-        photo = ImageTk.PhotoImage(image, master=widget)
+        # refresh_flight detached this bitmap before starting the new render.
+        # A resized or still-visible frame needs its own Tk image.
+        photo = self._tkphoto
+        if (self.loading is not None and isinstance(photo, ImageTk.PhotoImage)
+                and image.size == (photo.width(), photo.height())):
+            photo.paste(image)
+        else:
+            photo = ImageTk.PhotoImage(image, master=widget)
         widget.itemconfigure(self._tkcanvas_image_region, image=photo)
         self._tkphoto = photo
         if self.loading is not None:

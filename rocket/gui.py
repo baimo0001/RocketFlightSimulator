@@ -1170,7 +1170,12 @@ class App:
         values = tuple(analysis[k] for k in ('cg_initial_m', 'cp_m', 'initial_mass_kg',
                                              'stability_initial_cal')) if analysis else None
         boosters = tuple(stage['length_m'] for stage in p.get('boosters', ()))
-        state = (width, height, body.copy(), p['motor']['position_m'], markers, values, boosters)
+        # Only the rendered silhouette and the calculated marker values affect
+        # this canvas. Unrelated edits must not recreate every ruler tick.
+        shape = (body['length_m'], body['diameter_m'], body['nose_length_m'],
+                 body.get('nose_shape', 'conical'), contraction(body), body['fin_position_m'],
+                 body['fin_span_m'], body['fin_root_m'], body['fin_tip_m'], body['fin_sweep_m'])
+        state = (width, height, shape, p['motor']['position_m'], markers, values, boosters)
 
         def paint(key):
             if self.active_component == key:
@@ -1463,8 +1468,18 @@ class App:
         canvas = tk.Canvas(parent, background='#ffffff', highlightthickness=0)
         self.curve_preview = canvas
         canvas.place(x=0,y=0,relwidth=1.,relheight=1.)
-        paint(canvas, points, parent.winfo_width(), parent.winfo_height())
-        canvas.bind('<Configure>', lambda event: paint(canvas,points,event.width,event.height))
+
+        # The first Configure often repeats the exact geometry used at creation.
+        size = None
+
+        def repaint(width, height):
+            nonlocal size
+            if size != (width, height):
+                paint(canvas, points, width, height)
+                size = (width, height)
+
+        repaint(parent.winfo_width(), parent.winfo_height())
+        canvas.bind('<Configure>', lambda event: repaint(event.width, event.height))
         self.results_banner.set('粗步长预览 · 完整结果计算中')
         canvas.update_idletasks()
 
