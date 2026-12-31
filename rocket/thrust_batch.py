@@ -185,6 +185,41 @@ def predict_batch(project, path):
     return dict(batch, project_mass_kg=wet, scenarios=scenarios)
 
 
+def _curve_svg(curve):
+    """Draw the mean curve with extrema preserved in each time bin."""
+    t, force = np.asarray(curve).T
+    peak = max(force)
+    indices = np.arange(len(t))
+    if len(t) > 2400:
+        bins = np.floor(1000 * t / t[-1]).astype(int)
+        groups = np.split(indices, np.flatnonzero(np.diff(bins)) + 1)
+        indices = sorted(
+            {0, len(t) - 1}
+            | {int(g[fn(force[g])]) for g in groups for fn in (np.argmin, np.argmax)}
+        )
+    points = " ".join(
+        f"{69 + 650 * t[i] / t[-1]:.2f},{207 - 168 * force[i] / peak:.2f}"
+        for i in indices
+    )
+    svg = [
+        '<svg viewBox="0 0 760 257" role="img" aria-label="按平均时长绘制的平均推力曲线" style="width:100%;font:15px system-ui;fill:#233645">',
+        '<text x="69" y="19">平均推力 / N</text><text x="719" y="252" text-anchor="end">时间 / s</text>',
+    ]
+    for i in range(5):
+        y = 207 - 42 * i
+        svg.extend(
+            [
+                f'<path d="M69 {y}h650" stroke="#d5ddde"/>',
+                f'<text x="61" y="{y + 5}" text-anchor="end">{peak * i / 4:.4g}</text>',
+                f'<text x="{69 + 162.5 * i}" y="229" text-anchor="middle">{t[-1] * i / 4:.4g}</text>',
+            ]
+        )
+    svg.append(
+        f'<polyline points="{points}" fill="none" stroke="#00736a" stroke-width="3" stroke-linejoin="round"/></svg>'
+    )
+    return "".join(svg)
+
+
 def export_batch(data, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -199,7 +234,7 @@ def export_batch(data, folder):
     labels = {"specified": "工程指定", "unknown": "未知取零", "case_proxy": "壳径代理"}
     heading = "合成练习 · " if data["synthetic"] else ""
     html = [
-        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>批次散布</title><style>body{max-width:820px;margin:4% auto;padding:1em;font:16px/1.7 system-ui}td,th{padding:.45em;border-bottom:1px solid #bbb}table{border-collapse:collapse;width:100%}</style>',
+        '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>批次散布</title><style>body{max-width:870px;margin:2% auto;padding:1em;font:16px/1.7 system-ui;color:#193440}td,th{padding:.45em;border-bottom:1px solid #ccd8d6;vertical-align:top;text-align:left}table{border-collapse:collapse;width:100%}th{background:#edf5f3}div{overflow:auto}a{color:#00635e}small{display:block;max-width:26em;overflow-wrap:anywhere}h1{font-size:1.65em}h2{font-size:1.3em;margin-top:1.5em}td{font-variant-numeric:tabular-nums}h1,p{overflow-wrap:anywhere}</style>',
         f"<h1>{heading}试车批次 {escape(data['batch'])}</h1>",
         f"<p>同批 {len(data['tests'])} 次试车，{len(data['launch_mass_kg'])} 个起飞质量输入。保留每次的总冲与燃时配对，逐一交叉计算实称质量。</p>",
     ]
@@ -209,7 +244,7 @@ def export_batch(data, folder):
             f"<p>{label}　均值 {r['mean']:.5g}，样本标准差 {r['sd']:.4g}，变异系数 {r['cv_pct']:.2f}%</p>"
         )
     html.append(
-        "<h2>峰高预测区间</h2><table><tr><th>动力段等效喷流直径</th><th>P5 / m</th><th>中位 / m</th><th>P95 / m</th></tr>"
+        "<h2>峰高预测区间</h2><div><table><tr><th>动力段等效喷流直径</th><th>P5 / m</th><th>中位 / m</th><th>P95 / m</th></tr>"
     )
     for s in data["scenarios"]:
         values = s["peak_p05_p50_p95_m"]
@@ -222,7 +257,29 @@ def export_batch(data, folder):
             f"<tr><td>{labels[s['name']]} {s['diameter_m'] * 1000:g} mm</td>{cells}</tr>"
         )
     html.append(
-        '</table><p>经验分位数只覆盖本批动力与质量输入。小样本区间不保证未来覆盖率。壳径只作敏感性对照，恒定阻力模型下两列结果可能一致。试车前后质量、温度和标定仅作记录。</p><p><a href="mean_curve.csv">平均曲线</a>　<a href="batch.json">逐例输入和结果</a></p></html>'
+        "</table></div><p>经验分位数只覆盖本批动力与质量输入。小样本区间不保证未来覆盖率。壳径只作敏感性对照，恒定阻力模型下两行结果可能一致。</p>"
+    )
+    html.append("<h2>批次平均曲线</h2>" + _curve_svg(data["curve"]))
+    html.append(
+        "<p>平均曲线保留批次平均总冲。图中密集采样只显示各时间小段的极值。"
+        '<a href="mean_curve.csv">下载完整曲线 CSV</a></p>'
+    )
+    masses = "、".join(f"{v * 1000:.5g}" for v in data["launch_mass_kg"])
+    html.append(
+        f"<h2>逐次记录</h2><p>工程起飞质量 {1000 * data['project_mass_kg']:.5g} g，输入质量 {masses} g。试车前后质量、温度和标定仅作记录。</p>"
+    )
+    html.append(
+        "<div><table><tr><th>文件、采集段与标定</th><th>试车前后 / g</th><th>温度 / ℃</th><th>总冲 / N·s</th><th>时长 / s</th></tr>"
+    )
+    for r in data["tests"]:
+        src = r["source"]
+        html.append(
+            f"<tr><td><small>{escape(src['source_name'])} · {escape(src['segment'])}<br>{escape(r['calibration'])}</small></td>"
+            f"<td>{r['before_kg'] * 1000:.5g} → {r['after_kg'] * 1000:.5g}</td>"
+            f"<td>{r['temperature_c']:g}</td><td>{r['impulse_ns']:.5g}</td><td>{r['duration_s']:.5g}</td></tr>"
+        )
+    html.append(
+        '</table></div><p><a href="batch.json">查看全部输入、倍率和逐例结果 JSON</a></p></html>'
     )
     with (folder / "report.html").open("x", encoding="utf8") as out:
         out.write("\n".join(html))

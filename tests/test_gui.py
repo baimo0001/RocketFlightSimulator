@@ -73,6 +73,37 @@ class GuiTests(unittest.TestCase):
             self.app.compare_flight_log()
             self.assertEqual(notice.call_count, 2)
 
+    def test_v42_example_and_batch_export(self):
+        import json
+        from pathlib import Path
+        from rocket.gui import BIAS_EXAMPLE, LOG_EXAMPLE
+
+        self.app.open_project(example=BIAS_EXAMPLE)
+        self.assertIsNone(self.app.filepath)
+        self.app.apply_result(run_project(self.app.get_project(), compare_models=False))
+        with patch('rocket.gui.filedialog.askopenfilename', return_value='') as choose:
+            self.app.compare_flight_log()
+        options = choose.call_args.kwargs
+        self.assertEqual(options['initialfile'], '合成偏差.csv')
+        self.assertTrue((Path(options['initialdir'])/options['initialfile']).is_file())
+        self.app.open_project(example=LOG_EXAMPLE)
+        before = self.app.get_project()
+        sample = Path(__file__).resolve().parents[1]/'examples/试车批次/batch.json'
+        with (tempfile.TemporaryDirectory() as folder, patch('rocket.gui.messagebox.showinfo') as notice,
+              patch('rocket.gui.filedialog.askopenfilename', return_value=str(sample)) as choose,
+              patch('rocket.gui.filedialog.askdirectory', return_value=folder)):
+            self.app.thrust_batch()
+            self.app.thrust_batch()
+            choose.assert_called_once()
+            options = choose.call_args.kwargs
+            self.assertEqual(Path(options['initialdir'])/options['initialfile'], sample)
+            self.wait_for(lambda: self.app.export_future is None, timeout=30)
+            target, = Path(folder).glob('试车批次_*')
+            self.assertTrue((target/'report.html').is_file())
+            self.assertEqual(len(json.loads((target/'batch.json').read_bytes())['scenarios']), 2)
+            notice.assert_called_once()
+            self.assertEqual(before, self.app.get_project())
+
     def test_manual_liftoff_mass_reconciles_only_one_selected_part(self):
         from rocket.separation_ui import _masses_g
         from rocket.motor import build_motor

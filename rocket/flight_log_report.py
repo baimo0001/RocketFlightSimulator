@@ -13,7 +13,7 @@ def _diagnosis(d):
     if not d:
         return ""
     notes = "".join(f"<p>{escape(s)}</p>" for s in d["notes"])
-    title = "<h3>上升段误差分解</h3>"
+    title = '<h3 id="flight-diagnosis">上升段误差分解</h3>'
     if d["status"] == "unavailable":
         return title + notes
     gap = d["equivalent_gap_pct"]
@@ -27,6 +27,7 @@ def _diagnosis(d):
     rows = []
     for key, label in (
         ("axial_integral_m_s", "动力段轴向比力积分 / (m/s)"),
+        ("vertical_delta_v_m_s", "近竖直速度增量估计 / (m/s)"),
         ("burnout_s", "触发至燃尽 / s"),
         ("cda_m2", "滑行等效阻力面积 / m²"),
     ):
@@ -57,7 +58,7 @@ def _diagnosis(d):
         f"动力段横向 RMS {_number(d['lateral_rms_g'])} g。{pressure}{caveat}。</p>"
         + coast
         + notes
-        + "<p>积分从各自触发至燃尽，含重力影响，不能直接当作地速增量。燃尽和等效总冲由轴向波形估计，未回写工程。"
+        + "<p>积分从各自触发至燃尽。速度增量估计按机体轴近竖直，从比力积分减去标准重力加速度与时长之积。转弯或大倾角时不适用。燃尽和等效总冲由轴向波形估计，未回写工程。"
         "本页为事后排查，不能用来证明预测精度。</p>"
     )
 

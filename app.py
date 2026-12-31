@@ -87,7 +87,7 @@ def main():
     parser.add_argument('--workers', type=int, help='并行进程数，0为自动')
     parser.add_argument('--mc-config', type=Path, help='落点散布设置 JSON 或先前的 result.json')
     parser.add_argument('--flight-log', type=Path, help='六自由度主段飞控 CSV 对照（与 --run 配合）')
-    parser.add_argument('--export', type=Path, help='报告输出目录（与 --run 或 --monte-carlo 配合）')
+    parser.add_argument('--export', type=Path, help='报告输出目录（与 --run、--monte-carlo 或 --thrust-batch 配合）')
     parser.add_argument('--demo', action='store_true', help='使用演示项目')
     parser.add_argument('--smoke-test', type=Path, help=argparse.SUPPRESS)
     parser.add_argument('--smoke-no-screenshots', action='store_true', help=argparse.SUPPRESS)

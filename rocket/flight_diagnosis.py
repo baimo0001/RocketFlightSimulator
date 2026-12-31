@@ -188,6 +188,10 @@ def _estimate(flight, record, stats, project):
         simulated_burnout_s=nominal,
         measured_axial_integral_m_s=raw,
         simulated_axial_integral_m_s=predicted,
+        # A scalar approximation only. A body-axis accelerometer does not
+        # measure gravity, and a rotating axis is not an inertial frame.
+        measured_vertical_delta_v_m_s=raw - G0 * actual,
+        simulated_vertical_delta_v_m_s=predicted - G0 * nominal,
         axial_gap_pct=100 * (1 - raw / predicted),
         equivalent_gap_pct=gap,
         power_deficit=gap > 2,

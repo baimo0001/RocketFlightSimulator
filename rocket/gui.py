@@ -21,6 +21,8 @@ from .geometry import NOSE_SHAPES, nose_radius, body_radius, contraction
 log = logging.getLogger(__name__)
 
 LOG_EXAMPLE = '飞控核对/六自由度单级'
+BIAS_EXAMPLE = '飞控核对/误差分解示例'
+LOG_FILES = {LOG_EXAMPLE: '合成飞控.csv', BIAS_EXAMPLE: '合成偏差.csv'}
 PLOT_TYPES = ('flight', 'separation', 'motor', 'stability', 'aerodynamics', 'calibration')
 
 
@@ -282,6 +284,7 @@ class App:
                      '采样滤波与定高反算', '时间补偿与静压误差', '惯性辅助与静压修正'):
             examples.add_command(label=name, command=lambda title=name: self.open_project(example=title))
         examples.add_command(label='六自由度飞控核对（合成）', command=lambda: self.open_project(example=LOG_EXAMPLE))
+        examples.add_command(label='飞控误差分解（合成）', command=lambda: self.open_project(example=BIAS_EXAMPLE))
         files.add_cascade(label='仿真示例', menu=examples)
         files.add_separator();files.add_command(label='导入推力曲线…',command=self.import_motor)
         files.add_command(label='导入OpenRocket项目…',command=self.import_ork)
@@ -408,7 +411,11 @@ class App:
         project = self._guard(self.get_project)
         if not project:
             return
-        source = filedialog.askopenfilename(parent=self.root, title='选择同批 HX711 试车清单',
+        options = {}
+        if self.log_example == LOG_FILES[LOG_EXAMPLE]:
+            options['initialdir'] = str(Path(__file__).resolve().parents[1]/'examples'/'试车批次')
+            options['initialfile'] = 'batch.json'
+        source = filedialog.askopenfilename(parent=self.root, title='选择同批 HX711 试车清单', **options,
                                             filetypes=[('批次 JSON', '*.json')])
         if not source:
             return
@@ -433,7 +440,7 @@ class App:
         options = {}
         if self.log_example:
             options['initialdir'] = str(Path(__file__).resolve().parents[1]/'examples'/Path(LOG_EXAMPLE).parent)
-            options['initialfile'] = '合成飞控.csv'
+            options['initialfile'] = self.log_example
         source = filedialog.askopenfilename(parent=self.root, title='选择主段飞控日志（+Z 指向箭头）',
                                             filetypes=[('飞控 CSV', '*.csv')], **options)
         if not source:
@@ -1345,10 +1352,10 @@ class App:
                 self.filepath = None if example else Path(path)
                 self.result = None
                 self.load_into_form(p)
-                if example == LOG_EXAMPLE:
-                    self.log_example = True
+                if example in LOG_FILES:
+                    self.log_example = LOG_FILES[example]
                     self.show_page('发射')
-                    self.status.set('合成示例 · 运行仿真后选「仿真 → 飞控日志核对…」，打开合成飞控.csv。')
+                    self.status.set(f'合成示例 · 运行仿真后选「仿真 → 飞控日志核对…」，打开{self.log_example}。')
                     return
                 self.show_page(('发射' if 'boosters' in p else '分离回收') if example else '概览')
                 if example:

@@ -77,3 +77,20 @@ def test_lateral_warning(fixture):
     r["data"][FORCES[1]][30:95] = 9.0
     d = compare_flight_log(f, r)["diagnosis"]
     assert d["disturbance"] and "偏心" in _diagnosis(d)
+
+
+def test_shipped_injection_is_visible_and_reproducible():
+    project = load_project(DEMO.with_name("误差分解示例.json"))
+    flight = run_project(project, compare_models=False)["flight"]
+    record = read_flight_log(DEMO.with_name("合成偏差.csv"))
+    d = compare_flight_log(flight, record, project=project)["diagnosis"]
+    assert d["pressure_available"] and not d["unknown_limits"]
+    assert d["status"] == "ok" and d["power_deficit"]
+    assert d["equivalent_gap_pct"] == pytest.approx(19.65, abs=0.02)
+    assert d["cda_difference_pct"] == pytest.approx(26.26, abs=0.02)
+    for side in ("measured", "simulated"):
+        assert d[f"{side}_vertical_delta_v_m_s"] == pytest.approx(
+            d[f"{side}_axial_integral_m_s"] - 9.80665 * d[f"{side}_burnout_s"]
+        )
+    html = _diagnosis(d)
+    assert "近竖直速度增量" in html and "等效阻力面积" in html

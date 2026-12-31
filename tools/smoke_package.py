@@ -54,6 +54,22 @@ def check_imu(executable, examples, scratch):
     assert summary['landing_error_m'] is None
     assert 'flight_log.png' in (report / 'report.html').read_text(encoding='utf-8')
     assert all((report / name).stat().st_size > 500 for name in ('flight_log.csv', 'flight_log.png'))
+    assert log['diagnosis']['status'] == 'ok' and not log['diagnosis']['power_deficit']
+    injected = Path(scratch) / '动力与滑行分解'
+    subprocess.run([executable, '--project', demo / '误差分解示例.json', '--run', '--flight-log',
+                    demo / '合成偏差.csv', '--export', injected], cwd=scratch, check=True, timeout=120)
+    d = json.loads((injected / 'result.json').read_bytes())['flight_log']['diagnosis']
+    assert d['status'] == 'ok' and d['power_deficit'] and d['pressure_available']
+    assert abs(d['equivalent_gap_pct'] - 20) <= 2 and abs(d['cda_difference_pct'] - 25) <= 5
+    assert '近竖直速度增量' in (injected / 'report.html').read_text(encoding='utf8')
+    batch = Path(scratch) / '同批试车'
+    subprocess.run([executable, '--project', demo / '六自由度单级.json', '--thrust-batch',
+                    examples / '试车批次/batch.json', '--export', batch], cwd=scratch, check=True, timeout=120)
+    imported = json.loads((batch / 'batch.json').read_bytes())
+    assert imported['synthetic'] and len(imported['tests']) == 3 and len(imported['scenarios']) == 2
+    assert all(len(s['trials']) == 6 and s['peak_p05_p50_p95_m'] for s in imported['scenarios'])
+    assert '平均推力' in (batch / 'report.html').read_text(encoding='utf8') and (batch / 'mean_curve.csv').is_file()
+    print('Packaged diagnosis and synthetic HX711 batch passed', flush=True)
     # Remove four seconds around the peak. Both sides remain in the log.
     gap = Path(scratch) / '峰顶缺测.csv'
     partial = Path(scratch) / '无峰顶核对'
@@ -65,6 +81,7 @@ def check_imu(executable, examples, scratch):
     subprocess.run([executable, '--project', demo / '六自由度单级.json', '--run', '--flight-log',
                     gap, '--export', partial], cwd=scratch, check=True, timeout=120)
     missing = json.loads((partial / 'result.json').read_bytes())['flight_log']
+    assert missing['diagnosis']['status'] == 'unavailable'
     assert not missing['aligned'] and missing['summary']['apogee_absolute_pct'] is None
     assert any('峰顶附近' in warning for warning in missing['warnings'])
     assert not any((partial / filename).exists() for filename in ('flight_log.csv', 'flight_log.png'))
