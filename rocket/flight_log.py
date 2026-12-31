@@ -1,4 +1,4 @@
-"""Time-aligned validation of a primary-body IMU record, without fitting a model."""
+"""Time-aligned validation of a primary-body IMU record, with optional read-only ascent diagnosis."""
 
 import math
 
@@ -16,6 +16,8 @@ OPTIONAL = (
     "rail_exit_time_s",
     "landing_east_m",
     "landing_north_m",
+    "accel_limit_m_s2",
+    "gyro_limit_rad_s",
 )
 METRICS = (
     ("roll_rad_s", "滚转角速度", "rad/s"),
@@ -45,15 +47,18 @@ def read_flight_log(path):
             + "。请确认角速度用 rad/s，比力用 m/s²，+Z 指向箭头。"
         )
     rows = record.pop("rows")
-    data = np.empty((len(rows), len(REQUIRED)))
+    fields = REQUIRED + (("pressure_pa",) if "pressure_pa" in record["columns"] else ())
+    data = np.empty((len(rows), len(fields)))
     observed = {}
     for i, row in enumerate(rows):
-        data[i] = [_value(row, k, i + 1) for k in REQUIRED]
+        data[i] = [_value(row, k, i + 1) for k in fields]
         for k in OPTIONAL:
             if row.get(k, "").strip():
                 value = _value(row, k, i + 1)
                 if observed.setdefault(k, value) != value:
                     raise ProjectError(f"{k} 只接受同一次飞行的单个确认值")
+    if any(observed.get(k, 1) <= 0 for k in ("gyro_limit_rad_s", "accel_limit_m_s2")):
+        raise ProjectError("传感器量程必须为正数")
     reversal = np.flatnonzero(np.diff(data[:, 0]) <= 0)
     if len(reversal):
         i = int(reversal[0])
@@ -66,7 +71,7 @@ def read_flight_log(path):
     if observed.get("rail_exit_speed_m_s", 0.0) < 0:
         raise ProjectError("实测离轨速度不能为负")
     return dict(
-        record, data=dict(zip(REQUIRED, data.T, strict=True)), observed=observed
+        record, data=dict(zip(fields, data.T, strict=True)), observed=observed
     )
 
 
@@ -139,7 +144,7 @@ def _first_separation(events):
 def simulation_channels(flight):
     rows = flight.get("samples")
     if not rows or FORCES[2] not in rows[0]:
-        raise ProjectError("请选择六自由度工程，先用 4.1 运行一次包含采样的仿真")
+        raise ProjectError("请选择六自由度工程，先运行一次包含采样的仿真")
     data = {k: np.array([r[k] for r in rows], dtype=float) for k in REQUIRED}
     t = data["time_s"]
     start = trigger_index(t, data[FORCES[2]], "仿真")
@@ -187,7 +192,7 @@ def _difference(stats, key, real, predicted):
     )
 
 
-def compare_flight_log(flight, record):
+def compare_flight_log(flight, record, *, project=None):
     """Compare on the measured clock, restricted to common free ascent before separation."""
     sim, sim_origin, rail, stop = simulation_channels(flight)
     data, obs = record["data"], record["observed"]
@@ -276,7 +281,9 @@ def compare_flight_log(flight, record):
         )
     if not landed:
         warnings.append("仿真未完成触地，不计算落点差。")
+    from .flight_diagnosis import diagnose
     return dict(
+        diagnosis=diagnose(flight, record, stats, project),
         source_name=record["source_name"],
         source_sha256=record["source_sha256"],
         summary=stats,
@@ -286,5 +293,5 @@ def compare_flight_log(flight, record):
 
 
 def attach_log(result, path):
-    comparison = compare_flight_log(result["flight"], read_flight_log(path))
+    comparison = compare_flight_log(result["flight"], read_flight_log(path), project=result.get("project"))
     return dict(result, flight_log=comparison)

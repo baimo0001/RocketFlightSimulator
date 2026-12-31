@@ -9,6 +9,59 @@ def _number(x):
     return "—" if x is None else f"{x:.5g}"
 
 
+def _diagnosis(d):
+    if not d:
+        return ""
+    notes = "".join(f"<p>{escape(s)}</p>" for s in d["notes"])
+    title = "<h3>上升段误差分解</h3>"
+    if d["status"] == "unavailable":
+        return title + notes
+    gap = d["equivalent_gap_pct"]
+    conclusion = (
+        "动力段存在等效缺口"
+        if d["power_deficit"]
+        else "动力段等效输入偏高"
+        if gap < -2
+        else "未检出明显动力段缺口"
+    )
+    rows = []
+    for key, label in (
+        ("axial_integral_m_s", "动力段轴向比力积分 / (m/s)"),
+        ("burnout_s", "触发至燃尽 / s"),
+        ("cda_m2", "滑行等效阻力面积 / m²"),
+    ):
+        a, b = d.get("measured_" + key), d.get("simulated_" + key)
+        values = (a, b, None if a is None else b - a)
+        rows.append(
+            f"<tr><th>{label}</th>"
+            + "".join(f"<td>{_number(v)}</td>" for v in values)
+            + "</tr>"
+        )
+    pressure = "含气压记录" if d["pressure_available"] else "未提供气压，按工程大气估算"
+    limits = "、".join(d["unknown_limits"])
+    caveat = f"。{limits}未声明量程，不能完全排除饱和" if limits else ""
+    coast = ""
+    if d["status"] == "ok":
+        coast = (
+            f"<p>滑行段 {_number(d['coast_start_s'])}–{_number(d['coast_stop_s'])} s，"
+            f"高度拟合 RMS {_number(d['coast_rms_m'])} m。"
+            f"等效阻力面积相对仿真 {d['cda_difference_pct']:+.2f}%，仅适用于近竖直滑行。</p>"
+        )
+    return (
+        title + f"<p><strong>{conclusion}</strong>。等效总冲缺口 {gap:+.2f}%，"
+        f"轴向积分缺口 {d['axial_gap_pct']:+.2f}%。两项均以仿真为分母，正数表示实测较小。</p>"
+        "<table><tr><th>指标</th><th>记录估计</th><th>仿真</th><th>仿真减估计</th></tr>"
+        + "".join(rows)
+        + "</table>"
+        f"<p>起飞前轴向 {_number(d['pad_g'])} g，采样约 {_number(d['sample_hz'])} Hz，"
+        f"动力段横向 RMS {_number(d['lateral_rms_g'])} g。{pressure}{caveat}。</p>"
+        + coast
+        + notes
+        + "<p>积分从各自触发至燃尽，含重力影响，不能直接当作地速增量。燃尽和等效总冲由轴向波形估计，未回写工程。"
+        "本页为事后排查，不能用来证明预测精度。</p>"
+    )
+
+
 def render(log, directory, figure):
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
@@ -39,6 +92,7 @@ def render(log, directory, figure):
         f"<p>峰高绝对百分误差 {_number(stats['apogee_absolute_pct'])} %　"
         f"落点水平距离差 {_number(stats['landing_error_m'])} m</p>"
     )
+    table += _diagnosis(log.get("diagnosis"))
     warnings = "".join(f"<p>{escape(w)}</p>" for w in log["warnings"])
     if not log["aligned"]:
         return header + table + warnings

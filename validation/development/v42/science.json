@@ -53,6 +53,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.48,
@@ -94,6 +98,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9982121441168623,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.4800792881473313,
@@ -135,6 +143,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.48,
@@ -176,6 +188,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9982287135178584,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4799760894311562,
@@ -217,6 +233,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000006,
         "measured_burnout_s": 1.4840078177399902,
@@ -259,6 +279,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0001476322453775,
         "sample_hz": 100.00000000000006,
         "measured_burnout_s": 1.4839886867359824,
@@ -301,6 +325,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4839969924073042,
@@ -343,6 +371,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9972155376221989,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4841626676044892,
@@ -385,6 +417,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4750470359674168,
@@ -427,6 +463,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9974510853009213,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4749546370098487,
@@ -469,6 +509,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4750622048818693,
@@ -511,6 +555,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0003928818419379,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4751260077225563,
@@ -553,6 +601,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4806136212898962,
@@ -594,6 +646,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.998269031252582,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4805242405485792,
@@ -635,6 +691,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4806142841117416,
@@ -676,6 +736,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9983015562769161,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4806657067427758,
@@ -717,6 +781,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4838463556823547,
@@ -759,6 +827,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9997632175761139,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4838695875760073,
@@ -801,6 +873,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4838410558977186,
@@ -843,6 +919,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0007027113701823,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4839882562110351,
@@ -885,6 +965,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.47658767089372,
@@ -927,6 +1011,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0038794135186442,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4765132485867607,
@@ -969,6 +1057,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4765946937573167,
@@ -1011,6 +1103,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0014209447122562,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4765437756840984,
@@ -1053,6 +1149,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4802832790006595,
@@ -1094,6 +1194,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9979110105137022,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4802566876835814,
@@ -1135,6 +1239,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.480283177843236,
@@ -1176,6 +1284,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9990092978433884,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4802759621604373,
@@ -1217,6 +1329,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.483926866631155,
@@ -1259,6 +1375,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9988170235300526,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.4837258763383852,
@@ -1301,6 +1421,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4839185191065327,
@@ -1343,6 +1467,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0020013577361748,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4838412684111209,
@@ -1385,6 +1513,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.4758029065785294,
@@ -1427,6 +1559,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.999698858724423,
         "sample_hz": 99.99999999999991,
         "measured_burnout_s": 1.475981402017758,
@@ -1469,6 +1605,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4758136663130854,
@@ -1511,6 +1651,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0009965190907886,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4758230359661306,
@@ -1553,6 +1697,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000006,
         "measured_burnout_s": 1.4897479972883703,
@@ -1594,6 +1742,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0005852638422115,
         "sample_hz": 100.00000000000006,
         "measured_burnout_s": 1.4898397687518725,
@@ -1635,6 +1787,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4897488692744463,
@@ -1676,6 +1832,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9976866350883834,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4898113441384084,
@@ -1717,6 +1877,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000018,
         "measured_burnout_s": 1.4940764483283144,
@@ -1759,6 +1923,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0014339619494637,
         "sample_hz": 100.00000000000018,
         "measured_burnout_s": 1.4939699153507096,
@@ -1801,6 +1969,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4940636637921736,
@@ -1843,6 +2015,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0002635785067178,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.494100791265655,
@@ -1885,6 +2061,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.48429492297028,
@@ -1927,6 +2107,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9991841729797925,
         "sample_hz": 99.99999999999999,
         "measured_burnout_s": 1.4841639312009505,
@@ -1969,6 +2153,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 1.0,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4843147051611838,
@@ -2011,6 +2199,10 @@
       },
       "diagnosis": {
         "status": "ok",
+        "unknown_limits": [
+          "陀螺",
+          "加速度计"
+        ],
         "pad_g": 0.9987928443691002,
         "sample_hz": 100.00000000000213,
         "measured_burnout_s": 1.4841518011872865,
