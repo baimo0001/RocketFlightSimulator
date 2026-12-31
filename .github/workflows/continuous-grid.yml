@@ -42,7 +42,7 @@ jobs:
         include:
           # A second ARM host was unavailable in Desktop release #64. Process
           # all four disjoint reference blocks in order on the same native host.
-          - { parts: 'reference-1 reference-2 reference-3 reference-4 macOS-arm64', os: macos-15, arch: arm64 }
+          - { parts: 'reference-1 reference-2 reference-3 reference-4 macOS-arm64', os: macos-26, arch: arm64 }
           - { parts: Windows-x64, os: windows-2025, arch: x64 }
           - { parts: macOS-x86_64, os: macos-15-intel, arch: x64 }
     steps:
